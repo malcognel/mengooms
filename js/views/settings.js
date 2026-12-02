@@ -44,7 +44,7 @@ function draw(data) {
     <div class="section"><div class="section-title">Defaults</div><div class="group">
       ${picker('set-clay', 'Default Clay', Prefs.get('onboardingDefaultClay'))}
       ${picker('set-method', 'Default Method', Prefs.get('onboardingDefaultFormingMethod'))}
-      ${link('#kilns', 'My Kilns')}</div></div>
+      ${link('#kilns', 'My Kilns')}${link('#community', 'Community')}</div></div>
     <div class="section"><div class="section-title">Materials Tracking</div><div class="group">
       ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}</div></div>
     <div class="section"><div class="section-title">Stats</div><div class="group">

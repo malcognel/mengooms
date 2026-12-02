@@ -15,7 +15,7 @@ const LINKS = [
 const TABS = [
   { href: '#projects', label: 'Projects', icon: 'grid' },
   { href: '#glazes', label: 'Glazes', icon: 'palette' },
-  { href: '#community', label: 'Community', icon: 'people' },
+  { href: '#clays', label: 'Clays', icon: 'stack' },
   { href: '#settings', label: 'Settings', icon: 'gear' },
 ];
 const FOOT_LINKS = [
@@ -87,7 +87,9 @@ export const Shell = {
   /** Highlight the sidebar entry that owns `route`. */
   setActive(route) {
     const group = navGroupOf(route);
-    document.querySelectorAll('#main-nav a[href^="#"], #tabbar a[href^="#"]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === group));
+    document.querySelectorAll('#main-nav a[href^="#"]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === group));
+    const tabGroup = group === '#community' ? '#settings' : group; // Community lives under Settings on the tab bar
+    document.querySelectorAll('#tabbar a[href^="#"]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === tabGroup));
   },
 
   syncToggle() {
