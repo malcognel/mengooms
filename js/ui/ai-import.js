@@ -2,7 +2,7 @@
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
 import { esc } from '../core/dom.js';
 import { Images } from '../core/images.js';
-import { aiExtract, fileToDataUrl, AiConfig } from '../core/ai.js';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js';
 import { icon } from './icons.js';
 import { openSheet, openMenu, toast } from './overlay.js';
 
@@ -67,7 +67,10 @@ export function openAiImport(kind) {
         try {
           const image = st.file ? await fileToDataUrl(st.file) : '';
           const fields = await aiExtract(kind, { url: link, image, note: el.querySelector('#ai-note').value.trim() });
-          finish({ fields, file: st.file });
+          let file = st.file;
+          if (!file && fields.__image) { try { file = await dataUrlToFile(fields.__image); } catch { /* bỏ qua ảnh lỗi */ } }
+          delete fields.__image;
+          finish({ fields, file });
           return true;
         } catch (e) {
           toast(e.message, 6000);

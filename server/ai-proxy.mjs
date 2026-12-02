@@ -28,6 +28,7 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS
 
 const MAX_BODY = 8 * 1024 * 1024;     // body JSON từ app (ảnh dạng data URL)
 const MAX_PAGE_BYTES = 1.5 * 1024 * 1024; // trang web tải về
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // ảnh sản phẩm lấy từ trang
 const MAX_PAGE_TEXT = 12000;          // ký tự chữ gửi cho mô hình
 const FETCH_TIMEOUT_MS = 10000;
 const RATE_LIMIT = 20;                // số yêu cầu mỗi phút cho mỗi địa chỉ
@@ -165,7 +166,8 @@ function htmlToText(html) {
     .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 }
 
-async function fetchPage(link) {
+// Tải một địa chỉ công khai, kiểm tra từng bước chuyển hướng. Trả về { type, buffer, url }.
+async function safeGet(link, { accept, typeOk, maxBytes, what }) {
   let url = new URL(link);
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
@@ -173,26 +175,57 @@ async function fetchPage(link) {
     const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
     let r;
     try {
-      r = await fetch(url, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'MENGOOMS-importer', Accept: 'text/html,text/plain' } });
+      r = await fetch(url, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'MENGOOMS-importer', Accept: accept } });
     } catch { throw Object.assign(new Error('Could not open that link.'), { status: 502 }); } finally { clearTimeout(timer); }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), url); continue; }
     if (!r.ok) throw Object.assign(new Error(`The link answered ${r.status}.`), { status: 502 });
-    const type = r.headers.get('content-type') || '';
-    if (!/text\/|json|xml/.test(type)) throw Object.assign(new Error('That link is not a web page.'), { status: 415 });
+    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!typeOk.test(type)) throw Object.assign(new Error(`That link is not ${what}.`), { status: 415 });
     const reader = r.body.getReader();
     const parts = [];
     let size = 0;
+    let tooBig = false;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
       parts.push(value);
-      if (size > MAX_PAGE_BYTES) { await reader.cancel(); break; }
+      if (size > maxBytes) { await reader.cancel(); tooBig = true; break; }
     }
-    const raw = Buffer.concat(parts).toString('utf8');
-    return (/html/.test(type) ? htmlToText(raw) : raw).slice(0, MAX_PAGE_TEXT);
+    return { type, buffer: Buffer.concat(parts), url, tooBig };
   }
   throw Object.assign(new Error('Too many redirects.'), { status: 502 });
+}
+
+// Địa chỉ ảnh đại diện của trang (og:image hoặc twitter:image), hoặc ''.
+function pageImageUrl(html, baseUrl) {
+  const metas = html.match(/<meta\b[^>]*>/gi) || [];
+  for (const wanted of ['og:image:secure_url', 'og:image', 'twitter:image']) {
+    for (const tag of metas) {
+      const name = (tag.match(/(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1];
+      const content = (tag.match(/content\s*=\s*["']([^"']+)["']/i) || [])[1];
+      if (name && content && name.toLowerCase() === wanted) {
+        try { return new URL(content.replace(/&amp;/g, '&'), baseUrl).href; } catch { /* thử thẻ khác */ }
+      }
+    }
+  }
+  return '';
+}
+
+async function fetchPage(link) {
+  const got = await safeGet(link, { accept: 'text/html,text/plain', typeOk: /^(text\/|application\/(json|xml|xhtml))/, maxBytes: MAX_PAGE_BYTES, what: 'a web page' });
+  const raw = got.buffer.toString('utf8');
+  const isHtml = /html/.test(got.type);
+  return { text: (isHtml ? htmlToText(raw) : raw).slice(0, MAX_PAGE_TEXT), imageUrl: isHtml ? pageImageUrl(raw, got.url) : '' };
+}
+
+// Tải ảnh của trang về dạng data URL để app đặt vào ô PHOTO. Lỗi thì bỏ qua, không làm hỏng kết quả chữ.
+async function fetchImageDataUrl(imageUrl) {
+  try {
+    const got = await safeGet(imageUrl, { accept: 'image/jpeg,image/png,image/webp', typeOk: /^image\/(jpeg|png|webp)$/, maxBytes: MAX_IMAGE_BYTES, what: 'a JPEG, PNG or WebP image' });
+    if (got.tooBig || !got.buffer.length) return '';
+    return `data:${got.type};base64,${got.buffer.toString('base64')}`;
+  } catch { return ''; }
 }
 
 async function askGemini(kind, { pageText, image, note }) {
@@ -272,13 +305,17 @@ http.createServer(async (req, res) => {
     if (!link && !image && !note) return send(res, 400, { error: 'Give a link, a photo or a note.' });
 
     let pageText = '';
+    let pageImage = '';
     if (link) {
       let u;
       try { u = new URL(link); } catch { return send(res, 400, { error: 'That link is not valid.' }); }
-      pageText = await fetchPage(u.href);
+      const page = await fetchPage(u.href);
+      pageText = page.text;
+      // Ảnh sản phẩm chỉ lấy cho đất sét và men, và chỉ khi cậu chưa tự chọn ảnh.
+      if (page.imageUrl && !image && kind !== 'tile') pageImage = await fetchImageDataUrl(page.imageUrl);
     }
     const fields = PROVIDER === 'gemini' ? await askGemini(kind, { pageText, image, note }) : await askOpenAI(kind, { pageText, image, note });
-    return send(res, 200, { kind, fields });
+    return send(res, 200, { kind, fields, ...(pageImage ? { image: pageImage } : {}) });
   } catch (e) {
     return send(res, e.status || 500, { error: e.message || 'Server error.' });
   }

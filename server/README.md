@@ -46,3 +46,8 @@ Gói miễn phí của Gemini: theo trang giá của Google, nội dung gửi đ
 - Trang Pages (https) gọi `http://localhost` được trên Chrome và Firefox. Safari có thể chặn. Chrome mới có thể hỏi quyền truy cập mạng nội bộ lần đầu.
 - Dùng từ máy khác hoặc điện thoại: phải đưa máy chủ lên chỗ có HTTPS, đặt `AI_PROXY_TOKEN`, thêm origin vào `ALLOWED_ORIGINS`. Chưa làm.
 - Chưa chạy thử thật với Gemini (chưa có khóa). Cách gọi dựa trên tài liệu Google đọc ngày 2026-12-02.
+
+## Chạy tự động khi đăng nhập Windows
+1. Một lần, trong PowerShell: `setx GEMINI_API_KEY "khóa-của-cậu"` (khóa nằm trong Windows, không nằm trong file dự án). Đăng xuất rồi đăng nhập lại.
+2. Lối tắt `MENGOOMS-AI.lnk` trong thư mục Startup chạy `server\chay-ai-an.vbs` ngầm, không hiện cửa sổ.
+3. Tắt: chạy `server\dung-ai.ps1`. Gỡ tự chạy: xóa lối tắt trong thư mục Startup (`shell:startup`).

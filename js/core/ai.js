@@ -44,7 +44,16 @@ export const aiHealth = () => call('/health', { method: 'GET' });
 /** kind: 'clay' | 'glaze' | 'tile'. Trả về object các trường (đã có thể null). */
 export async function aiExtract(kind, { url = '', image = '', note = '' } = {}) {
   const data = await call('/extract', { method: 'POST', body: JSON.stringify({ kind, url, image, note }) });
-  return data.fields || {};
+  const fields = data.fields || {};
+  if (typeof data.image === 'string' && data.image.startsWith('data:image/')) fields.__image = data.image; // ảnh lấy từ trang của link
+  return fields;
+}
+
+/** Data URL → File, để dùng chung đường lưu ảnh với ảnh cậu tự chọn. */
+export async function dataUrlToFile(dataUrl, name = 'from-link') {
+  const blob = await (await fetch(dataUrl)).blob();
+  const ext = (blob.type.split('/')[1] || 'jpeg').replace('jpeg', 'jpg');
+  return new File([blob], `${name}.${ext}`, { type: blob.type });
 }
 
 /** File ảnh → data URL JPEG thu nhỏ, để gửi đi nhẹ. */
