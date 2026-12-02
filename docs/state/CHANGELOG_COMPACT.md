@@ -21,6 +21,8 @@ Cập nhật: 2026-12-02. Nguồn: các việc đã làm trong phiên xây dựn
 | 2026-12-02 | `views/glazes.js`, `css/library.css` | Nút Add của Glazes thành nút tròn cobalt chỉ có dấu +; `.tabs` thành viên thuốc `fit-content`, tab đang chọn nền cobalt chữ trắng | Khớp ảnh gốc `desktop-glazes-testtiles.jpg` (đo: tabs rộng 329px, nút 34px ở khung 1600px) |
 | 2026-12-02 | `views/test-tiles.js`, `css/library.css` | Bộ chọn Feed/Favorites/Clay Body gọn (bỏ `segmented--full`), thêm `.tt-seg` | Khớp ảnh gốc (đo: rộng 231px) |
 
+| 2026-12-02 | `tools/dong-bo-github.ps1`, `BAN-GIAO.md`, skill `tiep-tuc-mengooms` | Thêm script đồng bộ Drive lên GitHub; cậu cho phép tự push sau mỗi lần sửa | Cậu muốn GitHub luôn khớp Drive |
+
 Bản gốc 4 file trước khi sửa: `docs/archive/backup-truoc-sua-glazes-2026-12-02/`.
 
 ## Quét tĩnh 2026-12-02: export không ai import (26)

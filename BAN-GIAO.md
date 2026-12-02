@@ -27,7 +27,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Không kết nối ra ngoài, không gửi dữ liệu đi khi chưa hỏi. Pro/Paywall và Community/Studio thật làm sau.
 - Sửa file có sẵn: sao lưu trước vào `docs/archive/backup-<việc>-<ngày>/`, ghi vào `CHANGELOG_COMPACT.md`.
 - Không xóa file; nếu cần thì chuyển vào Thùng rác sau khi cậu đồng ý.
-- **Đẩy lên GitHub chỉ khi cậu bảo.** Máy có `git`, không có `gh`. Repo công khai, đọc được không cần đăng nhập. Chưa rõ máy đã đăng nhập GitHub để push chưa: cần thì hỏi cậu.
+- **Quyền đẩy lên GitHub (cậu cho ngày 2026-12-02):** sau mỗi lần sửa file ở `clone\`, tớ tự chạy `tools\dong-bo-github.ps1` để đẩy lên `malcognel/mengooms` (nhánh `main`), không hỏi lại. Chỉ áp dụng cho repo này. Không đẩy gì khác ra ngoài. Máy có `git`, không có `gh`, và đã đăng nhập GitHub sẵn (push chạy không hỏi mật khẩu).
 - Số liệu phải lấy từ lệnh hoặc file vừa đọc, không đoán.
 
 ## Cách xem và thử
@@ -41,12 +41,18 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
-- **Chưa đẩy lên GitHub:** các sửa ngày 2026-12-02 (clays, glazes, test-tiles, `library.css`). Pages vẫn là bản cũ. Sau khi cậu duyệt: copy 4 file về bản git và push.
-- Chưa kiểm sau sửa trên mã thật (chỉ mô phỏng bằng CSS chèn). Kiểm lại khi có server hoặc sau khi đẩy.
+- Đã đẩy lên GitHub ngày 2026-12-02: commit `fa1859a` (clays, glazes, test-tiles, `library.css`, tài liệu). Pages đã nhận mã mới (kiểm bằng cách tải `clays.js` và `library.css` từ Pages).
+- Chưa nhìn giao diện thật sau khi đẩy (trước đó chỉ mô phỏng bằng CSS chèn). Mở `https://malcognel.github.io/mengooms/#glazes` (tải lại cứng) để xem.
 - Chưa so: Community (trang tạm), các màn không có ảnh gốc, chụm hai ngón của Crop, toast "No enabled materials".
 - Dọn nếu muốn: 5 import thừa, 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
 
-## Quy trình đẩy lên GitHub (khi cậu đồng ý)
-1. `git clone https://github.com/malcognel/mengooms` vào thư mục tạm.
-2. Copy các file đã sửa từ `clone\` sang, giữ đúng đường dẫn. Không copy `.claude/` nếu cậu không muốn công khai.
-3. `git diff` cho cậu xem, commit, push. Chờ 1-2 phút rồi mở lại trang Pages kiểm.
+## Đẩy lên GitHub (đã tự động hóa)
+Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
+
+```powershell
+powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1" -Message "mô tả ngắn"
+```
+
+- Thêm `-DryRun` để chỉ xem file nào thay đổi.
+- Chạy xong, chờ 1-2 phút rồi mở trang Pages kiểm.
+- Thay đổi ở claude.ai (artifact) không tự lên GitHub. Script chỉ đồng bộ thư mục Drive.
