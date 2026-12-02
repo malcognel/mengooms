@@ -25,6 +25,7 @@ let gis = null;
 let tokenClient = null;
 let token = null; // { value, exp }
 let pending = null;
+let silentBlockedUntil = 0; // after a silent attempt fails, stay quiet for a while: each attempt can flash a Google window
 const sent = new Map(); // userId → photo keys already uploaded this session
 
 const enc = (s) => encodeURIComponent(String(s)).replace(/'/g, '%27');
@@ -60,11 +61,18 @@ function getToken(interactive) {
   if (!id) return Promise.reject(new Error('Set the Google client id first.'));
   // No waiting before the Google window opens: phones block a window that opens after any delay from the tap.
   if (!window.google?.accounts?.oauth2) return loadGis().then(() => getToken(interactive));
+  if (!interactive && Date.now() < silentBlockedUntil) return Promise.reject(new Error('Google needs you to tap Reconnect.'));
   if (pending && !interactive) return pending; // a tap always starts its own request, never joins a silent one
   let mine = null;
   mine = new Promise((resolve, reject) => {
     const timer = setTimeout(() => done(reject, new Error('Google did not answer. Tap Reconnect.')), interactive ? 120000 : 15000);
-    const done = (fn, v) => { clearTimeout(timer); if (pending === mine) pending = null; fn(v); };
+    const done = (fn, v) => {
+      clearTimeout(timer);
+      if (pending === mine) pending = null;
+      if (fn === reject && !interactive) silentBlockedUntil = Date.now() + 30 * 60000;
+      if (fn === resolve) silentBlockedUntil = 0;
+      fn(v);
+    };
     tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: id,
       scope: SCOPE,
