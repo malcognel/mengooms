@@ -5,7 +5,7 @@
 // client secret exists: the OAuth "client id" is public and is set once in Settings > Backup history.
 import { idb } from '../mock/idb.js';
 import { server } from '../mock/server.js';
-import { collect, onSnapshot, history } from '../mock/history.js';
+import { collect, onSnapshot, history, countRecords } from '../mock/history.js';
 import { Auth } from './auth.js';
 import { toast } from '../ui/overlay.js';
 
@@ -145,10 +145,12 @@ async function uploadPhotos(userId, prefixName, files) {
 }
 
 /** Fold what other devices put in Drive into this account. Returns { added, updated, photos }. */
-async function pullFrom(userId, p, files) {
+async function pullFrom(userId, p, files, force = false) {
   const f = files.get(`${p}~latest.json`);
   const rec = await read(userId);
-  if (!f || (rec?.remote_at && rec.remote_at === f.modifiedTime)) return { added: 0, updated: 0, photos: 0, skipped: true };
+  const accounts = [...files.keys()].filter((n) => n.endsWith('~account.json')).map((n) => decodeURIComponent(n.slice(0, -'~account.json'.length)));
+  if (!f) return { added: 0, updated: 0, photos: 0, empty: true, accounts };
+  if (!force && rec?.remote_at && rec.remote_at === f.modifiedTime) return { added: 0, updated: 0, photos: 0, skipped: true, accounts };
   const data = JSON.parse(await (await fetchFile(f)).text());
   const res = await history.merge(server, userId, data);
   let photos = 0;
@@ -162,7 +164,7 @@ async function pullFrom(userId, p, files) {
     photos++;
   }
   await save(userId, { ...((await read(userId)) || { on: true }), remote_at: f.modifiedTime });
-  return { ...res, photos };
+  return { ...res, photos, accounts, remote_total: countRecords(data.tables || {}).total, remote_exported: data.exported_at || '', local_total: countRecords(collect(server, userId)).total };
 }
 
 /** Write the current state of an account to Drive. Returns true when written. Silent: never opens a window. */
@@ -241,12 +243,12 @@ export const DriveSync = {
   },
 
   /** Fetch changes from Drive and merge them into this account. Throws when Google is not reachable. */
-  async pull(userId) {
+  async pull(userId, force = false) {
     const rec = await read(userId);
     const login = (await server.admin.whoami(userId))?.email;
     if (!rec?.on || !login) return { added: 0, updated: 0, photos: 0 };
     try {
-      const r = await pullFrom(userId, enc(login), await listAll(false));
+      const r = await pullFrom(userId, enc(login), await listAll(force), force);
       if (rec.last_error) await save(userId, { ...((await read(userId)) || rec), last_error: '' });
       return r;
     } catch (e) {

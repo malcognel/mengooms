@@ -139,8 +139,12 @@ function draw(items) {
   gd('gd-on', async () => { toast((await DriveSync.enable(me.id)) ? 'Copied to Google Drive. Live copying is on.' : 'Turned on, but the first copy failed. See the problem shown.'); });
   gd('gd-re', async () => { toast((await DriveSync.reconnect(me.id)) ? 'Reconnected.' : 'Could not copy. See the problem shown.'); });
   gd('gd-pull', async () => {
-    const r = await DriveSync.pull(me.id);
-    if (r.added || r.updated) { toast(`Got ${r.added} new and ${r.updated} changed records, ${r.photos} photos. Reloading…`); setTimeout(() => window.location.reload(), 900); } else toast('Nothing new in Drive.');
+    const r = await DriveSync.pull(me.id, true);
+    const where = r.empty ? `Drive has no copy for "${me.email}".` : `Drive copy: ${r.remote_total} records, saved ${when(r.remote_exported)}. This device now: ${r.local_total}.`;
+    const who = `Accounts in Drive: ${(r.accounts || []).join(', ') || 'none'}.`;
+    const got = r.added || r.updated ? ` Merged ${r.added} new and ${r.updated} changed, ${r.photos} photos. Reloading…` : ' Nothing to merge.';
+    toast(`${where}${got} ${who}`, 12000);
+    if (r.added || r.updated) setTimeout(() => window.location.reload(), 6000);
   });
   gd('gd-now', async () => { toast((await DriveSync.syncNow(me.id)) ? 'Copied.' : 'Could not copy. Tap Reconnect.'); });
   gd('gd-off', async () => { await DriveSync.stop(me.id); toast('Stopped. The files already in Drive stay.'); });
