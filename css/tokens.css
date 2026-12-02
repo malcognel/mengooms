@@ -1,35 +1,62 @@
-/* Design tokens: light theme by default, dark via system preference or [data-theme="dark"]. */
+/* Design tokens theo Moon Design System (Figma "Moon Design System v1 (Community)").
+   Tên Moon (piccolo, goku, gohan...) nằm ở nhóm --moon-*; các biến cũ (--bg, --accent...) ánh xạ vào đó.
+   Giá trị lấy từ Figma: Colors > Main colours (sáng/tối) và Supportive colours.
+   Hai giá trị đo từ ảnh chụp vì Figma trả dạng hình: jiren (sáng #e9e8f6, tối #201d41), heles tối (#1e1e1e). */
 :root {
-  --bg: #f6f1ea;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --text: #1f1f1f;
-  --text-2: #57534e;
-  --text-3: #a8a29e;
-  --border: #e7e5e4;
-  --accent: #8b6f47;
-  --accent-hover: #7a6240;
-  --accent-soft: #f0e8dc;
-  --danger: #dc2626;
-  --success: #16a34a;
-  --terracotta: #c76147;
-  --cobalt: #4d73b3;
-  --sage: #8cad8c;
-  --fill: rgba(118, 118, 128, 0.12);
-  --fill-strong: rgba(118, 118, 128, 0.2);
-  --stage-planning: #8e8e93;
-  --stage-active: var(--cobalt);
-  --stage-firing: var(--terracotta);
-  --stage-complete: var(--sage);
+  /* Moon / Light */
+  --moon-piccolo: #4e46b4;
+  --moon-jiren: #e9e8f6;
+  --moon-hit: #40a69f;
+  --moon-heles: rgba(0, 0, 0, 0.04);
+  --moon-beerus: #e2e2e2;
+  --moon-goku: #f5f5f5;
+  --moon-gohan: #ffffff;
+  --moon-zeno: rgba(0, 0, 0, 0.56);
+  --moon-bulma: #000000;
+  --moon-trunks: #595d62;
+  --moon-goten: #ffffff;
+  --moon-popo: #000000;
+  /* Moon / Supportive */
+  --moon-chichi: #ff4e64;
+  --moon-roshi: #2e7d32;
+  --moon-dodoria: #d33030;
+  --moon-cell: #95f1d5;
+  --moon-raditz: #b3804a;
+  --moon-whis: #3448f0;
+  --moon-frieza: #5c33cf;
+  --moon-nappa: #725550;
+  --moon-krillin: #ffb319;
+
+  --bg: var(--moon-goku);
+  --surface: var(--moon-gohan);
+  --surface-raised: var(--moon-gohan);
+  --text: var(--moon-bulma);
+  --text-2: var(--moon-trunks);
+  --text-3: var(--moon-zeno);
+  --border: var(--moon-beerus);
+  --accent: var(--moon-piccolo);
+  --accent-hover: #3f3993;
+  --accent-soft: var(--moon-jiren);
+  --danger: var(--moon-dodoria);
+  --success: var(--moon-roshi);
+  --terracotta: var(--moon-piccolo);
+  --cobalt: var(--moon-piccolo);
+  --sage: var(--moon-hit);
+  --fill: var(--moon-heles);
+  --fill-strong: var(--moon-beerus);
+  --stage-planning: var(--moon-trunks);
+  --stage-active: var(--moon-whis);
+  --stage-firing: var(--moon-raditz);
+  --stage-complete: var(--moon-roshi);
   --on-accent: #ffffff;
-  --backdrop: rgba(20, 16, 12, 0.42);
+  --backdrop: rgba(0, 0, 0, 0.56);
 
   --radius: 12px;
   --radius-sm: 8px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
 
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --sidebar-w: 232px;
@@ -39,26 +66,24 @@
   :root:not([data-theme="light"]) { color-scheme: dark; }
 }
 
-/* Dark values are declared once as a mixin-like selector list. */
+/* Moon / Dark. Khai báo một lần cho cả [data-theme="dark"] và chế độ System. */
 :root[data-theme="dark"],
 :root:not([data-theme="light"]).is-system-dark {
-  --bg: #1c1917;
-  --surface: #292524;
-  --surface-raised: #292524;
-  --text: #f5f5f4;
-  --text-2: #a8a29e;
-  --text-3: #78716c;
-  --border: #44403c;
-  --accent: #c4a574;
-  --accent-hover: #d4b584;
-  --accent-soft: #3d3228;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --terracotta: #d97352;
-  --cobalt: #618cd1;
-  --sage: #99bf99;
-  --fill: rgba(118, 118, 128, 0.24);
-  --fill-strong: rgba(118, 118, 128, 0.34);
-  --stage-planning: #8c8c8c;
-  --backdrop: rgba(0, 0, 0, 0.6);
+  --moon-jiren: #201d41;
+  --moon-heles: #1e1e1e;
+  --moon-beerus: #444444;
+  --moon-goku: #0b0b0b;
+  --moon-gohan: #1f1f1f;
+  --moon-zeno: rgba(255, 255, 255, 0.56);
+  --moon-bulma: #ffffff;
+  --moon-goten: #ffffff;
+
+  --text-2: rgba(255, 255, 255, 0.72);
+  --accent-hover: #6159d3;
+  --fill: rgba(255, 255, 255, 0.1);
+  --fill-strong: rgba(255, 255, 255, 0.18);
+  --stage-planning: var(--moon-trunks);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --backdrop: rgba(0, 0, 0, 0.72);
 }

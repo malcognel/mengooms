@@ -127,7 +127,7 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn-primary { background: var(--text); color: var(--bg); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
 .btn-accent { background: var(--accent); color: #fff; }
 .btn-block { width: 100%; }

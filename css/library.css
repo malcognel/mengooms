@@ -48,7 +48,7 @@
 .gd-result.is-featured .gd-result-img { box-shadow: 0 0 0 2px var(--terracotta); }
 .gd-result-title { overflow: hidden; font-size: 12px; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
 .gd-star { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 14px; cursor: pointer; }
-.gd-star.is-on { color: #f5c518; }
+.gd-star.is-on { color: var(--moon-krillin); }
 .gd-result-x { position: absolute; top: 2px; right: 2px; display: inline-flex; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
 .gd-add-result { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
 .gd-add-preview { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
@@ -100,7 +100,7 @@
 .tt-title { font-size: 16px; font-weight: 600; }
 .tt-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .tt-card-foot { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
-.tt-stars { color: #e5a50a; letter-spacing: 1px; font-size: 15px; }
+.tt-stars { color: var(--moon-krillin); letter-spacing: 1px; font-size: 15px; }
 .tt-stars.sm { font-size: 12px; }
 .tt-stars.lg { font-size: 22px; }
 .tt-stars-off { color: var(--fill-strong); }
@@ -145,7 +145,7 @@
 .tt-photo-x { position: absolute; top: 2px; right: 2px; display: inline-flex; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); }
 .tt-rate { display: flex; align-items: center; gap: 4px; }
 .tt-rate-btn { border: 0; background: none; color: var(--fill-strong); font-size: 28px; cursor: pointer; }
-.tt-rate-btn.is-on { color: #e5a50a; }
+.tt-rate-btn.is-on { color: var(--moon-krillin); }
 .tt-need-photo { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
 
 /* ---------- Settings and kilns ---------- */
