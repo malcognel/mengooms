@@ -54,15 +54,17 @@ function loadGis() {
 }
 
 /** An access token. `interactive` may show the Google pop-up, so call it from a click. Silent calls may fail. */
-async function getToken(interactive) {
-  if (token && token.exp > Date.now() + 60000) return token.value;
+function getToken(interactive) {
+  if (token && token.exp > Date.now() + 60000) return Promise.resolve(token.value);
   const id = clientId();
-  if (!id) throw new Error('Set the Google client id first.');
-  await loadGis();
-  if (pending) return pending;
-  pending = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Google did not answer. Tap Reconnect.')), interactive ? 120000 : 15000);
-    const done = (fn, v) => { clearTimeout(timer); pending = null; fn(v); };
+  if (!id) return Promise.reject(new Error('Set the Google client id first.'));
+  // No waiting before the Google window opens: phones block a window that opens after any delay from the tap.
+  if (!window.google?.accounts?.oauth2) return loadGis().then(() => getToken(interactive));
+  if (pending && !interactive) return pending; // a tap always starts its own request, never joins a silent one
+  let mine = null;
+  mine = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => done(reject, new Error('Google did not answer. Tap Reconnect.')), interactive ? 120000 : 15000);
+    const done = (fn, v) => { clearTimeout(timer); if (pending === mine) pending = null; fn(v); };
     tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: id,
       scope: SCOPE,
@@ -75,7 +77,8 @@ async function getToken(interactive) {
     });
     tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
   });
-  return pending;
+  pending = mine;
+  return mine;
 }
 
 async function call(url, opts = {}, interactive = false) {
