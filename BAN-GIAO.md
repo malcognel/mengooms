@@ -17,6 +17,11 @@ Cập nhật: 2026-12-02. Dùng khi cậu đã /clear và muốn tiếp tục s�
 
 Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui/` nằm cạnh. Repo có thêm `.nojekyll`. Hai thứ chỉ có ở Drive: `.claude/launch.json` và `.claude/skills/`.
 
+## Skill
+- `tiep-tuc-mengooms`: bắt đầu phiên mới, tiếp tục sửa.
+- `ket-thuc-mengooms`: chốt phiên trước khi /clear (kiểm, ghi tài liệu, đẩy GitHub, kiểm Pages). Gõ "/ket-thuc-mengooms".
+- `bao-tri-mengooms`: rà soát, nén, dọn.
+
 ## Đọc theo thứ tự
 1. File này.
 2. `docs/state/PROJECT_STATE.md`: tiến độ, việc tiếp theo, bẫy.
