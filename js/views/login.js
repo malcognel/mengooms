@@ -55,6 +55,7 @@ export const LoginView = {
     };
 
     const fromDrive = host.querySelector('#from-drive');
+    if (fromDrive) DriveSync.preload();
     if (fromDrive) fromDrive.onclick = async () => {
       if (busy) return;
       showError('');

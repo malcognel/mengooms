@@ -163,6 +163,9 @@ export const DriveSync = {
   setClientId,
   supported: () => !!clientId(),
 
+  /** Load Google's script early, so the pop-up opens right on the click (browsers block pop-ups that come late). */
+  preload() { loadGis().catch(() => {}); },
+
   /** Listen for new snapshots. Called once at start-up. */
   install() {
     if (installed) return;
