@@ -146,7 +146,7 @@ export const server = {
       const target = await this.allow(actorId, userId);
       return history.exportFile(server, target, (await accounts.get(target))?.email || '', id);
     },
-    async importFile(actorId, userId, data) { return history.importFile(server, await this.allow(actorId, userId), data); },
+    async importFile(actorId, userId, data, photos) { return history.importFile(server, await this.allow(actorId, userId), data, photos); },
   },
 
   // ---------- Request pipeline ----------

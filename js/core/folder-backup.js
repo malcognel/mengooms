@@ -87,6 +87,19 @@ async function write(userId, json, at) {
   }
 }
 
+async function hasFile(dir, name) {
+  try { await dir.getFileHandle(name); return true; } catch { return false; }
+}
+
+async function readPhotos(dir, prefix = '') {
+  const out = [];
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'directory') out.push(...(await readPhotos(h, `${prefix}${name}/`)));
+    else out.push({ path: `${prefix}${name}`, blob: await h.getFile() });
+  }
+  return out;
+}
+
 export const FolderBackup = {
   supported: () => typeof window.showDirectoryPicker === 'function',
 
@@ -120,6 +133,26 @@ export const FolderBackup = {
     if (!rec?.handle) return false;
     if ((await permission(rec.handle, true)) !== 'granted') return false;
     return this.syncNow(userId);
+  },
+
+  /**
+   * Read a backup folder made by this app. Pick either the account folder (it holds latest.json)
+   * or the folder above it. Returns { account, data, photos } for history.importFile.
+   */
+  async readFolder(dir, loginHint = '') {
+    let account = dir;
+    if (!(await hasFile(dir, 'latest.json'))) {
+      const found = [];
+      for await (const [name, h] of dir.entries()) if (h.kind === 'directory' && (await hasFile(h, 'latest.json'))) found.push(h);
+      const pick = found.length === 1 ? found[0] : found.find((h) => h.name === safe(loginHint));
+      if (!pick) throw new Error(found.length ? 'There are several accounts in that folder. Pick the one named after your login id.' : 'That folder has no latest.json. Pick the folder named after your login id.');
+      account = pick;
+    }
+    let data;
+    try { data = JSON.parse(await (await (await account.getFileHandle('latest.json')).getFile()).text()); } catch { throw new Error('latest.json is damaged.'); }
+    let photos = [];
+    try { photos = await readPhotos(await account.getDirectoryHandle('photos')); } catch { /* no photos folder */ }
+    return { account: account.name, data, photos };
   },
 
   /** For tests and tools: use a folder handle you already hold. */

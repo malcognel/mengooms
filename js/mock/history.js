@@ -12,6 +12,8 @@ const RECENT_MS = 48 * 3600 * 1000; // keep every snapshot of the last 2 days (u
 const MAX_RECENT = 200;
 const KEEP_DAYS = 60;                // older: one per day; manual ones too
 const DAY_MS = 24 * 3600 * 1000;
+const PHOTO_BUCKET = 'user-photos';
+const MAX_PHOTOS = 5000;
 const NOISE = new Set(['preferences', 'app_identity']); // not counted as "records"
 
 const timers = new Map();
@@ -86,6 +88,26 @@ async function writeSnapshot(server, userId, reason, force = false) {
   return meta;
 }
 
+/**
+ * Photo paths on a row start with the id of the account that took the photo ("<id>/clay/<name>.jpg").
+ * A backup made on another device carries the old id, so point those paths at this account.
+ */
+function repointPaths(tables, userId) {
+  const old = new Set();
+  for (const rows of Object.values(tables)) for (const r of rows) if (r.user_id && r.user_id !== userId) old.add(r.user_id);
+  if (!old.size) return tables;
+  const fix = (v) => {
+    if (typeof v === 'string') {
+      for (const id of old) if (v.startsWith(`${id}/`)) return `${userId}/${v.slice(id.length + 1)}`;
+      return v;
+    }
+    if (Array.isArray(v)) return v.map(fix);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)]));
+    return v;
+  };
+  return Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, rows.map(fix)]));
+}
+
 /** Put an account's rows back to `tables`, leaving other accounts untouched. */
 async function apply(server, userId, tables) {
   const names = new Set([...Object.keys(tables), ...Object.keys(server.tables).filter(isUserTable)]);
@@ -154,7 +176,8 @@ export const history = {
     return { format: 'mengooms-backup', version: 1, account: accountName, exported_at: new Date().toISOString(), tables };
   },
 
-  async importFile(server, userId, data) {
+  /** `photos` (optional): [{ path: 'clay/<name>.jpg', blob }] read from a backup folder. */
+  async importFile(server, userId, data, photos = []) {
     if (!data || data.format !== 'mengooms-backup' || typeof data.tables !== 'object' || Array.isArray(data.tables)) {
       throw new HttpError(422, 'That file is not a MENGOOMS backup.');
     }
@@ -163,9 +186,17 @@ export const history = {
       if (!isUserTable(name) || !Array.isArray(rows) || rows.some((r) => !r || typeof r !== 'object')) throw new HttpError(422, 'The backup file is damaged.');
       tables[name] = rows;
     }
+    if (photos.length > MAX_PHOTOS) throw new HttpError(422, 'The folder has too many photos.');
     await writeSnapshot(server, userId, 'before import', true);
-    await apply(server, userId, tables);
-    return countRecords(tables);
+    const mine = repointPaths(tables, userId);
+    await apply(server, userId, mine);
+    let copied = 0;
+    for (const { path, blob } of photos) {
+      if (!/^[\w.\-@+ ]+(\/[\w.\-@+ ]+)*$/.test(path) || path.includes('..')) continue;
+      await idb.put('objects', `${PHOTO_BUCKET}/${userId}/${path}`, blob);
+      copied++;
+    }
+    return { ...countRecords(mine), photos: copied };
   },
 
   /** Delete everything kept for an account (used when the account is deleted). */

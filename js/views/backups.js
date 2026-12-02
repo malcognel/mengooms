@@ -89,6 +89,7 @@ function draw(items) {
       <button type="button" class="row row-link row-btn" id="bk-now"><span class="grow">Back up now</span>${icon('chevronRight', 14)}</button>
       <button type="button" class="row row-link row-btn" id="bk-download"><span class="grow">Download a backup file</span>${icon('chevronRight', 14)}</button>
       <button type="button" class="row row-link row-btn" id="bk-import"><span class="grow">Restore from a file</span>${icon('chevronRight', 14)}</button>
+      ${own && FolderBackup.supported() ? `<button type="button" class="row row-link row-btn" id="bk-folder"><span class="grow"><span>Restore from a folder</span><span class="caption">Records and photos, for example when you move to a new device</span></span>${icon('chevronRight', 14)}</button>` : ''}
     </div>
     <input type="file" id="bk-file" accept="application/json,.json" hidden>
     ${own ? folderHtml() : ''}
@@ -118,6 +119,17 @@ function draw(items) {
   fd('fd-choose', async () => { try { await FolderBackup.choose(me.id); toast('Folder set. Copying now.'); } catch (e) { if (e.name !== 'AbortError') throw e; } });
   fd('fd-allow', async () => { toast((await FolderBackup.allow(me.id)) ? 'Copying resumed.' : 'Access was not granted.'); });
   fd('fd-stop', async () => { await FolderBackup.stop(me.id); toast('Stopped. The files already in the folder stay.'); });
+  const fromFolder = host.querySelector('#bk-folder');
+  if (fromFolder) fromFolder.onclick = () => guarded(async () => {
+    let dir;
+    try { dir = await window.showDirectoryPicker({ id: 'mengooms-restore', mode: 'read' }); } catch (e) { if (e.name === 'AbortError') return; throw e; }
+    const { data, photos } = await FolderBackup.readFolder(dir, me.email);
+    const records = Object.entries(data.tables || {}).filter(([k]) => !/preferences|app_identity/.test(k)).reduce((n, [, rows]) => n + (Array.isArray(rows) ? rows.filter((r) => !r.deleted_at).length : 0), 0);
+    if (!(await confirmDialog('Restore from this folder?', `${records} records and ${photos.length} photo files from ${when(data.exported_at || new Date().toISOString())}. Your records are replaced. The data you have now is saved as a backup first.`, 'Restore', true))) return;
+    const done = await server.backups.importFile(me.id, target, data, photos);
+    toast(`Restored ${done.total} records and ${done.photos} photos. Reloading…`);
+    setTimeout(() => window.location.reload(), 900);
+  });
   host.querySelectorAll('[data-more]').forEach((b) => {
     b.onclick = () => {
       const m = items.find((x) => x.id === b.dataset.more);
