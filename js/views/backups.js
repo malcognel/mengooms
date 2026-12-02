@@ -62,7 +62,7 @@ async function restore(m) {
 
 function driveHtml() {
   if (!drive) return '';
-  const idRow = `<div class="row"><span class="grow"><label class="field-label" for="gd-id">GOOGLE CLIENT ID</label><input class="field" id="gd-id" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="123-abc.apps.googleusercontent.com" value="${esc(DriveSync.clientId())}"></span><button type="button" class="btn btn-sm" id="gd-save">Save</button></div>`;
+  const idRow = '';
   const state = !drive.configured ? 'Not set up' : drive.on ? (drive.last_error ? 'Needs attention' : 'Active') : 'Off';
   const rows = !drive.configured ? '' : !drive.on
     ? `<button type="button" class="row row-link row-btn" id="gd-on"><span class="grow">Turn on and sign in to Google</span>${icon('chevronRight', 14)}</button>`
@@ -73,7 +73,7 @@ function driveHtml() {
   return `<div class="section" style="margin-top:16px"><div class="section-title">Google Drive</div><div class="group">
       <div class="row"><span class="grow"><span>${esc(state)}</span><span class="caption">${drive.last_error ? `Problem: ${esc(drive.last_error)}` : drive.last_at ? `Last copied ${esc(when(drive.last_at))}` : 'Nothing copied yet'}</span></span></div>
       ${rows}${idRow}</div>
-      <div class="section-footer">Keeps your account, records and photos in a hidden area of your own Google Drive that only this app can open. After that you can sign in on any browser with "Find it in my Google Drive". Changes made on other devices are merged in about once a minute and when you open the app; the newest edit of each record wins. Google asks you to reconnect now and then; copying pauses until you tap Reconnect.</div></div>`;
+      <div class="section-footer">Keeps your account, records and photos in a hidden area of your own Google Drive that only this app can open. After that you can sign in on any browser with "Find it in my Google Drive". Changes made on other devices are merged in about once a minute and when you open the app; the newest edit of each record wins. You sign in to Google once on each device; after that nothing asks again.</div></div>`;
 }
 
 function folderHtml() {
@@ -135,7 +135,6 @@ function draw(items) {
     setTimeout(() => window.location.reload(), 600);
   });
   const gd = (id, fn) => { const b = host.querySelector(`#${id}`); if (b) b.onclick = () => guarded(async () => { await fn(); await loadFolder(); BackupsView.refresh(true); }); };
-  gd('gd-save', async () => { DriveSync.setClientId(host.querySelector('#gd-id').value); toast('Saved.'); });
   gd('gd-on', async () => { toast((await DriveSync.enable(me.id)) ? 'Copied to Google Drive. Live copying is on.' : 'Turned on, but the first copy failed. See the problem shown.'); });
   gd('gd-re', async () => { toast((await DriveSync.reconnect(me.id)) ? 'Reconnected.' : 'Could not copy. See the problem shown.'); });
   gd('gd-pull', async () => {

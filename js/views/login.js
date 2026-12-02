@@ -55,8 +55,7 @@ export const LoginView = {
     };
 
     const fromDrive = host.querySelector('#from-drive');
-    if (fromDrive) DriveSync.preload();
-    if (fromDrive) fromDrive.onclick = async () => {
+    const runDrive = async () => {
       if (busy) return;
       showError('');
       setBusy(true);
@@ -79,6 +78,10 @@ export const LoginView = {
         setBusy(false);
       }
     };
+    if (fromDrive) {
+      fromDrive.onclick = runDrive;
+      if (DriveSync.takeLoginResume()) runDrive(); // Google just sent the person back: carry on
+    }
 
     const fromFolder = host.querySelector('#from-folder');
     if (fromFolder) fromFolder.onclick = async () => {

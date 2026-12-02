@@ -1,108 +1,81 @@
 // Live copy of an account into the person's own Google Drive, in the hidden "app data" space that only this
 // app can open (scope drive.appdata). It is what lets the same account be opened on any browser:
 // the account record, the latest backup, a few older backups and the photos are all kept there.
-// Sign-in to Google uses Google Identity Services in the browser. No server is involved and no
-// client secret exists: the OAuth "client id" is public and is set once in Settings > Backup history.
+// Sign-in to Google happens once per device through a small helper service (server/drive-token-worker.js) that
+// keeps the long-lived Google permission. After that the app asks the helper for a fresh one-hour token whenever
+// it needs one, so nothing ever asks to reconnect and no Google window appears. The helper never sees the data:
+// the app talks to Google Drive directly.
 import { idb } from '../mock/idb.js';
 import { server } from '../mock/server.js';
 import { collect, onSnapshot, history, countRecords } from '../mock/history.js';
 import { Auth } from './auth.js';
 import { toast } from '../ui/overlay.js';
 
-const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-const GIS = 'https://accounts.google.com/gsi/client';
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
-const CLIENT_KEY = 'pp_gclient';
-// The public OAuth client id (not a secret). Put it here once so every browser knows it before sign-in.
-const DEFAULT_CLIENT = '55934168054-9gtvcirj6qp2okql7orra37gqksc4s7c.apps.googleusercontent.com';
+const WORKER = 'https://mengooms-token.lmlengvn.workers.dev'; // the helper service (public address)
+const SYNC_KEY = 'pp_gsync';   // random key of this device; only its SHA-256 is known to the helper
+const AFTER_KEY = 'pp_gafter'; // what to do when Google sends the person back
 const KEY = (userId) => `__drive:${userId}`;
 const PHOTO_BUCKET = 'user-photos';
 const KEEP_HISTORY = 30;
 
 let installed = false;
-let gis = null;
-let tokenClient = null;
 let token = null; // { value, exp }
-let pending = null;
-const BLOCK_KEY = 'pp_gblock';
-const TOKEN_KEY = 'pp_gtoken';
-// A silent attempt can open a Google window, and on a phone that can reload the page. The block is written
-// BEFORE the attempt and kept in localStorage, so a reload in the middle cannot start the next attempt.
-const silentBlocked = () => { try { return Number(localStorage.getItem(BLOCK_KEY) || 0) > Date.now(); } catch { return false; } };
-const setBlock = (on) => { try { if (on) localStorage.setItem(BLOCK_KEY, String(Date.now() + 30 * 60000)); else localStorage.removeItem(BLOCK_KEY); } catch { /* ignore */ } };
-function loadToken() {
-  try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); return t && t.exp > Date.now() + 60000 ? t : null; } catch { return null; }
-}
-function keepToken(t) { try { if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t)); else sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } }
-token = loadToken();
+let tokenPending = null;
 const sent = new Map(); // userId → photo keys already uploaded this session
 
 const enc = (s) => encodeURIComponent(String(s)).replace(/'/g, '%27');
 const read = async (userId) => (await idb.get('tables', KEY(userId))) || null;
 const save = (userId, rec) => idb.put('tables', KEY(userId), rec);
+const syncKey = () => { try { return localStorage.getItem(SYNC_KEY) || ''; } catch { return ''; } };
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha256Hex = async (t) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))));
 
-export const clientId = () => { try { return localStorage.getItem(CLIENT_KEY) || DEFAULT_CLIENT; } catch { return DEFAULT_CLIENT; } };
-export function setClientId(id) {
-  const v = String(id || '').trim();
-  if (v && !/^[\w.\-]+\.apps\.googleusercontent\.com$/.test(v)) throw new Error('That does not look like a Google client id. It ends with .apps.googleusercontent.com');
-  try { if (v) localStorage.setItem(CLIENT_KEY, v); else localStorage.removeItem(CLIENT_KEY); } catch { /* ignore */ }
-  tokenClient = null;
-  token = null;
-  keepToken(null);
+/** Send the person to Google once (through the helper) and back. The page leaves, so this never resolves. */
+async function startConnect(after) {
+  let key = syncKey();
+  if (!key) {
+    key = hex(crypto.getRandomValues(new Uint8Array(32)));
+    localStorage.setItem(SYNC_KEY, key);
+  }
+  localStorage.setItem(AFTER_KEY, after || '');
+  const back = `${window.location.origin}${window.location.pathname}`;
+  window.location.assign(`${WORKER}/start?h=${await sha256Hex(key)}&back=${encodeURIComponent(back)}`);
+  return new Promise(() => {});
 }
 
-function loadGis() {
-  gis = gis || new Promise((resolve, reject) => {
-    if (window.google?.accounts?.oauth2) return resolve();
-    const s = document.createElement('script');
-    s.src = GIS;
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => { gis = null; reject(new Error('Could not load Google sign-in. Check your internet connection.')); };
-    document.head.append(s);
-  });
-  return gis;
-}
-
-/** An access token. `interactive` may show the Google pop-up, so call it from a click. Silent calls may fail. */
-function getToken(interactive) {
+/** A fresh access token from the helper. Needs no window. Throws NOT_CONNECTED when this device was never connected. */
+function getToken(interactive, after = '') {
   if (token && token.exp > Date.now() + 60000) return Promise.resolve(token.value);
-  const id = clientId();
-  if (!id) return Promise.reject(new Error('Set the Google client id first.'));
-  // No waiting before the Google window opens: phones block a window that opens after any delay from the tap.
-  if (!window.google?.accounts?.oauth2) return loadGis().then(() => getToken(interactive));
-  if (!interactive && silentBlocked()) return Promise.reject(new Error('Google needs you to tap Reconnect.'));
-  if (pending && !interactive) return pending; // a tap always starts its own request, never joins a silent one
-  let mine = null;
-  mine = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => done(reject, new Error('Google did not answer. Tap Reconnect.')), interactive ? 120000 : 15000);
-    const done = (fn, v) => {
-      clearTimeout(timer);
-      if (pending === mine) pending = null;
-      if (fn === resolve) setBlock(false);
-      fn(v);
-    };
-    tokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: id,
-      scope: SCOPE,
-      callback: (r) => {
-        if (r.error) return done(reject, new Error(r.error === 'access_denied' ? 'Access to Google Drive was not allowed.' : `Google: ${r.error}`));
-        token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
-        keepToken(token);
-        done(resolve, token.value);
-      },
-      error_callback: (e) => done(reject, new Error(e.type === 'popup_closed' ? 'The Google window was closed.' : e.type === 'popup_failed_to_open' ? 'The browser blocked the Google window. Allow pop-ups for this site, then tap Reconnect again.' : 'Google needs you to tap Reconnect.')),
-    });
-    if (!interactive) setBlock(true);
-    tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
-  });
-  pending = mine;
-  return mine;
+  if (tokenPending) return tokenPending;
+  tokenPending = (async () => {
+    const key = syncKey();
+    const fail = (msg) => Object.assign(new Error(msg), { code: 'NOT_CONNECTED' });
+    if (!key) {
+      if (interactive) return startConnect(after);
+      throw fail('Connect Google Drive first.');
+    }
+    let res;
+    try {
+      res = await fetch(`${WORKER}/token`, { method: 'POST', headers: { Authorization: `Bearer ${key}` } });
+    } catch (e) {
+      throw new Error(`Could not reach the sign-in helper (${e.message}). Check the connection.`);
+    }
+    if (res.status === 401) {
+      if (interactive) return startConnect(after);
+      throw fail('Google Drive needs to be connected again. Open Settings > Backup history.');
+    }
+    if (!res.ok) throw new Error(`The sign-in helper said ${res.status}.`);
+    const j = await res.json();
+    token = { value: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
+    return token.value;
+  })().finally(() => { tokenPending = null; });
+  return tokenPending;
 }
 
-async function call(url, opts = {}, interactive = false) {
-  const t = await getToken(interactive);
+async function call(url, opts = {}, interactive = false, after = '') {
+  const t = await getToken(interactive, after);
   let res;
   try {
     res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${t}` } });
@@ -110,18 +83,18 @@ async function call(url, opts = {}, interactive = false) {
     const what = `${opts.method || 'GET'} ${new URL(url).pathname.split('/').slice(-2).join('/')}`;
     throw new Error(`Could not reach Google Drive (${what}: ${e.message}). Check the connection, then tap Reconnect.`);
   }
-  if (res.status === 401) { token = null; keepToken(null); throw new Error('Google sign-in expired. Tap Reconnect.'); }
-  if (!res.ok) throw new Error(`Google Drive said ${res.status}${res.status === 403 ? ' (is the Drive API turned on for your client id?)' : ''}.`);
+  if (res.status === 401) { token = null; throw new Error('Google sign-in expired. It will renew by itself; try again in a moment.'); }
+  if (!res.ok) throw new Error(`Google Drive said ${res.status}${res.status === 403 ? ' (is the Google Drive API turned on in your Google Cloud project?)' : ''}.`);
   return res;
 }
 
 /** name → { id, modifiedTime } for everything this app keeps in the account's hidden folder. */
-async function listAll(interactive = false) {
+async function listAll(interactive = false, after = '') {
   const out = new Map();
   let page = '';
   do {
     const url = `${API}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime)${page ? `&pageToken=${page}` : ''}`;
-    const j = await (await call(url, {}, interactive)).json();
+    const j = await (await call(url, {}, interactive, after)).json();
     for (const f of j.files || []) out.set(f.name, f);
     page = j.nextPageToken || '';
   } while (page);
@@ -242,17 +215,45 @@ async function tick() {
     const r = await DriveSync.pull(userId);
     if (r.added || r.updated) applied(r);
   } catch {
-    if (!warned) { warned = true; toast('Google Drive sync is paused. Open Settings > Backup history and tap Reconnect.', 6000); }
+    if (!warned) { warned = true; toast('Google Drive sync is paused. Open Settings > Backup history to see why.', 6000); }
   } finally { ticking = false; }
 }
 
-export const DriveSync = {
-  clientId,
-  setClientId,
-  supported: () => !!clientId(),
+/** Google sent the person back to the app: read ?gdrive=ok|denied|failed and remove it from the address. */
+function consumeReturn() {
+  try {
+    const url = new URL(window.location.href);
+    const status = url.searchParams.get('gdrive');
+    if (!status) return null;
+    url.searchParams.delete('gdrive');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    const after = localStorage.getItem(AFTER_KEY) || '';
+    localStorage.removeItem(AFTER_KEY);
+    return { status, after };
+  } catch { return null; }
+}
 
-  /** Load Google's script early, so the pop-up opens right on the click (browsers block pop-ups that come late). */
-  preload() { loadGis().catch(() => {}); },
+async function handleReturn({ status, after }) {
+  if (status !== 'ok') {
+    toast(status === 'denied' ? 'Google Drive was not allowed.' : 'Could not connect Google Drive. Try again.', 6000);
+    return;
+  }
+  if (after === 'login') {
+    try { sessionStorage.setItem('pp_gresume', 'login'); } catch { /* ignore */ }
+    if (window.location.hash !== '#login') window.location.hash = '#login';
+    return;
+  }
+  const userId = Auth.userId();
+  if (!userId) return;
+  await DriveSync.adopt(userId);
+  toast('Google Drive connected. Live sync is on.', 5000);
+  window.location.hash = '#backups';
+}
+
+export const DriveSync = {
+  supported: () => true,
+
+  preload() {},
 
   /** Listen for new snapshots. Called once at start-up. */
   install() {
@@ -265,12 +266,13 @@ export const DriveSync = {
       if (q === '0') localStorage.removeItem('pp_nodrive');
       if (localStorage.getItem('pp_nodrive')) return;
     } catch { /* ignore */ }
-    if (clientId()) loadGis().catch(() => {}); // ready before the first tap, or the browser blocks the Google window
     onSnapshot(({ userId, json, meta }) => write(userId, json, meta.at));
     setInterval(tick, 60000);
     document.addEventListener('visibilitychange', tick);
     Auth.onChange((s) => { if (s) setTimeout(tick, 500); });
     setTimeout(tick, 2000);
+    const back = consumeReturn();
+    if (back) setTimeout(() => handleReturn(back), 600);
   },
 
   /** Fetch changes from Drive and merge them into this account. Throws when Google is not reachable. */
@@ -291,21 +293,20 @@ export const DriveSync = {
   /** { configured, on, last_at, last_error, connected } */
   async status(userId) {
     const rec = await read(userId);
-    return { configured: !!clientId(), on: !!rec?.on, last_at: rec?.last_at || '', last_error: rec?.last_error || '', connected: !!token && token.exp > Date.now() };
+    return { configured: true, on: !!rec?.on, last_at: rec?.last_at || '', last_error: rec?.last_error || '', connected: !!syncKey() };
   },
 
-  /** Must run from a click: Google sign-in, then switch live copying on for this account and copy now. */
+  /** From a click: connect this device to Google (once), then switch live copying on and copy now. */
   async enable(userId) {
-    await getToken(true);
+    await getToken(true, 'enable'); // sends the person to Google the first time; the page comes back with ?gdrive=ok
     sent.delete(userId);
     await save(userId, { on: true, last_at: '', last_error: '' });
     return this.syncNow(userId);
   },
 
-  /** Must run from a click: sign in to Google again (the one-hour permission ran out). */
-  async reconnect(userId) {
-    await getToken(true);
-    return this.syncNow(userId);
+  /** From a click: connect this device to Google again (the permission was removed in the Google account). */
+  async reconnect() {
+    return startConnect('enable'); // the page leaves for Google and comes back with ?gdrive=ok
   },
 
   /** Turn live copying off. Files already in Drive stay. */
@@ -318,9 +319,9 @@ export const DriveSync = {
     return write(userId, JSON.stringify(collect(server, userId)), new Date().toISOString());
   },
 
-  /** Logins that have an account stored in this Google Drive. Interactive: shows the Google window. */
+  /** Logins that have an account stored in this Google Drive. The first time, the page goes to Google and comes back. */
   async listAccounts() {
-    const files = await listAll(true);
+    const files = await listAll(true, 'login');
     return [...files.keys()].filter((n) => n.endsWith('~account.json')).map((n) => decodeURIComponent(n.slice(0, -'~account.json'.length)));
   },
 
@@ -339,6 +340,15 @@ export const DriveSync = {
       photos.push({ path: decodeURIComponent(name.slice(`${p}~photo~`.length)), blob: await (await fetchFile(f)).blob() });
     }
     return { data, photos, record };
+  },
+
+  /** True once, right after Google sent the person back from the login page: the login page then goes on by itself. */
+  takeLoginResume() {
+    try {
+      const yes = sessionStorage.getItem('pp_gresume') === 'login';
+      sessionStorage.removeItem('pp_gresume');
+      return yes;
+    } catch { return false; }
   },
 
   /** After an account was added from Drive: keep copying it (the Google permission is already granted). */
