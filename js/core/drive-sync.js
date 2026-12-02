@@ -25,7 +25,17 @@ let gis = null;
 let tokenClient = null;
 let token = null; // { value, exp }
 let pending = null;
-let silentBlockedUntil = 0; // after a silent attempt fails, stay quiet for a while: each attempt can flash a Google window
+const BLOCK_KEY = 'pp_gblock';
+const TOKEN_KEY = 'pp_gtoken';
+// A silent attempt can open a Google window, and on a phone that can reload the page. The block is written
+// BEFORE the attempt and kept in localStorage, so a reload in the middle cannot start the next attempt.
+const silentBlocked = () => { try { return Number(localStorage.getItem(BLOCK_KEY) || 0) > Date.now(); } catch { return false; } };
+const setBlock = (on) => { try { if (on) localStorage.setItem(BLOCK_KEY, String(Date.now() + 30 * 60000)); else localStorage.removeItem(BLOCK_KEY); } catch { /* ignore */ } };
+function loadToken() {
+  try { const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); return t && t.exp > Date.now() + 60000 ? t : null; } catch { return null; }
+}
+function keepToken(t) { try { if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t)); else sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } }
+token = loadToken();
 const sent = new Map(); // userId → photo keys already uploaded this session
 
 const enc = (s) => encodeURIComponent(String(s)).replace(/'/g, '%27');
@@ -39,6 +49,7 @@ export function setClientId(id) {
   try { if (v) localStorage.setItem(CLIENT_KEY, v); else localStorage.removeItem(CLIENT_KEY); } catch { /* ignore */ }
   tokenClient = null;
   token = null;
+  keepToken(null);
 }
 
 function loadGis() {
@@ -61,7 +72,7 @@ function getToken(interactive) {
   if (!id) return Promise.reject(new Error('Set the Google client id first.'));
   // No waiting before the Google window opens: phones block a window that opens after any delay from the tap.
   if (!window.google?.accounts?.oauth2) return loadGis().then(() => getToken(interactive));
-  if (!interactive && Date.now() < silentBlockedUntil) return Promise.reject(new Error('Google needs you to tap Reconnect.'));
+  if (!interactive && silentBlocked()) return Promise.reject(new Error('Google needs you to tap Reconnect.'));
   if (pending && !interactive) return pending; // a tap always starts its own request, never joins a silent one
   let mine = null;
   mine = new Promise((resolve, reject) => {
@@ -69,8 +80,7 @@ function getToken(interactive) {
     const done = (fn, v) => {
       clearTimeout(timer);
       if (pending === mine) pending = null;
-      if (fn === reject && !interactive) silentBlockedUntil = Date.now() + 30 * 60000;
-      if (fn === resolve) silentBlockedUntil = 0;
+      if (fn === resolve) setBlock(false);
       fn(v);
     };
     tokenClient = window.google.accounts.oauth2.initTokenClient({
@@ -79,10 +89,12 @@ function getToken(interactive) {
       callback: (r) => {
         if (r.error) return done(reject, new Error(r.error === 'access_denied' ? 'Access to Google Drive was not allowed.' : `Google: ${r.error}`));
         token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+        keepToken(token);
         done(resolve, token.value);
       },
       error_callback: (e) => done(reject, new Error(e.type === 'popup_closed' ? 'The Google window was closed.' : e.type === 'popup_failed_to_open' ? 'The browser blocked the Google window. Allow pop-ups for this site, then tap Reconnect again.' : 'Google needs you to tap Reconnect.')),
     });
+    if (!interactive) setBlock(true);
     tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
   });
   pending = mine;
@@ -98,7 +110,7 @@ async function call(url, opts = {}, interactive = false) {
     const what = `${opts.method || 'GET'} ${new URL(url).pathname.split('/').slice(-2).join('/')}`;
     throw new Error(`Could not reach Google Drive (${what}: ${e.message}). Check the connection, then tap Reconnect.`);
   }
-  if (res.status === 401) { token = null; throw new Error('Google sign-in expired. Tap Reconnect.'); }
+  if (res.status === 401) { token = null; keepToken(null); throw new Error('Google sign-in expired. Tap Reconnect.'); }
   if (!res.ok) throw new Error(`Google Drive said ${res.status}${res.status === 403 ? ' (is the Drive API turned on for your client id?)' : ''}.`);
   return res;
 }
