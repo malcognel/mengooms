@@ -13,7 +13,7 @@ const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 const CLIENT_KEY = 'pp_gclient';
 // The public OAuth client id (not a secret). Put it here once so every browser knows it before sign-in.
-const DEFAULT_CLIENT = '';
+const DEFAULT_CLIENT = '55934168054-9gtvcirj6qp2okql7orra37gqksc4s7c.apps.googleusercontent.com';
 const KEY = (userId) => `__drive:${userId}`;
 const PHOTO_BUCKET = 'user-photos';
 const KEEP_HISTORY = 30;
