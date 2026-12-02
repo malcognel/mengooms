@@ -206,5 +206,6 @@ export const history = {
     for (const m of await getIndex(userId)) await idb.delete('tables', SNAP_KEY(userId, m.id));
     await idb.delete('tables', INDEX_KEY(userId));
     await idb.delete('tables', `__folder:${userId}`);
+    await idb.delete('tables', `__drive:${userId}`);
   },
 };

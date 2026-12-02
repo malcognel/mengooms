@@ -77,3 +77,7 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Thư mục sao lưu có thêm `account.json` (băm mật khẩu, khóa 2 bước): coi thư mục Drive là riêng tư. Trang đăng nhập có nút nạp tài khoản từ thư mục sao lưu (chỉ Chrome/Edge máy tính).
 - Cách dùng: thiết bị cũ mở Settings > Backup history > Back up now (để ghi `account.json`), thiết bị mới bấm nút ở trang đăng nhập, chọn thư mục sao lưu, rồi đăng nhập bằng mật khẩu cũ.
 - Đã thử bằng thư mục OPFS thay thư mục thật và hộp thoại UI. Chưa thử: hộp chọn thư mục thật, trình duyệt thứ hai thật, tài khoản bật 2 bước (chỉ kiểm khóa có trong file). Không đồng bộ liên tục giữa hai thiết bị.
+
+### Cập nhật 2026-12-02 (Google Drive)
+- `js/core/drive-sync.js`: cần client id OAuth (loại Web, origin `https://malcognel.github.io` và `http://localhost:8765`) điền vào `DEFAULT_CLIENT`. Chưa có id nên nút Drive chưa hiện.
+- Giới hạn: quyền Google hết sau 1 giờ; sao lưu tự gia hạn im lặng nếu Google cho, không thì chờ cậu bấm Reconnect. Thử bằng Drive giả, chưa thử Google thật.

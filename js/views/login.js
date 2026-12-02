@@ -5,6 +5,7 @@ import { Auth } from '../core/auth.js';
 import { toast, confirmDialog } from '../ui/overlay.js';
 import { FolderBackup } from '../core/folder-backup.js';
 import { server } from '../mock/server.js';
+import { DriveSync } from '../core/drive-sync.js';
 import { mount } from './support.js';
 
 export const LoginView = {
@@ -32,6 +33,7 @@ export const LoginView = {
             <div class="login-switch ${state.allowed && !state.firstRun ? '' : 'hidden'}"><button type="button" id="toggle">Don't have an account? Sign up</button></div>
             <div class="login-footer ${state.allowed || state.firstRun ? 'hidden' : ''}"><p>New accounts are created by the administrator.</p></div>
           </form>
+          ${(state.allowed || state.firstRun) && DriveSync.supported() ? `<div class="login-switch"><button type="button" id="from-drive">Already have an account? Find it in my Google Drive</button></div>` : ''}
           ${(state.allowed || state.firstRun) && FolderBackup.supported() ? `<div class="login-switch"><button type="button" id="from-folder">Already have an account on another device? Load it from your backup folder</button></div>` : ''}
           <div class="login-footer"><p>Your data is saved in this browser, separately for each account.</p></div>
         </div>
@@ -50,6 +52,31 @@ export const LoginView = {
       host.querySelector('#toggle').textContent = signUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up";
       host.querySelector('[name=password]').autocomplete = signUp ? 'new-password' : 'current-password';
       showError('');
+    };
+
+    const fromDrive = host.querySelector('#from-drive');
+    if (fromDrive) fromDrive.onclick = async () => {
+      if (busy) return;
+      showError('');
+      setBusy(true);
+      try {
+        const logins = await DriveSync.listAccounts();
+        if (!logins.length) throw new Error('No MENGOOMS account was found in this Google Drive. On your old device open Settings > Backup history and turn on Google Drive first.');
+        const typed = host.querySelector('[name=login]').value.trim().toLowerCase();
+        const pick = logins.length === 1 ? logins[0] : logins.find((l) => l.toLowerCase() === typed);
+        if (!pick) throw new Error(`Found: ${logins.join(', ')}. Type your login id above, then try again.`);
+        const { data, photos, record } = await DriveSync.loadAccount(pick);
+        if (!(await confirmDialog(`Add "${pick}" to this browser?`, `Your records and ${photos.length} photo files are loaded from Google Drive. Then sign in with the same password${record.totp?.enabled ? ' and your authenticator code' : ''}. Live backup to Drive stays on.`, 'Add Account'))) { setBusy(false); return; }
+        const done = await server.importAccount(record, data, photos);
+        await DriveSync.adopt(done.id);
+        host.querySelector('[name=login]').value = done.login;
+        setBusy(false);
+        toast(`Account added with ${done.records} records. Now sign in.`, 6000);
+        host.querySelector('[name=password]').focus();
+      } catch (err) {
+        showError(err.message);
+        setBusy(false);
+      }
     };
 
     const fromFolder = host.querySelector('#from-folder');

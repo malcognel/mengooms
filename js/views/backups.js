@@ -8,6 +8,7 @@ import { server } from '../mock/server.js';
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { FolderBackup } from '../core/folder-backup.js';
+import { DriveSync } from '../core/drive-sync.js';
 import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js';
 
 const REASONS = { auto: 'Automatic', manual: 'Manual', 'before restore': 'Before a restore', 'before import': 'Before a file import' };
@@ -20,6 +21,7 @@ let targetName = '';
 let timer = null;
 let lastTop = '';
 let folder = null; // folder copy status (own account only)
+let drive = null; // Google Drive copy status (own account only)
 
 const when = (iso) => new Date(iso).toLocaleString();
 const size = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
@@ -42,6 +44,7 @@ function saveFile(data, label) {
 
 async function loadFolder() {
   folder = target === me.id ? await FolderBackup.status(me.id) : null;
+  drive = target === me.id ? await DriveSync.status(me.id) : null;
 }
 
 async function guarded(fn) {
@@ -55,6 +58,21 @@ async function restore(m) {
     toast('Restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);
   });
+}
+
+function driveHtml() {
+  if (!drive) return '';
+  const idRow = `<div class="row"><span class="grow"><label class="field-label" for="gd-id">GOOGLE CLIENT ID</label><input class="field" id="gd-id" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="123-abc.apps.googleusercontent.com" value="${esc(DriveSync.clientId())}"></span><button type="button" class="btn btn-sm" id="gd-save">Save</button></div>`;
+  const state = !drive.configured ? 'Not set up' : drive.on ? (drive.last_error ? 'Needs attention' : 'Active') : 'Off';
+  const rows = !drive.configured ? '' : !drive.on
+    ? `<button type="button" class="row row-link row-btn" id="gd-on"><span class="grow">Turn on and sign in to Google</span>${icon('chevronRight', 14)}</button>`
+    : `${drive.last_error || !drive.connected ? `<button type="button" class="row row-link row-btn" id="gd-re"><span class="grow">Reconnect to Google</span>${icon('chevronRight', 14)}</button>` : ''}
+       <button type="button" class="row row-link row-btn" id="gd-now"><span class="grow">Copy to Drive now</span>${icon('chevronRight', 14)}</button>
+       <button type="button" class="row row-btn row-danger" id="gd-off">Stop copying</button>`;
+  return `<div class="section" style="margin-top:16px"><div class="section-title">Google Drive</div><div class="group">
+      <div class="row"><span class="grow"><span>${esc(state)}</span><span class="caption">${drive.last_error ? `Problem: ${esc(drive.last_error)}` : drive.last_at ? `Last copied ${esc(when(drive.last_at))}` : 'Nothing copied yet'}</span></span></div>
+      ${rows}${idRow}</div>
+      <div class="section-footer">Keeps your account, records and photos in a hidden area of your own Google Drive that only this app can open. After that you can sign in on any browser with "Find it in my Google Drive". Google asks you to reconnect now and then; copying pauses until you tap Reconnect.</div></div>`;
 }
 
 function folderHtml() {
@@ -92,7 +110,7 @@ function draw(items) {
       ${own && FolderBackup.supported() ? `<button type="button" class="row row-link row-btn" id="bk-folder"><span class="grow"><span>Restore from a folder</span><span class="caption">Records and photos, for example when you move to a new device</span></span>${icon('chevronRight', 14)}</button>` : ''}
     </div>
     <input type="file" id="bk-file" accept="application/json,.json" hidden>
-    ${own ? folderHtml() : ''}
+    ${own ? driveHtml() + folderHtml() : ''}
     <div class="section"><div class="section-title">Snapshots (${items.length})</div>
       ${items.length ? `<div class="group">${items.map((m) => `<div class="row">
         <span class="grow"><span>${esc(when(m.at))}</span><span class="caption">${esc(REASONS[m.reason] || m.reason)} · ${esc(summary(m))} · ${size(m.bytes || 0)}</span></span>
@@ -115,6 +133,12 @@ function draw(items) {
     toast('Restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);
   });
+  const gd = (id, fn) => { const b = host.querySelector(`#${id}`); if (b) b.onclick = () => guarded(async () => { await fn(); await loadFolder(); BackupsView.refresh(true); }); };
+  gd('gd-save', async () => { DriveSync.setClientId(host.querySelector('#gd-id').value); toast('Saved.'); });
+  gd('gd-on', async () => { toast((await DriveSync.enable(me.id)) ? 'Copied to Google Drive. Live copying is on.' : 'Turned on, but the first copy failed. See the problem shown.'); });
+  gd('gd-re', async () => { toast((await DriveSync.reconnect(me.id)) ? 'Reconnected.' : 'Could not copy. See the problem shown.'); });
+  gd('gd-now', async () => { toast((await DriveSync.syncNow(me.id)) ? 'Copied.' : 'Could not copy. Tap Reconnect.'); });
+  gd('gd-off', async () => { await DriveSync.stop(me.id); toast('Stopped. The files already in Drive stay.'); });
   const fd = (id, fn) => { const b = host.querySelector(`#${id}`); if (b) b.onclick = () => guarded(async () => { await fn(); await loadFolder(); BackupsView.refresh(true); }); };
   fd('fd-choose', async () => { try { await FolderBackup.choose(me.id); toast('Folder set. Copying now.'); } catch (e) { if (e.name !== 'AbortError') throw e; } });
   fd('fd-allow', async () => { toast((await FolderBackup.allow(me.id)) ? 'Copying resumed.' : 'Access was not granted.'); });

@@ -6,6 +6,7 @@ import { Identity } from './core/identity.js';
 import { Router, LANDING } from './core/router.js';
 import { Shell } from './ui/shell.js';
 import { FolderBackup } from './core/folder-backup.js';
+import { DriveSync } from './core/drive-sync.js';
 import { registerRoutes } from './routes.js';
 
 const PUBLIC_SHELL_HIDDEN = ['#login'];
@@ -22,6 +23,7 @@ async function boot() {
   await loadAccountState();
   Shell.init();
   FolderBackup.install();
+  DriveSync.install();
   registerRoutes(Router);
 
   Router.onShow = (route) => {

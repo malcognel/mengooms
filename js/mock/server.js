@@ -68,7 +68,7 @@ export const server = {
     const user = await accounts.importRecord(record);
     let done = { total: 0, photos: 0 };
     if (data) done = await history.importFile(this, user.id, data, photos);
-    return { login: user.email, role: user.role, records: done.total, photos: done.photos };
+    return { id: user.id, login: user.email, role: user.role, records: done.total, photos: done.photos };
   },
 
   userFromToken(token) {
