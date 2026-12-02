@@ -173,7 +173,7 @@ function draw() {
       </div>
     </div>
     ${filterChipsHtml()}
-    <div class="pj-chips" role="radiogroup" aria-label="Stage filter">
+    <div class="chips pj-chips" role="radiogroup" aria-label="Stage filter">
       ${chips.map((c) => `<button type="button" class="pj-chip ${state.chip === c.v ? 'is-on' : ''}" role="radio" aria-checked="${state.chip === c.v}" data-chip="${esc(c.v)}">${esc(c.l)}</button>`).join('')}
     </div>
     <div id="pj-list"></div>`;
