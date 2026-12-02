@@ -203,25 +203,39 @@ function htmlToText(html) {
     .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 }
 
-function pageImageUrl(html, baseUrl) {
+// Candidate product images of a page, best first. A site often lists its logo as the first og:image, so logos and
+// icons are skipped; then the page's own product photo (WooCommerce wp-post-image, JSON-LD thumbnail) is a fallback.
+const NOT_PRODUCT = /logo|favicon|icon|sprite|placeholder|avatar|banner/i;
+function pageImageUrls(html, baseUrl) {
+  const out = [];
+  const add = (raw) => {
+    if (!raw) return;
+    try {
+      const u = new URL(String(raw).replace(/&amp;/g, '&').split('\/').join('/'), baseUrl).href;
+      if (!NOT_PRODUCT.test(u) && !out.includes(u)) out.push(u);
+    } catch { /* ignore */ }
+  };
   const metas = html.match(/<meta\b[^>]*>/gi) || [];
   for (const wanted of ['og:image:secure_url', 'og:image', 'twitter:image']) {
     for (const tag of metas) {
       const name = (tag.match(/(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1];
       const content = (tag.match(/content\s*=\s*["']([^"']+)["']/i) || [])[1];
-      if (name && content && name.toLowerCase() === wanted) {
-        try { return new URL(content.replace(/&amp;/g, '&'), baseUrl).href; } catch { /* try the next tag */ }
-      }
+      if (name && content && name.toLowerCase() === wanted) add(content);
     }
   }
-  return '';
+  for (const tag of html.match(/<img\b[^>]*wp-post-image[^>]*>/gi) || []) {
+    add((tag.match(/data-large_image\s*=\s*["']([^"']+)["']/i) || [])[1]);
+    add((tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i) || [])[1]);
+  }
+  for (const m of html.matchAll(/"(?:thumbnailUrl|image)"\s*:\s*"([^"]+)"/g)) add(m[1]);
+  return out.slice(0, 4);
 }
 
 async function fetchPage(link) {
   const got = await safeGet(link, { accept: 'text/html,text/plain', typeOk: /^(text\/|application\/(json|xml|xhtml))/, maxBytes: MAX_PAGE_BYTES, what: 'a web page' });
   const raw = new TextDecoder('utf-8').decode(got.bytes);
   const isHtml = /html/.test(got.type);
-  return { text: (isHtml ? htmlToText(raw) : raw).slice(0, MAX_PAGE_TEXT), imageUrl: isHtml ? pageImageUrl(raw, got.url) : '' };
+  return { text: (isHtml ? htmlToText(raw) : raw).slice(0, MAX_PAGE_TEXT), imageUrls: isHtml ? pageImageUrls(raw, got.url) : [] };
 }
 
 function toBase64(bytes) {
@@ -288,7 +302,9 @@ async function extract(request, env) {
     try { u = new URL(link); } catch { throw new HttpErr(400, 'That link is not valid.'); }
     const page = await fetchPage(u.href);
     pageText = page.text;
-    if (page.imageUrl && !image && kind !== 'tile') pageImage = await fetchImageDataUrl(page.imageUrl);
+    if (!image && kind !== 'tile') {
+      for (const candidate of page.imageUrls) { pageImage = await fetchImageDataUrl(candidate); if (pageImage) break; }
+    }
   }
   const fields = await askGemini(env, kind, { pageText, image, note });
   return { kind, fields, ...(pageImage ? { image: pageImage } : {}) };
