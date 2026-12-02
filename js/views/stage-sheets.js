@@ -1,5 +1,6 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
+import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
@@ -220,7 +221,7 @@ export const StageSheets = {
             <input class="row-input left" data-result="${a.id}" placeholder="How did this glaze turn out?" value="${esc(st.results[a.id])}"></div>`).join('')}</div></div>` : ''}`;
       } else if (type === 'sale') {
         sections = `<div class="section"><div class="section-title">Sale Info</div><div class="group">
-          <div class="row"><span class="unit">$</span><input class="row-input left" id="as-price" inputmode="decimal" placeholder="Sale Price" value="${esc(st.salePrice)}"></div></div>
+          <div class="row"><span class="unit">₫</span><input class="row-input left" id="as-price" inputmode="decimal" placeholder="Sale Price" value="${esc(st.salePrice)}"></div></div>
           <div class="section-footer">Record the sale price to track profit on this piece.</div></div>`;
       } else if (type !== 'archive') {
         sections = photoPickerHtml('stage', st.photo, 'Photo', 'Capture a photo of your piece at this stage.');
@@ -443,9 +444,9 @@ export const StageSheets = {
         const total = st.samePrice ? (parseFloat(st.price) || 0) * aff.length : aff.reduce((sum, i) => sum + (parseFloat(st.prices[i.id]) || 0), 0);
         sections = `<div class="section"><div class="section-title">Sale Info</div><div class="group">
           <div class="row"><span class="grow">Same Price for All</span>${toggle('ac-same', st.samePrice)}</div>
-          ${st.samePrice ? `<div class="row"><span class="unit">$</span><input class="row-input left" id="ac-price" inputmode="decimal" placeholder="Price per piece" value="${esc(st.price)}"></div>`
-    : aff.map((i) => `<div class="row"><span class="row-label">Item ${i.item_index + 1}</span><span class="unit">$</span><input class="row-input left" data-price="${i.id}" inputmode="decimal" placeholder="0.00" value="${esc(st.prices[i.id] || '')}"></div>`).join('')}
-          <div class="row"><span class="grow">Total (${aff.length} items)</span><strong>$${total.toFixed(2)}</strong></div></div></div>`;
+          ${st.samePrice ? `<div class="row"><span class="unit">₫</span><input class="row-input left" id="ac-price" inputmode="decimal" placeholder="Price per piece" value="${esc(st.price)}"></div>`
+    : aff.map((i) => `<div class="row"><span class="row-label">Item ${i.item_index + 1}</span><span class="unit">₫</span><input class="row-input left" data-price="${i.id}" inputmode="decimal" placeholder="0.00" value="${esc(st.prices[i.id] || '')}"></div>`).join('')}
+          <div class="row"><span class="grow">Total (${aff.length} items)</span><strong>${Money.both(total)}</strong></div></div></div>`;
       } else if (type !== 'archive') sections = photoPickerHtml('stage', st.photo, 'Photo', 'Capture a photo of your pieces at this stage.');
 
       const r = sheet.el.querySelector('#ac-root');

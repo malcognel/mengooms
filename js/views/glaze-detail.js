@@ -11,6 +11,7 @@ import {
 } from '../data/derive.js';
 import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js';
 import { icon } from '../ui/icons.js';
+import { Money } from '../core/money.js';
 import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { segmented, bindSegmented, selectField } from '../ui/controls.js';
@@ -60,6 +61,18 @@ async function reload() {
 }
 
 // ---------- Sections ----------
+function costHtml() {
+  const has = Number(g.cost_per_unit) > 0;
+  if (S.editing) {
+    return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
+      <div class="cost-line"><span class="unit">₫</span><input class="field" id="gd-cost" inputmode="decimal" placeholder="0" value="${has ? esc(g.cost_per_unit) : ''}">
+        <span class="unit">per</span>${selectField('gd-cost-unit', ['kg', 'lb'], g.cost_unit || 'kg')}</div></section>`;
+  }
+  if (!has) return '';
+  return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
+    <p class="gd-notes">${Money.both(g.cost_per_unit)} / ${esc(g.cost_unit || 'kg')}</p></section>`;
+}
+
 function recipeHtml() {
   const comps = [...(ctx.componentsByGlaze[g.id] || [])].sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
   const total = comps.reduce((s, c) => s + toGrams(c), 0);
@@ -197,6 +210,7 @@ function draw() {
       </div>
       ${tags.length || e ? `<div class="tags">${tags.map((t) => `<span class="tag">${esc(t)}${e ? `<button type="button" data-untag="${esc(t)}" aria-label="Remove ${esc(t)}">${icon('close', 9)}</button>` : ''}</span>`).join('')}
         ${e ? `<span class="tag-input"><input class="field" id="gd-tag" placeholder="Add tag…"><button type="button" class="icon-link" id="gd-tag-btn" aria-label="Add tag">${icon('plusCircle', 20)}</button></span>` : ''}</div>` : ''}
+      ${costHtml()}
       ${recipeHtml()}
       ${resultsHtml()}
       ${tilesHtml()}
@@ -222,6 +236,7 @@ function bind() {
         name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
+        ...($('gd-cost') ? { cost_per_unit: parseFloat($('gd-cost').value) > 0 ? parseFloat($('gd-cost').value) : null, cost_unit: $('gd-cost-unit').value } : {}),
       });
       for (const inp of host.querySelectorAll('[data-amt]')) {
         const c = (ctx.componentsByGlaze[g.id] || []).find((x) => x.id === inp.dataset.amt);

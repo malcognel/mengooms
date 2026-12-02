@@ -1,4 +1,5 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
+import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
@@ -146,7 +147,7 @@ function aboutHtml(sold) {
       ${row('LOCATION', esc(c.location) || '—')}
       ${c.studio_name ? row('KILN', `${esc(c.studio_name)}${kiln ? ` <span class="muted">${esc(kiln.firing_cone_temp)}</span>` : ''}`) : row('CONE', esc(c.cone_temp))}
       ${weight ? row('WET WEIGHT', weight) : ''}${dims ? row('DIMENSIONS', dims) : ''}
-      ${sold > 0 ? row('TOTAL SOLD', `$${sold.toFixed(2)}`, 'sage') : ''}</div></section>`;
+      ${sold > 0 ? row('TOTAL SOLD', Money.both(sold), 'sage') : ''}</div></section>`;
   }
   const lb = (c.weight_unit || 'lb') === 'lb';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div><div class="group">
@@ -229,7 +230,7 @@ function itemsHtml() {
     : itemWeight(i) ? row('WEIGHT', esc(itemWeight(i))) : ''}
         ${editD ? `<div class="item-sub"><span class="caption">Dims</span>${['dim_length', 'dim_width', 'dim_height'].map((k, n) => `<span class="unit">${'LWH'[n]}</span>${input(k, i, i[k])}`).join('')}<span class="unit">${c.dim_unit || 'in'}</span></div>`
     : itemDims(i) ? row('DIMENSIONS', esc(itemDims(i))) : ''}
-        ${i.sale_price ? row('SOLD FOR', `$${Number(i.sale_price).toFixed(2)}`, 'sage') : ''}
+        ${i.sale_price ? row('SOLD FOR', Money.both(i.sale_price), 'sage') : ''}
         <div class="pd-label">GLAZES${!own.length && apps.length ? ' · shared' : ''}</div>
         ${apps.map((a, n) => `<button type="button" class="ci-glaze" data-app="${a.id}">#${n + 1} <strong>${esc(st.ctx.glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</button>`).join('') || '<div class="caption">No glazes</div>'}
         <button type="button" class="link-btn link-btn--medium" data-itemglaze="${i.id}">${icon('plusCircle', 16)}<span>Add Glaze</span></button>

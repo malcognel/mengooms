@@ -11,6 +11,7 @@ import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented } from '../ui/controls.js';
 import { AiConfig, aiHealth } from '../core/ai.js';
+import { Money } from '../core/money.js';
 import { openTwoFactor } from '../ui/two-factor.js';
 import { openHelpfulTips } from './helpful-tips.js';
 import { LibrarySheets } from './library-sheets.js';
@@ -52,6 +53,9 @@ function draw(data) {
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
     <div class="section"><div class="section-title">About</div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
     <div class="section"><div class="section-title">Appearance</div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>
+    <div class="section"><div class="section-title">Currency</div><div class="group">
+      <div class="row"><label class="row-label" for="set-rate">1 USD =</label><span class="row-value"><input class="row-input" id="set-rate" inputmode="decimal" autocomplete="off" value="${esc(Money.rate())}"><span class="unit">₫</span></span></div></div>
+      <div class="section-footer">All prices are in Vietnamese dong (₫). The dollar amount shown next to each price uses this rate. It stays on this device.</div></div>
     <div class="section"><div class="section-title">AI Import</div><div class="group">
       <div class="row"><label class="row-label" for="set-ai-url">Server</label><span class="row-value"><input class="row-input" id="set-ai-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mengooms-token.lmlengvn.workers.dev" value="${esc(AiConfig.get().url)}"></span></div>
       <div class="row"><label class="row-label" for="set-ai-token">Token</label><span class="row-value"><input class="row-input" id="set-ai-token" type="password" autocomplete="off" placeholder="Optional" value="${esc(AiConfig.get().token)}"></span></div>
@@ -84,6 +88,7 @@ function draw(data) {
   };
   bindSegmented(host, 'set-appearance', (v) => setPref({ appAppearance: v }, false));
   $('set-tips').onclick = () => openHelpfulTips();
+  $('set-rate').onchange = (e) => { e.target.value = Money.setRate(e.target.value); };
   $('set-ai-url').onchange = (e) => { AiConfig.set({ url: e.target.value.trim() }); };
   $('set-ai-token').onchange = (e) => { AiConfig.set({ token: e.target.value.trim() }); };
   $('set-ai-test').onclick = async () => {

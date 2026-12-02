@@ -84,7 +84,7 @@ export const LibrarySheets = {
             <span class="field-label">MATERIAL COST</span>
             <div class="field-toggle"><span>Track cost for this clay</span>${toggle('nc-track', false)}</div>
             <div class="cost-line" id="nc-cost" hidden>
-              <span class="unit">$</span><input class="field" id="nc-cost-val" inputmode="decimal" placeholder="0.00">
+              <span class="unit">₫</span><input class="field" id="nc-cost-val" inputmode="decimal" placeholder="0">
               <span class="unit">per</span>${segmented('nc-cost-unit', ['lb', 'kg'], 'lb')}
             </div>
           </div>

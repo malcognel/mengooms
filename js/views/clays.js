@@ -1,4 +1,5 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
+import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
@@ -26,7 +27,7 @@ function card(c) {
       <span class="pj-badges">
         ${c.cone_temp ? `<span class="badge badge--terracotta">${esc(c.cone_temp)}</span>` : ''}
         ${c.color_fired ? `<span class="badge badge--muted">${esc(c.color_fired)}</span>` : ''}
-        ${cost ? `<span class="badge badge--cobalt">$${Number(cost.cost_per_unit).toFixed(2)}/${esc(cost.unit)}</span>` : ''}
+        ${cost ? `<span class="badge badge--cobalt">${Money.both(cost.cost_per_unit)}/${esc(cost.unit)}</span>` : ''}
       </span>
     </span>${icon('chevronRight', 14)}</div>`;
 }

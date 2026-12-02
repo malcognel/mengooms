@@ -1,4 +1,5 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
+import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
@@ -161,9 +162,9 @@ function aboutHtml() {
       ${row('DIMENSIONS', esc(dimsText(p)) || '—')}
       ${fired}${kilnHtml}
       ${row('CUSTOMER', esc(p.customer_tag))}${row('ORDER #', esc(p.order_number))}
-      ${cost > 0 ? row('EST. COST', `$${cost.toFixed(2)}`, 'terracotta') : ''}
-      ${p.sale_price > 0 ? row('SALE PRICE', `$${Number(p.sale_price).toFixed(2)}`, 'sage') : ''}
-      ${profit !== null ? row('PROFIT', `$${profit.toFixed(2)}`, profit >= 0 ? 'sage' : 'danger') : ''}
+      ${cost > 0 ? row('EST. COST', Money.both(cost), 'terracotta') : ''}
+      ${p.sale_price > 0 ? row('SALE PRICE', Money.both(p.sale_price), 'sage') : ''}
+      ${profit !== null ? row('PROFIT', Money.both(profit), profit >= 0 ? 'sage' : 'danger') : ''}
     </div></section>`;
   }
   const lb = (p.weight_unit || 'lb') === 'lb';

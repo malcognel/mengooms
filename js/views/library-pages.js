@@ -1,4 +1,5 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
+import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
@@ -132,7 +133,7 @@ export const ClayCostsView = (() => {
     const linked = clays.some((x) => x.name === c.material_name);
     return `<button type="button" class="row cc-row" data-id="${esc(c.id)}">
       <span class="grow" style="text-align:left"><strong>${esc(c.material_name)}</strong><span class="caption">Clay${linked ? ' · Linked to Clay Library' : ''}</span></span>
-      <span class="gd-amt">$${Number(c.cost_per_unit).toFixed(2)}/${esc(c.unit)}</span>${icon('chevronRight', 14)}</button>`;
+      <span class="gd-amt">${Money.both(c.cost_per_unit)}/${esc(c.unit)}</span>${icon('chevronRight', 14)}</button>`;
   }).join('')}</div>` : emptyHtml({ icon: 'stack', title: 'No Clay Costs', text: 'Add your clay costs to track cost per piece.' })}`;
     bindBack(host, go);
     host.querySelector('#cc-add').onclick = () => sheet(null);
@@ -151,7 +152,7 @@ export const ClayCostsView = (() => {
           <div class="row"><input class="row-input left" id="cc-name" placeholder="Clay name…" value="${esc(cost ? cost.material_name : '')}"></div>
         </div><div class="section-footer">Select from your library to link the cost, or enter a name manually.</div></div>
         <div class="section"><div class="section-title">Cost</div><div class="group"><div class="row">
-          <span class="unit">$</span><input class="row-input left" id="cc-cost" inputmode="decimal" placeholder="0.00" value="${cost ? cost.cost_per_unit : ''}">
+          <span class="unit">₫</span><input class="row-input left" id="cc-cost" inputmode="decimal" placeholder="0" value="${cost ? cost.cost_per_unit : ''}">
           <span class="unit">per</span>${segmented('cc-unit', ['lb', 'kg'], st.unit)}</div></div></div>
         ${cost ? '<button type="button" class="link-btn link-btn--danger" id="cc-del">Delete Cost</button>' : ''}`,
       onMount(el, sh) {
