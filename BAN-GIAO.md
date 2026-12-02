@@ -49,7 +49,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Đã đẩy lên GitHub ngày 2026-12-02: commit `fa1859a` (clays, glazes, test-tiles, `library.css`, tài liệu). Pages đã nhận mã mới (kiểm bằng cách tải `clays.js` và `library.css` từ Pages).
 - Đã kiểm trên mã thật ở Pages (2026-12-02, khung 1600px, tối, tab Test Tiles): tabs rộng 329px, bộ Feed/Favorites/Clay Body 231px, nút Add 34px, khớp ảnh gốc. Chưa kiểm bằng mắt từng pixel khác (màu, bo góc).
 - Skill `ket-thuc-mengooms` đã chạy lần đầu cuối phiên 2026-12-02.
-- **Moon Design System (2026-12-02):** đã đổi màu, bóng, vòng focus, thang chữ, nút (xem CHANGELOG đợt 2). Còn lại: font DM Sans (cần file font, xem CHANGELOG), cỡ chữ, bo góc, bóng, từng component theo trang Components trong Figma. Cậu cần xem trên mã Drive (chạy server) để duyệt màu từng màn.
+- **Moon Design System (2026-12-02):** đã đổi màu, bóng, vòng focus, thang chữ, nút (xem CHANGELOG đợt 2 và 3). Figma MCP chạm giới hạn gọi (Starter): chờ reset hoặc nâng gói mới đọc tiếp được Segmented, Tabs, Text input, Menu, Modal. Còn lại: font DM Sans (cần file font, xem CHANGELOG), cỡ chữ, bo góc, bóng, từng component theo trang Components trong Figma. Cậu cần xem trên mã Drive (chạy server) để duyệt màu từng màn.
 - Chưa so: Community (trang tạm), các màn không có ảnh gốc, chụm hai ngón của Crop, toast "No enabled materials".
 - Đã gỡ 3 import thừa (2026-12-02, đã đẩy GitHub). Dọn nếu muốn: 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
 
