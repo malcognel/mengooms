@@ -81,3 +81,4 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 ### Cập nhật 2026-12-02 (Google Drive)
 - `js/core/drive-sync.js`: cần client id OAuth (loại Web, origin `https://malcognel.github.io` và `http://localhost:8765`) điền vào `DEFAULT_CLIENT`. Chưa có id nên nút Drive chưa hiện.
 - Giới hạn: quyền Google hết sau 1 giờ; sao lưu tự gia hạn im lặng nếu Google cho, không thì chờ cậu bấm Reconnect. Thử bằng Drive giả, chưa thử Google thật.
+- Đồng bộ hai chiều (2026-12-02): gộp theo dòng bằng `updated_at`, kéo mỗi phút và khi mở app. Chưa thử với Google thật và hai thiết bị thật. Điện thoại có thể chặn gia hạn quyền Google im lặng: cần bấm Reconnect.

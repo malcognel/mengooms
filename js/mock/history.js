@@ -199,6 +199,43 @@ export const history = {
     return { ...countRecords(mine), photos: copied };
   },
 
+  /**
+   * Two-way sync: fold the rows of a backup into this account, row by row. A row that is missing here is added;
+   * a row that exists on both sides keeps the one with the newer updated_at (this device wins a tie).
+   * Deleted rows carry deleted_at, so deletions travel too. Nothing is removed. Returns { added, updated }.
+   */
+  async merge(server, userId, data) {
+    if (!data || data.format !== 'mengooms-backup' || typeof data.tables !== 'object' || Array.isArray(data.tables)) throw new HttpError(422, 'That file is not a MENGOOMS backup.');
+    const tables = {};
+    for (const [name, rows] of Object.entries(data.tables)) {
+      if (!isUserTable(name) || !Array.isArray(rows) || rows.some((r) => !r || typeof r !== 'object')) throw new HttpError(422, 'The backup file is damaged.');
+      tables[name] = rows;
+    }
+    const remote = repointPaths(tables, userId);
+    const time = (r) => Date.parse(r.updated_at || 0) || 0;
+    let added = 0;
+    let updated = 0;
+    for (const [name, rows] of Object.entries(remote)) {
+      const all = server.rows(name);
+      const mine = all.filter((r) => r.user_id === userId);
+      const key = (r) => r.id ?? r.user_id;
+      const have = new Map(mine.map((r) => [key(r), r]));
+      const out = [...mine];
+      let touched = false;
+      for (const r of rows) {
+        const row = { ...r, user_id: userId };
+        const cur = have.get(key(row));
+        if (!cur) { out.push(row); added++; touched = true; } else if (time(row) > time(cur)) { out[out.indexOf(cur)] = row; updated++; touched = true; }
+      }
+      if (touched) {
+        server.tables[name] = [...all.filter((r) => r.user_id !== userId), ...out];
+        await server.persist(name);
+      }
+    }
+    if (added || updated) this.touch(server, userId);
+    return { added, updated };
+  },
+
   /** Delete everything kept for an account (used when the account is deleted). */
   async purge(userId) {
     clearTimeout(timers.get(userId));

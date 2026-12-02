@@ -5,7 +5,9 @@
 // client secret exists: the OAuth "client id" is public and is set once in Settings > Backup history.
 import { idb } from '../mock/idb.js';
 import { server } from '../mock/server.js';
-import { collect, onSnapshot } from '../mock/history.js';
+import { collect, onSnapshot, history } from '../mock/history.js';
+import { Auth } from './auth.js';
+import { toast } from '../ui/overlay.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GIS = 'https://accounts.google.com/gsi/client';
@@ -101,15 +103,18 @@ async function put(files, name, body, type = 'application/json') {
   const old = files.get(name);
   const bytes = body instanceof Blob ? body : new Blob([body], { type });
   if (old) {
-    await call(`${UPLOAD}/${old.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': type }, body: bytes });
-    return;
+    const r = await call(`${UPLOAD}/${old.id}?uploadType=media&fields=id,modifiedTime`, { method: 'PATCH', headers: { 'Content-Type': type }, body: bytes });
+    const f = await r.json();
+    old.modifiedTime = f.modifiedTime;
+    return f.modifiedTime;
   }
   const boundary = `mg${Math.random().toString(36).slice(2)}`;
   const meta = JSON.stringify({ name, parents: ['appDataFolder'] });
   const form = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${type}\r\n\r\n`, bytes, `\r\n--${boundary}--`]);
-  const res = await call(`${UPLOAD}?uploadType=multipart&fields=id,name`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: form });
+  const res = await call(`${UPLOAD}?uploadType=multipart&fields=id,name,modifiedTime`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: form });
   const f = await res.json();
-  files.set(name, { id: f.id, name });
+  files.set(name, { id: f.id, name, modifiedTime: f.modifiedTime });
+  return f.modifiedTime;
 }
 
 const fetchFile = async (f) => call(`${API}/${f.id}?alt=media`);
@@ -130,6 +135,27 @@ async function uploadPhotos(userId, prefixName, files) {
   }
 }
 
+/** Fold what other devices put in Drive into this account. Returns { added, updated, photos }. */
+async function pullFrom(userId, p, files) {
+  const f = files.get(`${p}~latest.json`);
+  const rec = await read(userId);
+  if (!f || (rec?.remote_at && rec.remote_at === f.modifiedTime)) return { added: 0, updated: 0, photos: 0, skipped: true };
+  const data = JSON.parse(await (await fetchFile(f)).text());
+  const res = await history.merge(server, userId, data);
+  let photos = 0;
+  for (const [name, pf] of files) {
+    if (!name.startsWith(`${p}~photo~`)) continue;
+    const path = decodeURIComponent(name.slice(`${p}~photo~`.length));
+    if (!/^[\w.\-@+ ]+(\/[\w.\-@+ ]+)*$/.test(path) || path.includes('..')) continue;
+    const key = `${PHOTO_BUCKET}/${userId}/${path}`;
+    if (await idb.get('objects', key)) continue;
+    await idb.put('objects', key, await (await fetchFile(pf)).blob());
+    photos++;
+  }
+  await save(userId, { ...((await read(userId)) || { on: true }), remote_at: f.modifiedTime });
+  return { ...res, photos };
+}
+
 /** Write the current state of an account to Drive. Returns true when written. Silent: never opens a window. */
 async function write(userId, json, at) {
   const rec = await read(userId);
@@ -139,8 +165,10 @@ async function write(userId, json, at) {
     if (!login) return false;
     const p = enc(login);
     const files = await listAll(false);
+    const got = await pullFrom(userId, p, files); // read before write, so another device's changes are not overwritten
+    if (got.added || got.updated) json = JSON.stringify(collect(server, userId));
     const text = `{"format":"mengooms-backup","version":1,"account":${JSON.stringify(login)},"exported_at":${JSON.stringify(at)},"tables":${json}}`;
-    await put(files, `${p}~latest.json`, text);
+    const remoteAt = await put(files, `${p}~latest.json`, text);
     const record = await server.exportAccount(userId);
     if (record) await put(files, `${p}~account.json`, JSON.stringify(record));
     await put(files, `${p}~hist~${at.slice(0, 19).replace(/[-:T]/g, '')}.json`, text);
@@ -150,12 +178,37 @@ async function write(userId, json, at) {
       files.delete(n);
     }
     await uploadPhotos(userId, p, files);
-    await save(userId, { on: true, last_at: at, last_error: '' });
+    await save(userId, { ...((await read(userId)) || {}), on: true, last_at: at, last_error: '', remote_at: remoteAt });
     return true;
   } catch (e) {
-    await save(userId, { on: true, last_at: rec.last_at || '', last_error: e.message || String(e) });
+    await save(userId, { ...((await read(userId)) || rec), on: true, last_error: e.message || String(e) });
     return false;
   }
+}
+
+let warned = false;
+let ticking = false;
+
+function applied(r) {
+  toast(`Updated from Google Drive (${r.added + r.updated} records).`, 4000);
+  const tag = document.activeElement?.tagName || '';
+  if (!/INPUT|TEXTAREA|SELECT/.test(tag)) setTimeout(() => window.location.reload(), 1200);
+}
+
+/** Look for changes from other devices. Silent; safe to call often. */
+async function tick() {
+  if (ticking || document.visibilityState !== 'visible') return;
+  const userId = Auth.userId();
+  if (!userId) return;
+  const rec = await read(userId);
+  if (!rec?.on) return;
+  ticking = true;
+  try {
+    const r = await DriveSync.pull(userId);
+    if (r.added || r.updated) applied(r);
+  } catch {
+    if (!warned) { warned = true; toast('Google Drive sync is paused. Open Settings > Backup history and tap Reconnect.', 6000); }
+  } finally { ticking = false; }
 }
 
 export const DriveSync = {
@@ -171,6 +224,25 @@ export const DriveSync = {
     if (installed) return;
     installed = true;
     onSnapshot(({ userId, json, meta }) => write(userId, json, meta.at));
+    setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', tick);
+    Auth.onChange((s) => { if (s) setTimeout(tick, 500); });
+    setTimeout(tick, 2000);
+  },
+
+  /** Fetch changes from Drive and merge them into this account. Throws when Google is not reachable. */
+  async pull(userId) {
+    const rec = await read(userId);
+    const login = (await server.admin.whoami(userId))?.email;
+    if (!rec?.on || !login) return { added: 0, updated: 0, photos: 0 };
+    try {
+      const r = await pullFrom(userId, enc(login), await listAll(false));
+      if (rec.last_error) await save(userId, { ...((await read(userId)) || rec), last_error: '' });
+      return r;
+    } catch (e) {
+      await save(userId, { ...((await read(userId)) || rec), last_error: e.message || String(e) });
+      throw e;
+    }
   },
 
   /** { configured, on, last_at, last_error, connected } */

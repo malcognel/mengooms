@@ -67,12 +67,13 @@ function driveHtml() {
   const rows = !drive.configured ? '' : !drive.on
     ? `<button type="button" class="row row-link row-btn" id="gd-on"><span class="grow">Turn on and sign in to Google</span>${icon('chevronRight', 14)}</button>`
     : `${drive.last_error || !drive.connected ? `<button type="button" class="row row-link row-btn" id="gd-re"><span class="grow">Reconnect to Google</span>${icon('chevronRight', 14)}</button>` : ''}
+       <button type="button" class="row row-link row-btn" id="gd-pull"><span class="grow">Get changes from Drive now</span>${icon('chevronRight', 14)}</button>
        <button type="button" class="row row-link row-btn" id="gd-now"><span class="grow">Copy to Drive now</span>${icon('chevronRight', 14)}</button>
        <button type="button" class="row row-btn row-danger" id="gd-off">Stop copying</button>`;
   return `<div class="section" style="margin-top:16px"><div class="section-title">Google Drive</div><div class="group">
       <div class="row"><span class="grow"><span>${esc(state)}</span><span class="caption">${drive.last_error ? `Problem: ${esc(drive.last_error)}` : drive.last_at ? `Last copied ${esc(when(drive.last_at))}` : 'Nothing copied yet'}</span></span></div>
       ${rows}${idRow}</div>
-      <div class="section-footer">Keeps your account, records and photos in a hidden area of your own Google Drive that only this app can open. After that you can sign in on any browser with "Find it in my Google Drive". Google asks you to reconnect now and then; copying pauses until you tap Reconnect.</div></div>`;
+      <div class="section-footer">Keeps your account, records and photos in a hidden area of your own Google Drive that only this app can open. After that you can sign in on any browser with "Find it in my Google Drive". Changes made on other devices are merged in about once a minute and when you open the app; the newest edit of each record wins. Google asks you to reconnect now and then; copying pauses until you tap Reconnect.</div></div>`;
 }
 
 function folderHtml() {
@@ -137,6 +138,10 @@ function draw(items) {
   gd('gd-save', async () => { DriveSync.setClientId(host.querySelector('#gd-id').value); toast('Saved.'); });
   gd('gd-on', async () => { toast((await DriveSync.enable(me.id)) ? 'Copied to Google Drive. Live copying is on.' : 'Turned on, but the first copy failed. See the problem shown.'); });
   gd('gd-re', async () => { toast((await DriveSync.reconnect(me.id)) ? 'Reconnected.' : 'Could not copy. See the problem shown.'); });
+  gd('gd-pull', async () => {
+    const r = await DriveSync.pull(me.id);
+    if (r.added || r.updated) { toast(`Got ${r.added} new and ${r.updated} changed records, ${r.photos} photos. Reloading…`); setTimeout(() => window.location.reload(), 900); } else toast('Nothing new in Drive.');
+  });
   gd('gd-now', async () => { toast((await DriveSync.syncNow(me.id)) ? 'Copied.' : 'Could not copy. Tap Reconnect.'); });
   gd('gd-off', async () => { await DriveSync.stop(me.id); toast('Stopped. The files already in Drive stay.'); });
   const fd = (id, fn) => { const b = host.querySelector(`#${id}`); if (b) b.onclick = () => guarded(async () => { await fn(); await loadFolder(); BackupsView.refresh(true); }); };
