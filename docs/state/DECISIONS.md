@@ -25,6 +25,7 @@ Chỉ thêm mục mới, không xóa mục cũ. Cập nhật: 2026-12-02.
 - **Hệ quả:** dữ liệu cũ trong `pottery_pal_clone` không hiện; chưa có công cụ chuyển.
 
 ## ADR-006: Nút "Fill with AI" là ngoại lệ duy nhất của quy tắc "không kết nối ra ngoài"
+- **Cập nhật cùng ngày:** chủ dự án chọn dùng Google Gemini (gói miễn phí) thay OpenAI. Máy chủ hỗ trợ cả hai: có `GEMINI_API_KEY` thì dùng Gemini, không thì OpenAI. Lưu ý gói miễn phí của Gemini: nội dung gửi đi có thể được Google dùng để cải thiện sản phẩm (theo trang giá của Google, đọc 2026-12-02). Chủ dự án đã được báo.
 - **Bối cảnh:** chủ dự án muốn nút nhập bằng AI (ChatGPT) cho các form add, lấy dữ liệu từ link hoặc ảnh (2026-12-02).
 - **Quyết định:** chủ dự án đồng ý gửi link, ảnh, ghi chú lên OpenAI, **chỉ khi bấm nút Extract**. Khóa OpenAI nằm ở máy chủ trung gian `server/ai-proxy.mjs` (biến môi trường `OPENAI_API_KEY`), không nằm trong app. App gọi máy chủ này qua `js/core/ai.js`, địa chỉ cấu hình ở Settings > AI Import (lưu riêng trong localStorage `mengooms_ai`, không đồng bộ lên tài khoản).
 - **Phạm vi đợt đầu:** New Clay, New Glaze, New Test Tile (form mới, không phải form sửa).

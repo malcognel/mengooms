@@ -55,7 +55,7 @@ function draw(data) {
       <div class="row"><label class="row-label" for="set-ai-url">Server</label><span class="row-value"><input class="row-input" id="set-ai-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:8787" value="${esc(AiConfig.get().url)}"></span></div>
       <div class="row"><label class="row-label" for="set-ai-token">Token</label><span class="row-value"><input class="row-input" id="set-ai-token" type="password" autocomplete="off" placeholder="Optional" value="${esc(AiConfig.get().token)}"></span></div>
       <button type="button" class="row row-link row-btn" id="set-ai-test"><span class="grow">Test connection</span>${icon('chevronRight', 14)}</button></div>
-      <div class="section-footer">The Fill with AI button on New Clay, New Glaze and New Test Tile sends the link, photo and note to OpenAI through this server, only when you tap Extract. The OpenAI key stays on the server.</div></div>
+      <div class="section-footer">The Fill with AI button on New Clay, New Glaze and New Test Tile sends the link, photo and note to an AI service (Google Gemini or OpenAI) through this server, only when you tap Extract. The AI key stays on the server.</div></div>
     <div class="section"><div class="section-title">Help</div><div class="group">
       <button type="button" class="row row-link row-btn" id="set-tips"><span class="grow">Helpful Tips</span>${icon('chevronRight', 14)}</button></div></div>
     ${loggedIn ? `<div class="section"><div class="section-title">Account</div><div class="group">
