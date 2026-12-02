@@ -21,7 +21,7 @@ export function openAiImport(kind) {
       title: 'Fill with AI', confirmLabel: 'Extract', size: 'large',
       body: `<div class="field-group">
         <div class="callout">${icon('info', 18)}<span><strong>Sent to an AI service when you tap Extract</strong>
-          <span class="caption">The link, photo and note go to your AI server (${esc(AiConfig.get().url)}) and then to the AI service it uses (Google Gemini or OpenAI). Nothing is sent before you tap Extract.</span></span></div>
+          <span class="caption">The link, photo and note go through your own helper service (Cloudflare) to Google Gemini, which reads them and fills the fields. Nothing is sent before you tap Extract. Only devices connected to Google Drive can use this.</span></span></div>
         <div class="caption">Give ${HELP[kind]}. You can check and edit every field afterwards.</div>
         <div><label class="field-label" for="ai-url">LINK</label><input class="field" id="ai-url" type="url" inputmode="url" placeholder="https://…"></div>
         <div><span class="field-label">PHOTO</span><div class="photo-field" id="ai-preview" hidden></div>

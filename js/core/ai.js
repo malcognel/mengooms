@@ -1,9 +1,11 @@
-// Gọi máy chủ trung gian AI (server/ai-proxy.mjs). Đây là chỗ DUY NHẤT app gọi ra ngoài.
-// Chỉ chạy khi người dùng bấm nút trong sheet "Fill with AI". Khóa OpenAI nằm ở máy chủ, không ở app.
+// Gọi máy chủ trung gian AI. Mặc định là Cloudflare Worker (server/drive-token-worker.js), dùng được cả trên điện thoại;
+// máy chủ cục bộ server/ai-proxy.mjs vẫn dùng được nếu cậu nhập địa chỉ của nó trong Settings.
+// Chỉ chạy khi người dùng bấm nút trong sheet "Fill with AI". Khóa AI nằm ở máy chủ, không ở app.
 import { Images } from './images.js';
 
 const KEY = 'mengooms_ai'; // riêng, không đồng bộ lên tài khoản như Prefs
-const DEFAULT_URL = 'http://localhost:8787';
+const DEFAULT_URL = 'https://mengooms-token.lmlengvn.workers.dev';
+const SYNC_KEY = 'pp_gsync'; // khóa thiết bị tạo khi nối Google Drive (xem drive-sync.js)
 const AI_EDGE = 1280;
 
 export const AiConfig = {
@@ -21,8 +23,14 @@ export const AiConfig = {
 };
 
 function headers() {
-  const { token } = AiConfig.get();
-  return { 'Content-Type': 'application/json', ...(token ? { 'x-ai-token': token } : {}) };
+  const { url, token } = AiConfig.get();
+  const out = { 'Content-Type': 'application/json' };
+  if (url === DEFAULT_URL) { // Worker: chỉ thiết bị đã nối Google Drive mới được dùng
+    let key = '';
+    try { key = localStorage.getItem(SYNC_KEY) || ''; } catch { /* private mode */ }
+    if (key) out.Authorization = `Bearer ${key}`;
+  } else if (token) out['x-ai-token'] = token;
+  return out;
 }
 
 async function call(path, init) {
@@ -31,7 +39,7 @@ async function call(path, init) {
   try {
     r = await fetch(`${url}${path}`, { ...init, headers: headers() });
   } catch {
-    throw new Error(`Could not reach the AI server at ${url}. Is it running?`);
+    throw new Error(url === DEFAULT_URL ? 'Could not reach the AI service. Check your internet connection.' : `Could not reach the AI server at ${url}. Is it running?`);
   }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || `The AI server answered ${r.status}.`);
