@@ -50,9 +50,10 @@ async function call(path, init) {
 export const aiHealth = () => call('/health', { method: 'GET' });
 
 /** kind: 'clay' | 'glaze' | 'tile'. Trả về object các trường (đã có thể null). */
-export async function aiExtract(kind, { url = '', image = '', note = '' } = {}) {
-  const data = await call('/extract', { method: 'POST', body: JSON.stringify({ kind, url, image, note }) });
+export async function aiExtract(kind, { url = '', image = '', note = '', query = '' } = {}) {
+  const data = await call('/extract', { method: 'POST', body: JSON.stringify({ kind, url, image, note, query }) });
   const fields = data.fields || {};
+  if (typeof data.source === 'string') fields.__source = data.source; // trang đã đọc (khi tìm bằng từ khóa)
   if (typeof data.image === 'string' && data.image.startsWith('data:image/')) fields.__image = data.image; // ảnh lấy từ trang của link
   return fields;
 }

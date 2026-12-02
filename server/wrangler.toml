@@ -1,0 +1,19 @@
+# Deploy the Worker from this PC with wrangler instead of pasting code in the Cloudflare editor.
+# Run the commands in BAN-GIAO.md (section "Deploy the Worker with wrangler"). Secrets (CLIENT_SECRET,
+# GEMINI_API_KEY) stay in Cloudflare and are not touched by this file.
+name = "mengooms-token"
+main = "drive-token-worker.js"
+compatibility_date = "2026-12-02"
+
+# Keep the variables set in the dashboard (CLIENT_ID, APP_ORIGIN, GEMINI_MODEL).
+keep_vars = true
+preview_urls = false
+
+# Gemini refuses requests that come from some regions, so run the Worker in the US.
+[placement]
+region = "gcp:us-east1"
+
+# The KV namespace named "tokens". Get its id with:  npx wrangler kv namespace list
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "173ce2b04e894ff3986f9b601808fad3"

@@ -128,7 +128,8 @@ export const Records = {
   },
 
   materialCost(f) {
-    return { ...stamp({}), material_name: f.material_name, cost_per_unit: f.cost_per_unit, unit: f.unit || 'lb', category: f.category || 'Clay' };
+    return { ...stamp({}), material_name: f.material_name, cost_per_unit: f.cost_per_unit, unit: f.unit || 'lb', category: f.category || 'Clay',
+      pack_price: f.pack_price ?? null, pack_size: f.pack_size ?? null, pack_unit: f.pack_unit ?? null };
   },
 
   stageConfig(f) {

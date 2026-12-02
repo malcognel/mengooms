@@ -1,5 +1,6 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
+import { Pack } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
@@ -63,7 +64,7 @@ export const LibrarySheets = {
   // ---------- New Clay ----------
   newClay() {
     return new Promise((resolve) => {
-      const state = { image: null, trackCost: false, foodSafe: true, costUnit: 'lb' };
+      const state = { image: null, trackCost: false, foodSafe: true, costUnit: 'kg' };
       openSheet({
         title: 'New Clay', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -85,7 +86,8 @@ export const LibrarySheets = {
             <div class="field-toggle"><span>Track cost for this clay</span>${toggle('nc-track', false)}</div>
             <div class="cost-line" id="nc-cost" hidden>
               <span class="unit">₫</span><input class="field" id="nc-cost-val" inputmode="decimal" placeholder="0">
-              <span class="unit">per</span>${segmented('nc-cost-unit', ['lb', 'kg'], 'lb')}
+              <span class="unit">for</span><input class="field" id="nc-cost-pack" inputmode="decimal" placeholder="1" value="1" aria-label="Pack size">
+              ${segmented('nc-cost-unit', Pack.UNITS, 'kg')}
             </div>
           </div>
           <div>
@@ -152,9 +154,9 @@ export const LibrarySheets = {
             clay.thumbnail_path = paths.thumbnailPath;
           }
           await Store.save('clays', clay);
-          const cost = parseFloat(val(el, 'nc-cost-val'));
-          if (state.trackCost && cost > 0) {
-            await Store.save('material_costs', Records.materialCost({ material_name: clay.name, cost_per_unit: cost, unit: state.costUnit, category: 'Clay' }));
+          const packFields = Pack.fields(parseFloat(val(el, 'nc-cost-val')), parseFloat(val(el, 'nc-cost-pack')) || 1, state.costUnit);
+          if (state.trackCost && packFields) {
+            await Store.save('material_costs', Records.materialCost({ material_name: clay.name, ...packFields, category: 'Clay' }));
           }
           resolve(clay);
           return true;

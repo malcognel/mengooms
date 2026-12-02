@@ -1,4 +1,5 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
+import { Pack } from '../core/money.js';
 import { Money } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
@@ -132,7 +133,7 @@ export const ClayCostsView = (() => {
       ${costs.length ? `<div class="group">${costs.map((c) => {
     const linked = clays.some((x) => x.name === c.material_name);
     return `<button type="button" class="row cc-row" data-id="${esc(c.id)}">
-      <span class="grow" style="text-align:left"><strong>${esc(c.material_name)}</strong><span class="caption">Clay${linked ? ' · Linked to Clay Library' : ''}</span></span>
+      <span class="grow" style="text-align:left"><strong>${esc(c.material_name)}</strong><span class="caption">Clay${linked ? ' · Linked to Clay Library' : ''}${Pack.describe(c) ? ` · ${esc(Pack.describe(c))}` : ''}</span></span>
       <span class="gd-amt">${Money.both(c.cost_per_unit)}/${esc(c.unit)}</span>${icon('chevronRight', 14)}</button>`;
   }).join('')}</div>` : emptyHtml({ icon: 'stack', title: 'No Clay Costs', text: 'Add your clay costs to track cost per piece.' })}`;
     bindBack(host, go);
@@ -141,7 +142,7 @@ export const ClayCostsView = (() => {
   };
 
   const sheet = (cost) => {
-    const st = { unit: cost ? cost.unit : 'lb' };
+    const st = { unit: cost ? (cost.pack_unit || cost.unit) : 'kg' };
     const linkedId = cost ? clays.find((c) => c.name === cost.material_name)?.id || '' : '';
     openSheet({
       title: cost ? 'Edit Clay Cost' : 'Add Clay Cost', confirmLabel: 'Save',
@@ -152,8 +153,10 @@ export const ClayCostsView = (() => {
           <div class="row"><input class="row-input left" id="cc-name" placeholder="Clay name…" value="${esc(cost ? cost.material_name : '')}"></div>
         </div><div class="section-footer">Select from your library to link the cost, or enter a name manually.</div></div>
         <div class="section"><div class="section-title">Cost</div><div class="group"><div class="row">
-          <span class="unit">₫</span><input class="row-input left" id="cc-cost" inputmode="decimal" placeholder="0" value="${cost ? cost.cost_per_unit : ''}">
-          <span class="unit">per</span>${segmented('cc-unit', ['lb', 'kg'], st.unit)}</div></div></div>
+          <span class="unit">₫</span><input class="row-input left" id="cc-cost" inputmode="decimal" placeholder="0" value="${cost ? (cost.pack_price ?? cost.cost_per_unit) : ''}">
+          <span class="unit">for</span><input class="row-input left" id="cc-pack" inputmode="decimal" placeholder="1" value="${cost ? (cost.pack_size ?? 1) : 1}" aria-label="Pack size">
+          ${segmented('cc-unit', Pack.UNITS, st.unit)}</div></div>
+          <div class="section-footer">The price of one pack and its size, for example 500.000 ₫ for 12.5 kg or 120.000 ₫ for 500 g. The cost per kg or lb is worked out for you.</div></div>
         ${cost ? '<button type="button" class="link-btn link-btn--danger" id="cc-del">Delete Cost</button>' : ''}`,
       onMount(el, sh) {
         bindSegmented(el, 'cc-unit', (u) => { st.unit = u; });
@@ -168,12 +171,12 @@ export const ClayCostsView = (() => {
       },
       async onConfirm(sh) {
         const name = sh.el.querySelector('#cc-name').value.trim();
-        const val = parseFloat(sh.el.querySelector('#cc-cost').value);
-        if (!name || !(val > 0)) { toast('Enter a clay name and a cost above 0.'); return false; }
+        const f = Pack.fields(parseFloat(sh.el.querySelector('#cc-cost').value), parseFloat(sh.el.querySelector('#cc-pack').value) || 1, st.unit);
+        if (!name || !f) { toast('Enter a clay name, a price above 0 and a pack size above 0.'); return false; }
         sh.setBusy(true);
         const rec = cost
-          ? { ...Store.editable(cost), material_name: name, cost_per_unit: val, unit: st.unit }
-          : Records.materialCost({ material_name: name, cost_per_unit: val, unit: st.unit, category: 'Clay' });
+          ? { ...Store.editable(cost), material_name: name, ...f }
+          : Records.materialCost({ material_name: name, ...f, category: 'Clay' });
         if (!(await attempt(() => Store.save('material_costs', rec), 'save the cost'))) { sh.setBusy(false); return false; }
         view.render();
         return true;

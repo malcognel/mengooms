@@ -19,3 +19,25 @@ export const Money = {
   /** Both forms: "120.000 ₫ (≈ $4.80)" */
   both(n) { return `${this.vnd(n)} (≈ ${this.usd(n)})`; },
 };
+
+/**
+ * A material is bought as a pack: "500.000 ₫ for 12.5 kg". The app keeps what it needs for cost sums
+ * (cost_per_unit per kg or lb) and also the pack as typed (pack_price, pack_size, pack_unit) so it can be edited.
+ */
+export const Pack = {
+  UNITS: ['g', 'kg', 'lb'],
+  /** Returns the record fields, or null when the price or size is not above 0. */
+  fields(price, size, unit) {
+    const p = Number(price);
+    const n = Number(size) || 1;
+    if (!(p > 0) || !(n > 0)) return null;
+    const per = unit === 'g' ? { cost_per_unit: (p / n) * 1000, unit: 'kg' } : { cost_per_unit: p / n, unit };
+    return { ...per, pack_price: p, pack_size: n, pack_unit: unit };
+  },
+  /** "12.5 kg = 500.000 ₫", or '' when the record has no pack or it is a single unit. */
+  describe(rec) {
+    if (!rec || !(rec.pack_price > 0) || !(rec.pack_size > 0)) return '';
+    if (rec.pack_size === 1 && rec.pack_unit === rec.unit) return '';
+    return `${rec.pack_size} ${rec.pack_unit} = ${Money.vnd(rec.pack_price)}`;
+  },
+};

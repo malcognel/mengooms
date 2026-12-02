@@ -11,7 +11,7 @@ import {
 } from '../data/derive.js';
 import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js';
 import { icon } from '../ui/icons.js';
-import { Money } from '../core/money.js';
+import { Money, Pack } from '../core/money.js';
 import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { segmented, bindSegmented, selectField } from '../ui/controls.js';
@@ -65,12 +65,15 @@ function costHtml() {
   const has = Number(g.cost_per_unit) > 0;
   if (S.editing) {
     return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
-      <div class="cost-line"><span class="unit">₫</span><input class="field" id="gd-cost" inputmode="decimal" placeholder="0" value="${has ? esc(g.cost_per_unit) : ''}">
-        <span class="unit">per</span>${selectField('gd-cost-unit', ['kg', 'lb'], g.cost_unit || 'kg')}</div></section>`;
+      <div class="cost-line"><span class="unit">₫</span><input class="field" id="gd-cost" inputmode="decimal" placeholder="0" value="${has ? esc(g.cost_price ?? g.cost_per_unit) : ''}">
+        <span class="unit">for</span><input class="field" id="gd-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(g.cost_pack ?? 1) : 1}" aria-label="Pack size">
+        ${selectField('gd-cost-unit', Pack.UNITS, g.cost_pack_unit || g.cost_unit || 'kg')}</div>
+      <div class="caption">Price of one pack and its size, for example 120.000 ₫ for 500 g.</div></section>`;
   }
   if (!has) return '';
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
-    <p class="gd-notes">${Money.both(g.cost_per_unit)} / ${esc(g.cost_unit || 'kg')}</p></section>`;
+    <p class="gd-notes">${Money.both(g.cost_per_unit)} / ${esc(g.cost_unit || 'kg')}</p>
+    ${g.cost_pack && g.cost_price && !(g.cost_pack === 1 && g.cost_pack_unit === g.cost_unit) ? `<div class="caption">${esc(g.cost_pack)} ${esc(g.cost_pack_unit)} = ${Money.vnd(g.cost_price)}</div>` : ''}</section>`;
 }
 
 function recipeHtml() {
@@ -236,7 +239,11 @@ function bind() {
         name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
-        ...($('gd-cost') ? { cost_per_unit: parseFloat($('gd-cost').value) > 0 ? parseFloat($('gd-cost').value) : null, cost_unit: $('gd-cost-unit').value } : {}),
+        ...($('gd-cost') ? (() => {
+          const f = Pack.fields(parseFloat($('gd-cost').value), parseFloat($('gd-cost-pack').value) || 1, $('gd-cost-unit').value);
+          return f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
+            : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
+        })() : {}),
       });
       for (const inp of host.querySelectorAll('[data-amt]')) {
         const c = (ctx.componentsByGlaze[g.id] || []).find((x) => x.id === inp.dataset.amt);

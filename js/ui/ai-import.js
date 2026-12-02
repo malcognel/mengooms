@@ -21,8 +21,9 @@ export function openAiImport(kind) {
       title: 'Fill with AI', confirmLabel: 'Extract', size: 'large',
       body: `<div class="field-group">
         <div class="callout">${icon('info', 18)}<span><strong>Sent to an AI service when you tap Extract</strong>
-          <span class="caption">The link, photo and note go through your own helper service (Cloudflare) to Google Gemini, which reads them and fills the fields. Nothing is sent before you tap Extract. Only devices connected to Google Drive can use this.</span></span></div>
+          <span class="caption">The keywords, link, photo and note go through your own helper service (Cloudflare) to Google Gemini, which searches the web with Google Search if you gave keywords, reads the page and fills the fields. Nothing is sent before you tap Extract. Only devices connected to Google Drive can use this.</span></span></div>
         <div class="caption">Give ${HELP[kind]}. You can check and edit every field afterwards.</div>
+        <div><label class="field-label" for="ai-query">SEARCH BY KEYWORDS</label><input class="field" id="ai-query" type="search" autocomplete="off" placeholder="e.g. Mayco SW-155 Winter Wood"><div class="caption">No link needed: the AI looks for the product page on the web. Leave empty if you give a link or photo.</div></div>
         <div><label class="field-label" for="ai-url">LINK</label><input class="field" id="ai-url" type="url" inputmode="url" placeholder="https://…"></div>
         <div><span class="field-label">PHOTO</span><div class="photo-field" id="ai-preview" hidden></div>
           <div class="photo-buttons"><button type="button" class="photo-btn" id="ai-photo">${icon('photo', 16)}<span>Choose or take photo</span></button></div></div>
@@ -31,8 +32,10 @@ export function openAiImport(kind) {
       onMount(el, sheet) {
         const url = el.querySelector('#ai-url');
         const note = el.querySelector('#ai-note');
-        const sync = () => sheet.setConfirmEnabled(!!(url.value.trim() || st.file || note.value.trim()));
+        const query = el.querySelector('#ai-query');
+        const sync = () => sheet.setConfirmEnabled(!!(query.value.trim() || url.value.trim() || st.file || note.value.trim()));
         sync();
+        query.oninput = sync;
         url.oninput = sync;
         note.oninput = sync;
         const show = () => {
@@ -66,7 +69,9 @@ export function openAiImport(kind) {
         sheet.setConfirmLabel('Reading…');
         try {
           const image = st.file ? await fileToDataUrl(st.file) : '';
-          const fields = await aiExtract(kind, { url: link, image, note: el.querySelector('#ai-note').value.trim() });
+          const fields = await aiExtract(kind, { url: link, image, note: el.querySelector('#ai-note').value.trim(), query: el.querySelector('#ai-query').value.trim() });
+          if (fields.__source && !link) toast(`Read: ${fields.__source}`, 6000);
+          delete fields.__source;
           let file = st.file;
           if (!file && fields.__image) { try { file = await dataUrlToFile(fields.__image); } catch { /* bỏ qua ảnh lỗi */ } }
           delete fields.__image;

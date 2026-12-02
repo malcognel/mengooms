@@ -85,3 +85,12 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Đã xác nhận bởi cậu (2026-12-02): đồng bộ Drive hai chiều chạy giữa máy tính và điện thoại iPhone. Bài học: yêu cầu Google im lặng trên iOS làm tải lại trang gây vòng lặp; cờ chặn phải nằm trong localStorage và ghi trước khi thử. Quyền Google hết sau 1 giờ, cần bấm Reconnect. Công tắc khẩn cấp `?nodrive=1`.
 - Worker Cloudflare (2026-12-03): `https://mengooms-token.lmlengvn.workers.dev`, KV `tokens` gắn tên `TOKENS`, biến CLIENT_ID/APP_ORIGIN/CLIENT_SECRET. Redirect URI Google phải có `/callback` của Worker. Khóa secret chỉ nằm trong Cloudflare. Cờ khẩn cấp `?nodrive=1` vẫn còn.
 - Fill with AI qua Worker (2026-12-03): route `/extract` và `/health` trong `server/drive-token-worker.js`. Cần dán lại mã Worker trong Cloudflare (Edit code), thêm Secret `GEMINI_API_KEY`, Deploy. Chưa thử với Gemini thật. `ai-proxy.mjs` cục bộ giữ nguyên.
+- Worker mengooms-token phải để Placement = Region, Google Cloud Platform, us-east1 (Cloudflare > Worker > Settings > Runtime). Nếu để mặc định/Smart, trung tâm dữ liệu gần VN bị Gemini từ chối: "User location is not supported for the API use." (2026-12-03, đã xác nhận chạy được sau khi đổi).
+- Tìm bằng từ khóa (2026-12-03): route `/extract` nhận thêm `query`; cần dán lại mã Worker và Deploy. Dùng Google Search grounding của Gemini (có hạn mức miễn phí theo ngày); chưa thử với Gemini thật.
+
+## Deploy the Worker with wrangler (khi dán mã vào Cloudflare bị lỗi "deploy did not complete")
+File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placement gcp:us-east1). Cần điền `id` của KV `tokens`.
+1. `cd "G:\My Drive\MENGOOMS\clone\server"`
+2. `npx wrangler login` (trình duyệt mở ra, cậu tự đăng nhập Cloudflare)
+3. `npx wrangler kv namespace list` rồi chép `id` của `tokens` vào `server/wrangler.toml` thay `REPLACE_WITH_KV_ID`
+4. `npx wrangler deploy --dry-run` xem danh sách binding phải có TOKENS, rồi `npx wrangler deploy`
