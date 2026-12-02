@@ -1,0 +1,39 @@
+// Entry point: boot services, register routes, start the router.
+import { server } from './mock/server.js';
+import { Auth } from './core/auth.js';
+import { Prefs } from './core/prefs.js';
+import { Identity } from './core/identity.js';
+import { Router, LANDING } from './core/router.js';
+import { Shell } from './ui/shell.js';
+import { registerRoutes } from './routes.js';
+
+const PUBLIC_SHELL_HIDDEN = ['#login'];
+
+async function loadAccountState() {
+  await Identity.init();
+  await Prefs.init();
+}
+
+async function boot() {
+  await server.init();
+  await loadAccountState();
+  Shell.init();
+  registerRoutes(Router);
+
+  Router.onShow = (route) => {
+    if (PUBLIC_SHELL_HIDDEN.includes(route)) Shell.hide();
+    else Shell.show();
+  };
+  Router.onRoute = (route) => Shell.setActive(route);
+
+  // Signing in or out swaps the account state under the app, so reload it and go to the right screen.
+  Auth.onChange(async () => {
+    await loadAccountState();
+    window.location.hash = Auth.isLoggedIn() ? LANDING : '#login';
+    Router.resolve();
+  });
+
+  await Router.start();
+}
+
+boot();

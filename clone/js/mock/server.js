@@ -1,0 +1,243 @@
+// In-browser stand-in for the hosted backend. It speaks the same request/response shapes as a
+// PostgREST + RPC + Storage + Auth service, so the client can later be pointed at a real server.
+import { idb } from './idb.js';
+import { seedTables, SEED_VERSION } from './seed.js';
+import { rpcHandlers } from './rpc.js';
+import { HttpError } from './errors.js';
+
+/** Tables whose rows belong to the signed-in account (`user_id` column, soft delete). */
+const isUserTable = (t) => t.startsWith('ud_');
+
+export const server = {
+  tables: {},
+  ready: null,
+  latencyMs: 60,
+  /** Failure injection for tests: the next request fails with this status. */
+  _failNext: null,
+  failNext(status) { this._failNext = status; },
+
+  init() {
+    this.ready ||= this.load();
+    return this.ready;
+  },
+
+  async load() {
+    const version = await idb.get('tables', '__version');
+    if (version !== SEED_VERSION) {
+      await idb.clear('tables');
+      await idb.put('tables', '__version', SEED_VERSION);
+      const seed = seedTables();
+      for (const [name, rows] of Object.entries(seed)) await idb.put('tables', name, rows);
+    }
+    for (const name of await idb.keys('tables')) {
+      if (name !== '__version') this.tables[name] = (await idb.get('tables', name)) || [];
+    }
+  },
+
+  rows(name) {
+    if (!this.tables[name]) this.tables[name] = [];
+    return this.tables[name];
+  },
+
+  persist(name) {
+    return idb.put('tables', name, this.tables[name]);
+  },
+
+  // ---------- Auth ----------
+  async users() {
+    return (await idb.get('tables', '__users')) || [];
+  },
+
+  async hash(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  },
+
+  async signUp(email, password) {
+    this.guard();
+    const users = await this.users();
+    if (users.some((u) => u.email === email.toLowerCase())) throw new HttpError(422, 'User already registered');
+    if ((password || '').length < 6) throw new HttpError(422, 'Password should be at least 6 characters.');
+    const user = { id: crypto.randomUUID(), email: email.toLowerCase(), password_hash: await this.hash(password), provider: 'email', created_at: new Date().toISOString() };
+    users.push(user);
+    await idb.put('tables', '__users', users);
+    return this.session(user);
+  },
+
+  async signIn(email, password) {
+    this.guard();
+    const users = await this.users();
+    const user = users.find((u) => u.email === email.toLowerCase());
+    if (!user || user.password_hash !== (await this.hash(password))) throw new HttpError(400, 'Invalid login credentials');
+    return this.session(user);
+  },
+
+  /** Stand-in for Apple / Google sign-in: one stable demo account per provider. */
+  async signInProvider(provider) {
+    this.guard();
+    const users = await this.users();
+    const email = `${provider}.demo@example.test`;
+    let user = users.find((u) => u.email === email);
+    if (!user) {
+      user = { id: crypto.randomUUID(), email, password_hash: '', provider, created_at: new Date().toISOString() };
+      users.push(user);
+      await idb.put('tables', '__users', users);
+    }
+    return this.session(user);
+  },
+
+  session(user) {
+    return { access_token: `mock.${user.id}`, user: { id: user.id, email: user.email, app_metadata: { provider: user.provider } } };
+  },
+
+  userFromToken(token) {
+    return token && token.startsWith('mock.') ? token.slice(5) : null;
+  },
+
+  // ---------- Request pipeline ----------
+  guard() {
+    if (this._failNext) {
+      const status = this._failNext;
+      this._failNext = null;
+      throw new HttpError(status, `simulated ${status}`);
+    }
+  },
+
+  /**
+   * Handle one REST request. `ctx` carries the caller identity:
+   * { userId } from the session and { appUserId } from the x-app-user-id header.
+   */
+  async handle(path, { method = 'GET', body, headers = {}, ctx = {} } = {}) {
+    await this.init();
+    await new Promise((r) => setTimeout(r, this.latencyMs));
+    this.guard();
+    const [resource, query = ''] = path.split('?');
+    const params = parseQuery(query);
+    const prefer = headers.Prefer || '';
+
+    if (resource.startsWith('rpc/')) {
+      const fn = rpcHandlers[resource.slice(4)];
+      if (!fn) throw new HttpError(404, `Could not find the function public.${resource.slice(4)}`, 'PGRST202');
+      return fn(this, body || {}, ctx);
+    }
+
+    const user = isUserTable(resource);
+    if (user && !ctx.userId) throw new HttpError(401, 'JWT required', 'PGRST301');
+    const table = this.rows(resource);
+
+    const visible = (row) => (!user || row.user_id === ctx.userId) && matches(row, params);
+
+    if (method === 'GET') {
+      let out = table.filter(visible);
+      out = applyOrder(out, params.order);
+      if (params.offset) out = out.slice(Number(params.offset));
+      if (params.limit) out = out.slice(0, Number(params.limit));
+      return project(out, params.select);
+    }
+
+    if (method === 'POST') {
+      const list = Array.isArray(body) ? body : [body];
+      const conflictKey = params.on_conflict || 'id';
+      const saved = [];
+      for (const raw of list) {
+        const row = user ? { ...raw, user_id: ctx.userId } : { ...raw };
+        const existing = table.find((r) => r[conflictKey] === row[conflictKey] && (!user || r.user_id === ctx.userId));
+        if (existing) {
+          if (!prefer.includes('merge-duplicates')) throw new HttpError(409, `duplicate key value violates unique constraint on ${resource}`, '23505');
+          Object.assign(existing, row);
+          saved.push(existing);
+        } else {
+          if (!row.id && !user) row.id = crypto.randomUUID();
+          if (!row.created_at) row.created_at = new Date().toISOString();
+          table.push(row);
+          saved.push(row);
+        }
+      }
+      await this.persist(resource);
+      return prefer.includes('return=minimal') ? null : saved;
+    }
+
+    if (method === 'PATCH') {
+      const hit = table.filter(visible);
+      hit.forEach((r) => Object.assign(r, body));
+      await this.persist(resource);
+      return prefer.includes('return=minimal') ? null : hit;
+    }
+
+    if (method === 'DELETE') {
+      const hit = new Set(table.filter(visible));
+      this.tables[resource] = table.filter((r) => !hit.has(r));
+      await this.persist(resource);
+      return null;
+    }
+    throw new HttpError(405, 'Method not allowed');
+  },
+
+  // ---------- Storage ----------
+  async putObject(bucket, path, blob) {
+    this.guard();
+    await idb.put('objects', `${bucket}/${path}`, blob);
+  },
+  async getObject(bucket, path) {
+    return idb.get('objects', `${bucket}/${path}`);
+  },
+  async deleteObject(bucket, path) {
+    await idb.delete('objects', `${bucket}/${path}`);
+  },
+
+  /** Wipe all mock data (used by "reset demo data"). */
+  async reset() {
+    await idb.clear('tables');
+    await idb.clear('objects');
+    this.tables = {};
+    this.ready = null;
+    await this.init();
+  },
+};
+
+export { HttpError };
+
+// ---------- PostgREST-style query helpers ----------
+function parseQuery(query) {
+  const out = {};
+  for (const part of query.split('&').filter(Boolean)) {
+    const i = part.indexOf('=');
+    out[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+  }
+  return out;
+}
+
+const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict']);
+
+function matches(row, params) {
+  for (const [col, expr] of Object.entries(params)) {
+    if (RESERVED.has(col)) continue;
+    const dot = expr.indexOf('.');
+    const op = expr.slice(0, dot);
+    const arg = expr.slice(dot + 1);
+    const value = row[col];
+    if (op === 'eq' && String(value) !== arg) return false;
+    if (op === 'neq' && String(value) === arg) return false;
+    if (op === 'is' && !(arg === 'null' ? value == null : String(value) === arg)) return false;
+    if (op === 'in') {
+      const list = arg.replace(/^\(|\)$/g, '').split(',').map((s) => s.replace(/^"|"$/g, ''));
+      if (!list.includes(String(value))) return false;
+    }
+    if (op === 'gt' && !(value > arg)) return false;
+    if (op === 'gte' && !(value >= arg)) return false;
+  }
+  return true;
+}
+
+function applyOrder(rows, order) {
+  if (!order) return rows;
+  const [col, dir = 'asc'] = order.split('.');
+  const sign = dir === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => (a[col] > b[col] ? sign : a[col] < b[col] ? -sign : 0));
+}
+
+function project(rows, select) {
+  if (!select || select === '*') return rows;
+  const cols = select.split(',');
+  return rows.map((r) => Object.fromEntries(cols.map((c) => [c, r[c]])));
+}

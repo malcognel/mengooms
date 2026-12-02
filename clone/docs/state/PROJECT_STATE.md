@@ -1,0 +1,52 @@
+# MENGOOMS: trạng thái dự án
+
+Cập nhật: 2026-12-02. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
+
+## Mục tiêu và ràng buộc
+- MENGOOMS là bản clone của app gốc (tên cũ Pottery Pal), viết bằng ES modules thuần, không bước build.
+- **Ràng buộc cứng:** app chạy nội bộ, không kết nối ra ngoài khi chưa được chủ dự án xác nhận. Backend là bản giả chạy trong trình duyệt (IndexedDB).
+- Tính năng nhiều người dùng (Community thật, Studio, đồng bộ cloud) làm sau. Pro/Paywall và link cửa hàng ứng dụng bỏ có chủ ý.
+
+## Vị trí
+- Thư mục gốc: `G:\My Drive\MENGOOMS` (đổi từ `gooms.men` ngày 2026-12-02).
+- `clone\` mã nguồn app. `scrape\` bản gốc đã lưu (không sửa). `mobile ui\` ảnh app iPhone, không phải bản web.
+
+## Cách chạy và thử
+- Chạy: trong `clone\`, lệnh `python -m http.server 8765` (cấu hình có trong `.claude\launch.json`). Mở `http://localhost:8765/`.
+- Mỗi cổng hoặc origin có IndexedDB riêng. Database tên `mengooms_clone`. Lần đầu phải Sign Up (backend giả, tài khoản lưu trong trình duyệt).
+- Ép nạp lại module trong trình duyệt tích hợp: `fetch(path,{cache:'reload'})` rồi `location.reload()`. Không `import()` kèm `?x=` vì tạo bản module thứ hai.
+- View ẩn vẫn nằm trong DOM: truy vấn phải giới hạn trong `#view-<tên>`.
+- Dữ liệu thử đặt tên bắt đầu bằng `ZZ`, dọn sau khi thử.
+
+## Tiến độ theo màn hình (đơn người dùng)
+| Màn | Trạng thái |
+|---|---|
+| Login, Projects, Project/Collection (chi tiết, tạo, sửa), Next Step, Combine, Convert | Đã làm |
+| Glazes (Individual, Combinations, Test Tiles), Glaze detail, Test Tile, Import Test Tiles | Đã làm |
+| Clays, Clay Costs, Glaze Components, Edit Stages, Kilns, Settings, Helpful Tips | Đã làm |
+| Crop ảnh (Reposition) ở Project và Collection | Đã làm |
+| Community | Trang tạm "Coming later" |
+| Studio, Studio Updates, Pro/Paywall, sync cloud | Chưa làm, có chủ ý |
+
+Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/core/router.js`). Bản gốc mặc định là `#community`.
+
+## Kết quả kiểm 2026-12-02
+- 44 file JS: 0 lỗi cú pháp, 0 lỗi import/export (script quét tĩnh).
+- Gọi ra ngoài: 0 `fetch`, 0 XHR, 0 WebSocket. Chỉ có 2 link ngoài trong `js/ui/shell.js` (App Store, Google Play, mở bằng thao tác của người dùng).
+- Console không lỗi khi mở 13 route; 0 tràn ngang ở 375px trên 11 route.
+- Luồng dữ liệu (tạo, đọc, mở chi tiết, xóa mềm) cho glaze, clay, project, stage, glaze application, collection, collection item, test tile: chạy đúng, dữ liệu `ZZ` đã dọn.
+
+## Việc tiếp theo (đề xuất, theo thứ tự)
+1. So 4 ảnh desktop gốc còn lại (clays, glazes, projects, community) với clone.
+2. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
+3. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
+4. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa, và 5 import thừa có từ trước: `library.js` (Records), `project-detail.js` (displayPhoto), `glazes.js` (tileLayers, tilePhotos), `settings.js` (FORMING_METHODS). Dọn nếu muốn.
+
+## Bẫy đã gặp
+- Lỗi console "does not provide an export named …" ngay sau khi sửa code là do cache module cũ, không phải lỗi thật. Nạp lại cứng.
+- Đổi tên database IndexedDB làm dữ liệu cũ không hiện (cái cũ `pottery_pal_clone` vẫn nằm trong trình duyệt).
+- Server cũ chạy ở đường dẫn trước khi đổi tên thư mục sẽ trả 404; chạy lại ở `clone\`.
+
+## Việc chưa kiểm
+- Hiển thị pixel với bản gốc (không mở bản gốc trên mạng). Chỉ có 6 ảnh gốc trong `scrape\screenshots\`.
+- Hai chỗ gán `innerHTML` bằng dữ liệu không qua `esc()` trên cùng dòng: `js/ui/lightbox.js:18` (`urls[i]`) và `js/views/clays.js:122` (`src`). Nhiều khả năng là URL blob nội bộ hoặc chuỗi đã dựng sẵn, chưa xác nhận từng dòng.

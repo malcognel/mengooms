@@ -1,0 +1,24 @@
+# MENGOOMS: nhật ký thay đổi (gọn)
+
+Cập nhật: 2026-12-02. Nguồn: các việc đã làm trong phiên xây dựng và bảo trì cùng ngày; chi tiết so sánh nằm ở `../../SO-SANH-VOI-BAN-GOC.md`.
+
+| Ngày | File | Thay đổi | Lý do |
+|---|---|---|---|
+| 2026-12-02 | `js/core/router.js`, `main.js`, `views/login.js` | Thêm `LANDING = '#projects'` làm trang mặc định | `#community` chưa có view, đăng nhập ra trang trắng |
+| 2026-12-02 | `views/community.js`, `routes.js`, `css/community.css` | Trang tạm Community | Giữ route của bản gốc |
+| 2026-12-02 | `views/helpful-tips.js`, `views/settings.js` | Helpful Tips 11 trang, mục Help trong Settings | Khớp bản gốc |
+| 2026-12-02 | `views/piece-actions.js`, `project-detail.js`, `stage-sheets.js`, `collection-detail.js`, `combine-sheet.js`, `clays.js` | Sửa chữ theo bản gốc (Delete Project, Project not found, footer giai đoạn, Combine) | Lệch chữ so với gốc |
+| 2026-12-02 | `views/test-tile-import.js`, `views/glazes.js` | Import Test Tiles | Thiếu tính năng |
+| 2026-12-02 | `ui/crop.js`, `project-detail.js`, `collection-detail.js` | Crop ảnh (Reposition) | Thiếu tính năng |
+| 2026-12-02 | `views/stage-sheets.js` | Kiln Info | Thiếu so với gốc |
+| 2026-12-02 | `core/images.js`, `views/glaze-detail.js` | Thông báo lỗi ảnh; toast "No enabled materials" | Thiếu so với gốc |
+| 2026-12-02 | `css/library.css` | `.icon-btn` chỉ áp trong `.view`; nhãn Settings không cố định 88px | Nút menu bị nền xám, nhãn xuống dòng |
+| 2026-12-02 | `index.html`, `js/data/constants.js`, `views/login.js`, `package.json`, `js/mock/idb.js`, skill | Đổi tên Pottery Pal thành MENGOOMS (database mới `mengooms_clone`) | Yêu cầu của chủ dự án |
+| 2026-12-02 | thư mục gốc | `gooms.men` thành `MENGOOMS` | Yêu cầu của chủ dự án |
+| 2026-12-02 | `docs/state/*` | Tạo bộ file trạng thái | Bảo trì giai đoạn 4 |
+| 2026-12-02 | `core/dom.js`, `core/http.js`, `core/store.js`, `data/constants.js`, `data/derive.js`, `views/piece-actions.js`, `views/support.js` | Gỡ 10 export không ai dùng: `LIMITS`, `collectionStage`, `bindActions`, `timeAgo`, `formatDate`, `toNumber`, `inList`, `STORES`, `renderAsync`, `advanceStage`; gỡ import thừa `Records`, `nextStage`, `projectStage` ở `piece-actions.js` | Chủ dự án duyệt dọn mã chết. Bản gốc từng file lưu ở thư mục scratchpad của phiên (không nằm trong dự án) |
+
+## Quét tĩnh 2026-12-02: export không ai import (26)
+Chưa xóa, chỉ ghi nhận. Có thể là API dùng sau.
+`constants.js`: GLAZE_LOCATIONS, LIMITS. `records.js`: normalizeLayers, or. `derive.js`: groupBy, collectionStage, layerMatchesGlaze, newestTilePhoto. `mock/server.js`: HttpError. `mock/seed.js`: potImage. `core/dom.js`: $, $$, el, bindActions, timeAgo, formatDate, toNumber. `core/http.js`: inList. `core/store.js`: STORES. `ui/overlay.js`: topSheet. `views/support.js`: renderAsync. `piece-actions.js`: advanceStage. `clays.js`: editClay. `glazes.js`: deleteGlazeRecord. `test-tiles.js`: tileView, openTileForm.
+Kiểm Grep toàn `js/` (đếm số lần tên xuất hiện): 10 tên chỉ xuất hiện 1 lần, tức chỉ có chỗ định nghĩa, không nơi nào dùng: `LIMITS`, `collectionStage`, `bindActions`, `timeAgo`, `formatDate`, `toNumber`, `inList`, `STORES`, `renderAsync`, `advanceStage`. Các tên còn lại được dùng nội bộ trong chính file định nghĩa (chỉ không ai import từ ngoài), nên không phải mã chết. `$` và `$$` của `core/dom.js` không ai import; nhiều view tự định nghĩa `$` riêng, chưa kiểm từng chỗ.
