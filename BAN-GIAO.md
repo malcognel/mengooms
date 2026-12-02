@@ -72,3 +72,8 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Sao lưu ra thư mục (Drive): đã thử bằng thư mục ảo của trình duyệt (cùng API), chưa thử bằng hộp chọn thư mục thật và thư mục Google Drive thật. Chỉ Chrome/Edge trên máy tính. Tải `latest.json` rồi dùng "Restore from a file" để khôi phục.
 - Xác minh 2 bước: đã thử đầy đủ trên localhost (bật, đăng nhập có mã, mã dự phòng, mã dùng lại, tắt, admin reset). Chưa thử quét QR bằng Google Authenticator thật trên điện thoại (QR đã so khớp với bộ tạo chuẩn, và luôn có khóa nhập tay).
 - Chuyển thiết bị: dùng "Restore from a folder" (Chrome/Edge) để nhập cả ảnh; "Restore from a file" chỉ nhập dòng dữ liệu (đường dẫn ảnh đã được sửa nhưng không có file ảnh). Đã thử bằng thư mục ảo và hai địa chỉ localhost khác nhau, chưa thử hộp chọn thư mục thật. Hai thiết bị vẫn không tự đồng bộ.
+
+### Cập nhật 2026-12-02 (chuyển tài khoản sang trình duyệt khác)
+- Thư mục sao lưu có thêm `account.json` (băm mật khẩu, khóa 2 bước): coi thư mục Drive là riêng tư. Trang đăng nhập có nút nạp tài khoản từ thư mục sao lưu (chỉ Chrome/Edge máy tính).
+- Cách dùng: thiết bị cũ mở Settings > Backup history > Back up now (để ghi `account.json`), thiết bị mới bấm nút ở trang đăng nhập, chọn thư mục sao lưu, rồi đăng nhập bằng mật khẩu cũ.
+- Đã thử bằng thư mục OPFS thay thư mục thật và hộp thoại UI. Chưa thử: hộp chọn thư mục thật, trình duyệt thứ hai thật, tài khoản bật 2 bước (chỉ kiểm khóa có trong file). Không đồng bộ liên tục giữa hai thiết bị.

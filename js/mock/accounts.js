@@ -294,6 +294,37 @@ export const accounts = {
     await writeUsers(users);
   },
 
+  // ----- carrying an account to another browser through the backup folder -----
+  /** What the backup folder keeps so the account can be added to another browser. Holds the password hash, so treat the folder as private. */
+  async exportRecord(userId) {
+    const u = (await readUsers()).find((x) => x.id === userId);
+    if (!u || !isPasswordAccount(u)) return null;
+    return { format: 'mengooms-account', version: 1, login: u.email, password_hash: u.password_hash, role: u.role, created_at: u.created_at, totp: u.totp || null };
+  },
+
+  /** Add an account from a backup folder. Follows the sign-up rule, so a closed browser cannot be opened this way. */
+  async importRecord(rec) {
+    if (!rec || rec.format !== 'mengooms-account' || typeof rec.login !== 'string' || typeof rec.password_hash !== 'string') throw new HttpError(422, 'account.json is not a MENGOOMS account file.');
+    const login = normalizeLogin(rec.login);
+    checkLogin(login);
+    const parts = rec.password_hash.split('$');
+    if (parts[0] !== 'pbkdf2' || parts.length !== 4 || !/^[0-9a-f]+$/.test(parts[2]) || !/^[0-9a-f]+$/.test(parts[3]) || !(Number(parts[1]) > 0)) throw new HttpError(422, 'The account file is damaged.');
+    const users = await readUsers();
+    const real = users.filter(isPasswordAccount);
+    if (real.length && !(await readSettings()).allowSignup) throw new HttpError(403, 'Sign up is closed. Ask the administrator to create your account.');
+    if (users.some((u) => u.email === login)) throw new HttpError(422, 'That login id already exists in this browser. Sign in instead.');
+    const t = rec.totp;
+    const totp = t && t.enabled && typeof t.secret === 'string' ? { enabled: true, secret: t.secret, last_step: 0, recovery: Array.isArray(t.recovery) ? t.recovery.filter((h) => /^[0-9a-f]{64}$/.test(h)) : [] } : undefined;
+    const user = {
+      id: crypto.randomUUID(), email: login, password_hash: rec.password_hash, provider: 'password',
+      role: real.length ? 'user' : 'admin', disabled: false, created_at: new Date().toISOString(), last_sign_in_at: null,
+      ...(totp ? { totp } : {}),
+    };
+    users.push(user);
+    await writeUsers(users);
+    return publicUser(user);
+  },
+
   async signupAllowed() { return (await readSettings()).allowSignup; },
   async setSignupAllowed(on) { await idb.put('tables', SETTINGS, { ...(await readSettings()), allowSignup: !!on }); },
 };

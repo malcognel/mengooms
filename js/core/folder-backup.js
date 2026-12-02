@@ -75,6 +75,8 @@ async function write(userId, json, at) {
     const text = `{"format":"mengooms-backup","version":1,"account":${JSON.stringify(login)},"exported_at":${JSON.stringify(at)},"tables":${json}}`;
     const account = await subdir(rec.handle, [login]);
     await writeFile(account, 'latest.json', text);
+    const record = await server.exportAccount(userId);
+    if (record) await writeFile(account, 'account.json', JSON.stringify(record));
     const hist = await subdir(account, ['history']);
     await writeFile(hist, `${at.slice(0, 19).replace(/[-:T]/g, '')}.json`, text);
     await pruneHistory(hist);
@@ -152,7 +154,9 @@ export const FolderBackup = {
     try { data = JSON.parse(await (await (await account.getFileHandle('latest.json')).getFile()).text()); } catch { throw new Error('latest.json is damaged.'); }
     let photos = [];
     try { photos = await readPhotos(await account.getDirectoryHandle('photos')); } catch { /* no photos folder */ }
-    return { account: account.name, data, photos };
+    let record = null;
+    try { record = JSON.parse(await (await (await account.getFileHandle('account.json')).getFile()).text()); } catch { /* older backup: no account file */ }
+    return { account: account.name, data, photos, record };
   },
 
   /** For tests and tools: use a folder handle you already hold. */

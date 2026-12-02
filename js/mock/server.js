@@ -59,6 +59,18 @@ export const server = {
     return sessionFor(await accounts.signIn(login, password, code));
   },
 
+  /** For the backup folder: the account's own record (see accounts.exportRecord). */
+  exportAccount: (userId) => accounts.exportRecord(userId),
+
+  /** Add an account (and optionally its data and photos) read from a backup folder. */
+  async importAccount(record, data, photos = []) {
+    this.guard();
+    const user = await accounts.importRecord(record);
+    let done = { total: 0, photos: 0 };
+    if (data) done = await history.importFile(this, user.id, data, photos);
+    return { login: user.email, role: user.role, records: done.total, photos: done.photos };
+  },
+
   userFromToken(token) {
     return token && token.startsWith('mock.') ? token.slice(5) : null;
   },

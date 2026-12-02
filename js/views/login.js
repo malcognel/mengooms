@@ -2,7 +2,9 @@
 // administrator allows sign-up) or on the Admin page.
 import { LANDING } from '../core/router.js';
 import { Auth } from '../core/auth.js';
-import { toast } from '../ui/overlay.js';
+import { toast, confirmDialog } from '../ui/overlay.js';
+import { FolderBackup } from '../core/folder-backup.js';
+import { server } from '../mock/server.js';
 import { mount } from './support.js';
 
 export const LoginView = {
@@ -30,6 +32,7 @@ export const LoginView = {
             <div class="login-switch ${state.allowed && !state.firstRun ? '' : 'hidden'}"><button type="button" id="toggle">Don't have an account? Sign up</button></div>
             <div class="login-footer ${state.allowed || state.firstRun ? 'hidden' : ''}"><p>New accounts are created by the administrator.</p></div>
           </form>
+          ${(state.allowed || state.firstRun) && FolderBackup.supported() ? `<div class="login-switch"><button type="button" id="from-folder">Already have an account on another device? Load it from your backup folder</button></div>` : ''}
           <div class="login-footer"><p>Your data is saved in this browser, separately for each account.</p></div>
         </div>
       </div>`;
@@ -47,6 +50,29 @@ export const LoginView = {
       host.querySelector('#toggle').textContent = signUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up";
       host.querySelector('[name=password]').autocomplete = signUp ? 'new-password' : 'current-password';
       showError('');
+    };
+
+    const fromFolder = host.querySelector('#from-folder');
+    if (fromFolder) fromFolder.onclick = async () => {
+      if (busy) return;
+      showError('');
+      let dir;
+      try { dir = await window.showDirectoryPicker({ id: 'mengooms-restore', mode: 'read' }); } catch (e) { if (e.name === 'AbortError') return; return showError(e.message); }
+      setBusy(true);
+      try {
+        const { data, photos, record } = await FolderBackup.readFolder(dir, '');
+        if (!record) throw new Error('This backup has no account file. On your old device open Settings > Backup history and tap Back up now, then try again.');
+        if (!(await confirmDialog(`Add "${record.login}" to this browser?`, `Your records and ${photos.length} photo files are loaded too. Then sign in with the same password${record.totp?.enabled ? ' and your authenticator code' : ''}.`, 'Add Account'))) { setBusy(false); return; }
+        const done = await server.importAccount(record, data, photos);
+        host.querySelector('[name=login]').value = done.login;
+        setBusy(false);
+        showError('');
+        toast(`Account added with ${done.records} records. Now sign in.`, 6000);
+        host.querySelector('[name=password]').focus();
+      } catch (err) {
+        showError(err.message);
+        setBusy(false);
+      }
     };
 
     host.querySelector('#login-form').onsubmit = async (e) => {
