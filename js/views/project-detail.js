@@ -6,7 +6,7 @@ import { Images } from '../core/images.js';
 import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js';
 import { Library } from '../data/library.js';
 import {
-  glazeContext, time, displayPhoto, projectStage, stageConfig, stageChip, applicationSummary,
+  glazeContext, time, projectStage, stageConfig, stageChip, applicationSummary,
 } from '../data/derive.js';
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';

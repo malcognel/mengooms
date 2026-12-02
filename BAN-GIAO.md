@@ -50,7 +50,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Đã kiểm trên mã thật ở Pages (2026-12-02, khung 1600px, tối, tab Test Tiles): tabs rộng 329px, bộ Feed/Favorites/Clay Body 231px, nút Add 34px, khớp ảnh gốc. Chưa kiểm bằng mắt từng pixel khác (màu, bo góc).
 - Skill `ket-thuc-mengooms` đã chạy lần đầu cuối phiên 2026-12-02.
 - Chưa so: Community (trang tạm), các màn không có ảnh gốc, chụm hai ngón của Crop, toast "No enabled materials".
-- Dọn nếu muốn: 5 import thừa, 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
+- Đã gỡ 3 import thừa (2026-12-02, đã đẩy GitHub). Dọn nếu muốn: 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
 
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.

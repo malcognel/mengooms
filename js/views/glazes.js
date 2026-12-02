@@ -9,7 +9,7 @@ import { CONES } from '../data/constants.js';
 import { Records } from '../data/records.js';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
-  tileTitle, tileLayers, tilePhotos, photoPath,
+  tileTitle, photoPath,
 } from '../data/derive.js';
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js';

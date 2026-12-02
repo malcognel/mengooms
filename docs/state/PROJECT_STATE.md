@@ -41,7 +41,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
 2. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
 3. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
-4. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa, và 5 import thừa có từ trước: `library.js` (Records), `project-detail.js` (displayPhoto), `glazes.js` (tileLayers, tilePhotos), `settings.js` (FORMING_METHODS). Dọn nếu muốn.
+4. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa. Đã gỡ 3 import thừa (displayPhoto, tileLayers, tilePhotos) ngày 2026-12-02; `Records` ở library.js và `FORMING_METHODS` ở settings.js có dùng nên giữ (ghi chú cũ sai).
 
 ## Bẫy đã gặp
 - Lỗi console "does not provide an export named …" ngay sau khi sửa code là do cache module cũ, không phải lỗi thật. Nạp lại cứng.
