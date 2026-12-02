@@ -13,8 +13,6 @@ const LINKS = [
   { href: '#clays', label: 'Clays', icon: 'stack' },
 ];
 const FOOT_LINKS = [
-  { href: 'https://apps.apple.com/', label: 'Get the iPhone App', icon: 'apple', external: true },
-  { href: 'https://play.google.com/', label: 'Get the Android App', icon: 'google', external: true },
   { href: '#settings', label: 'Settings', icon: 'gear' },
 ];
 

@@ -43,3 +43,6 @@ Chưa làm: font DM Sans (cần file font, không nạp từ mạng), Chip, Tabs
 
 ## 2026-12-02 (đợt 3): Chip và Switch theo Moon
 Đọc từ Figma (chỉ phần mô tả chữ, vì chạm giới hạn gọi công cụ gói Starter nên không lấy được get_design_context cho Chip, Switch, Segmented, Text input, Tabs, Menu, Modal). `css/components.css`: `.chip` cao tối thiểu 32px (cỡ sm), viền 1px beerus, nền trong suốt, hover phủ heles, disabled 0.32; `.chip.active` bỏ viền, giữ nền inline. `.switch` 44x24 (cỡ xs mặc định), nút gạt 20px, bật dùng `--accent`, tắt dùng beerus, disabled 0.32 và cursor not-allowed. Bo góc chip và màu tắt của switch là suy đoán, Figma chưa xác nhận. Chưa làm: Segmented (cao 40px sm, 48px md), Tabs, Text input, Menu, Modal, `forms.css`, `pieces.css`, `library.css`, font DM Sans. Chưa xem trên trình duyệt.
+
+## 2026-12-02: bỏ mục Get the iPhone App và Get the Android App
+`js/ui/shell.js`: xóa 2 dòng khỏi `FOOT_LINKS`. Theo yêu cầu của chủ dự án. Hệ quả: app không còn link ngoài nào ở thanh bên (trước đó là 2 link ngoài duy nhất). Sao lưu: `docs/archive/backup-bo-app-store-2026-12-02/`. `node --check` đạt.
