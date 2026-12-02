@@ -201,6 +201,10 @@ let warned = false;
 let ticking = false;
 
 function applied(r) {
+  // Safety stop: never reload more than once every 5 minutes, whatever the cause.
+  const last = Number(sessionStorage.getItem('pp_drive_reload') || 0);
+  if (Date.now() - last < 300000) return;
+  try { sessionStorage.setItem('pp_drive_reload', String(Date.now())); } catch { /* ignore */ }
   toast(`Updated from Google Drive (${r.added + r.updated} records).`, 4000);
   const tag = document.activeElement?.tagName || '';
   if (!/INPUT|TEXTAREA|SELECT/.test(tag)) setTimeout(() => window.location.reload(), 1200);

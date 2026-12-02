@@ -15,6 +15,7 @@ const DAY_MS = 24 * 3600 * 1000;
 const PHOTO_BUCKET = 'user-photos';
 const MAX_PHOTOS = 5000;
 const NOISE = new Set(['preferences', 'app_identity']); // not counted as "records"
+const DEVICE_ONLY = new Set(['ud_preferences', 'ud_app_identity']); // not merged between devices
 
 const timers = new Map();
 const listeners = new Set();
@@ -216,6 +217,7 @@ export const history = {
     let added = 0;
     let updated = 0;
     for (const [name, rows] of Object.entries(remote)) {
+      if (DEVICE_ONLY.has(name)) continue; // settings that each device rewrites with a fresh time on start: merging them would never settle
       const all = server.rows(name);
       const mine = all.filter((r) => r.user_id === userId);
       const key = (r) => r.id ?? r.user_id;
