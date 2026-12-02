@@ -246,6 +246,13 @@ export const DriveSync = {
   install() {
     if (installed) return;
     installed = true;
+    // Emergency switch: open the app with ?nodrive=1 to turn all Google Drive work off on this device (?nodrive=0 turns it back on).
+    try {
+      const q = new URLSearchParams(window.location.search).get('nodrive');
+      if (q === '1') localStorage.setItem('pp_nodrive', '1');
+      if (q === '0') localStorage.removeItem('pp_nodrive');
+      if (localStorage.getItem('pp_nodrive')) return;
+    } catch { /* ignore */ }
     if (clientId()) loadGis().catch(() => {}); // ready before the first tap, or the browser blocks the Google window
     onSnapshot(({ userId, json, meta }) => write(userId, json, meta.at));
     setInterval(tick, 60000);
