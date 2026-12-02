@@ -82,3 +82,4 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - `js/core/drive-sync.js`: cần client id OAuth (loại Web, origin `https://malcognel.github.io` và `http://localhost:8765`) điền vào `DEFAULT_CLIENT`. Chưa có id nên nút Drive chưa hiện.
 - Giới hạn: quyền Google hết sau 1 giờ; sao lưu tự gia hạn im lặng nếu Google cho, không thì chờ cậu bấm Reconnect. Thử bằng Drive giả, chưa thử Google thật.
 - Đồng bộ hai chiều (2026-12-02): gộp theo dòng bằng `updated_at`, kéo mỗi phút và khi mở app. Chưa thử với Google thật và hai thiết bị thật. Điện thoại có thể chặn gia hạn quyền Google im lặng: cần bấm Reconnect.
+- Đã xác nhận bởi cậu (2026-12-02): đồng bộ Drive hai chiều chạy giữa máy tính và điện thoại iPhone. Bài học: yêu cầu Google im lặng trên iOS làm tải lại trang gây vòng lặp; cờ chặn phải nằm trong localStorage và ghi trước khi thử. Quyền Google hết sau 1 giờ, cần bấm Reconnect. Công tắc khẩn cấp `?nodrive=1`.
