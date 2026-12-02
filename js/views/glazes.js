@@ -21,7 +21,7 @@ import {
 } from './test-tiles.js';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
-const state = { tab: 'tiles', search: '', filters: {} };
+const state = { tab: 'individual', search: '', filters: {} };
 let host = null;
 let ctx = null;
 

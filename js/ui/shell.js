@@ -1,4 +1,4 @@
-// App shell: collapsible sidebar on wide screens, slide-in drawer on narrow ones.
+// App shell: collapsible sidebar on wide screens, floating bottom tab bar on narrow ones (like the iPhone app).
 import { icon } from './icons.js';
 import { APP } from '../data/constants.js';
 import { navGroupOf } from '../core/router.js';
@@ -11,6 +11,12 @@ const LINKS = [
   { href: '#projects', label: 'Projects', icon: 'grid' },
   { href: '#glazes', label: 'Glazes', icon: 'circle' },
   { href: '#clays', label: 'Clays', icon: 'stack' },
+];
+const TABS = [
+  { href: '#projects', label: 'Projects', icon: 'grid' },
+  { href: '#glazes', label: 'Glazes', icon: 'palette' },
+  { href: '#community', label: 'Community', icon: 'people' },
+  { href: '#settings', label: 'Settings', icon: 'gear' },
 ];
 const FOOT_LINKS = [
   { href: '#settings', label: 'Settings', icon: 'gear' },
@@ -33,6 +39,12 @@ export const Shell = {
       <div class="nav">${LINKS.map(link).join('')}</div>
       <div class="nav-foot">${FOOT_LINKS.map(link).join('')}</div>`;
     $id('topbar-menu').innerHTML = icon('menu', 20);
+    const tabbar = document.createElement('nav');
+    tabbar.id = 'tabbar';
+    tabbar.className = 'tabbar hidden';
+    tabbar.setAttribute('aria-label', 'Main tabs');
+    tabbar.innerHTML = TABS.map((t) => `<a href="${t.href}" class="tab-item">${icon(t.icon, 26)}<span>${t.label}</span></a>`).join('');
+    document.body.appendChild(tabbar);
 
     let collapsed = false;
     try { collapsed = localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { /* private mode */ }
@@ -59,12 +71,14 @@ export const Shell = {
 
   show() {
     $id('main-nav').classList.remove('hidden');
+    $id('tabbar').classList.remove('hidden');
     $id('topbar').classList.remove('hidden');
     document.body.classList.add('has-shell');
   },
 
   hide() {
     $id('main-nav').classList.add('hidden');
+    $id('tabbar').classList.add('hidden');
     $id('topbar').classList.add('hidden');
     document.body.classList.remove('has-shell');
     this.closeDrawer();
@@ -73,7 +87,7 @@ export const Shell = {
   /** Highlight the sidebar entry that owns `route`. */
   setActive(route) {
     const group = navGroupOf(route);
-    document.querySelectorAll('#main-nav a[href^="#"]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === group));
+    document.querySelectorAll('#main-nav a[href^="#"], #tabbar a[href^="#"]').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === group));
   },
 
   syncToggle() {

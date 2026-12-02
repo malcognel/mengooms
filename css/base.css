@@ -78,6 +78,7 @@ body.sb-collapsed .sidebar-head { flex-direction: column; gap: 10px; padding-bot
 body.sb-collapsed .nav-link { justify-content: center; padding: 10px; }
 
 .topbar { display: none; }
+.tabbar { display: none; }
 .nav-scrim { position: fixed; inset: 0; z-index: 290; background: var(--backdrop); }
 
 #app { max-width: 1180px; margin: 0 auto; padding: 24px 32px 48px; }
@@ -106,9 +107,26 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
-  .topbar.hidden { display: none; }
-  .topbar-brand { font-size: 16px; font-weight: 700; }
-  body.has-shell #app { margin-left: 0; padding: 16px 16px 40px; }
+  .topbar, .topbar.hidden { display: none; }
+  .sidebar, .nav-scrim { display: none !important; }
+  body.has-shell #app { margin-left: 0; padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  /* Floating pill tab bar, as in the iPhone app. */
+  .tabbar {
+    position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 240;
+    display: flex; align-items: stretch; justify-content: space-around; height: 66px; padding: 0 6px;
+    border: 1px solid var(--border); border-radius: 33px;
+    background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--shadow-md);
+  }
+  .tabbar.hidden { display: none; }
+  .tab-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--text-2); font-size: 12px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  }
+  .tab-item svg { width: 26px; height: 26px; }
+  .tab-item.active { color: var(--terracotta); font-weight: 600; }
+  .pj-combine-bar { bottom: calc(88px + env(safe-area-inset-bottom)) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, body.has-shell #app { transition: none; }
