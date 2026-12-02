@@ -7,6 +7,7 @@ import { Router } from '../core/router.js';
 import { server } from '../mock/server.js';
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
+import { FolderBackup } from '../core/folder-backup.js';
 import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js';
 
 const REASONS = { auto: 'Automatic', manual: 'Manual', 'before restore': 'Before a restore', 'before import': 'Before a file import' };
@@ -18,6 +19,7 @@ let target = '';
 let targetName = '';
 let timer = null;
 let lastTop = '';
+let folder = null; // folder copy status (own account only)
 
 const when = (iso) => new Date(iso).toLocaleString();
 const size = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
@@ -38,6 +40,10 @@ function saveFile(data, label) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+async function loadFolder() {
+  folder = target === me.id ? await FolderBackup.status(me.id) : null;
+}
+
 async function guarded(fn) {
   try { await fn(); } catch (e) { toast(e.message, 5000); }
 }
@@ -49,6 +55,24 @@ async function restore(m) {
     toast('Restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);
   });
+}
+
+function folderHtml() {
+  if (!folder) return '';
+  if (!folder.supported) {
+    return `<div class="section" style="margin-top:16px"><div class="section-title">Copy to a folder</div><div class="callout">${icon('info', 18)}<span><strong>Not available in this browser</strong>
+      <span class="caption">Use Chrome or Edge on a computer to copy your backups into a folder, for example one inside Google Drive.</span></span></div></div>`;
+  }
+  const label = { none: 'Not set up', granted: `Active · ${folder.name}`, prompt: `Needs permission · ${folder.name}`, denied: `Blocked · ${folder.name}` }[folder.state];
+  const rows = folder.state === 'none'
+    ? `<button type="button" class="row row-link row-btn" id="fd-choose"><span class="grow">Choose a folder</span>${icon('chevronRight', 14)}</button>`
+    : `${folder.state !== 'granted' ? `<button type="button" class="row row-link row-btn" id="fd-allow"><span class="grow">Allow access again</span>${icon('chevronRight', 14)}</button>` : ''}
+       <button type="button" class="row row-link row-btn" id="fd-choose"><span class="grow">Choose another folder</span>${icon('chevronRight', 14)}</button>
+       <button type="button" class="row row-btn row-danger" id="fd-stop">Stop copying</button>`;
+  return `<div class="section" style="margin-top:16px"><div class="section-title">Copy to a folder</div><div class="group">
+      <div class="row"><span class="grow"><span>${esc(label)}</span><span class="caption">${folder.last_error ? `Problem: ${esc(folder.last_error)}` : folder.last_at ? `Last copied ${esc(when(folder.last_at))}` : 'Nothing copied yet'}</span></span></div>
+      ${rows}</div>
+      <div class="section-footer">After each snapshot the app also writes your records and photos into this folder, in a sub-folder named after your login id. Pick a folder inside Google Drive to keep the copy off this browser. The files are readable by anyone who can open that folder. The browser may ask permission again after you restart it.</div></div>`;
 }
 
 function draw(items) {
@@ -67,6 +91,7 @@ function draw(items) {
       <button type="button" class="row row-link row-btn" id="bk-import"><span class="grow">Restore from a file</span>${icon('chevronRight', 14)}</button>
     </div>
     <input type="file" id="bk-file" accept="application/json,.json" hidden>
+    ${own ? folderHtml() : ''}
     <div class="section"><div class="section-title">Snapshots (${items.length})</div>
       ${items.length ? `<div class="group">${items.map((m) => `<div class="row">
         <span class="grow"><span>${esc(when(m.at))}</span><span class="caption">${esc(REASONS[m.reason] || m.reason)} · ${esc(summary(m))} · ${size(m.bytes || 0)}</span></span>
@@ -89,6 +114,10 @@ function draw(items) {
     toast('Restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);
   });
+  const fd = (id, fn) => { const b = host.querySelector(`#${id}`); if (b) b.onclick = () => guarded(async () => { await fn(); await loadFolder(); BackupsView.refresh(true); }); };
+  fd('fd-choose', async () => { try { await FolderBackup.choose(me.id); toast('Folder set. Copying now.'); } catch (e) { if (e.name !== 'AbortError') throw e; } });
+  fd('fd-allow', async () => { toast((await FolderBackup.allow(me.id)) ? 'Copying resumed.' : 'Access was not granted.'); });
+  fd('fd-stop', async () => { await FolderBackup.stop(me.id); toast('Stopped. The files already in the folder stay.'); });
   host.querySelectorAll('[data-more]').forEach((b) => {
     b.onclick = () => {
       const m = items.find((x) => x.id === b.dataset.more);
@@ -112,6 +141,7 @@ export const BackupsView = {
       target = param || me.id;
       if (target !== me.id && me.role !== 'admin') { toast('Only an administrator can open that page.'); Router.navigate('#backups'); return; }
       targetName = target === me.id ? me.email : (await server.admin.whoami(target))?.email || '';
+      await loadFolder();
       draw(await server.backups.list(me.id, target));
       timer = setInterval(() => this.refresh(false), POLL_MS);
     } catch (e) {
@@ -125,6 +155,7 @@ export const BackupsView = {
     if (!host || document.querySelector('.sheet-backdrop,.menu,.dialog-backdrop')) return;
     try {
       const items = await server.backups.list(me.id, target);
+      if (force) await loadFolder();
       if (force || (items[0]?.id || '') !== lastTop) draw(items);
     } catch { /* keep what is shown */ }
   },

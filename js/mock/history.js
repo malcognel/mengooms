@@ -15,6 +15,10 @@ const DAY_MS = 24 * 3600 * 1000;
 const NOISE = new Set(['preferences', 'app_identity']); // not counted as "records"
 
 const timers = new Map();
+const listeners = new Set();
+
+/** fn({ userId, meta, json }) runs after each saved snapshot (used to copy it to a folder). */
+export const onSnapshot = (fn) => { listeners.add(fn); };
 let flushInstalled = false;
 
 const isUserTable = (name) => name.startsWith('ud_');
@@ -78,6 +82,7 @@ async function writeSnapshot(server, userId, reason, force = false) {
   const { keep, drop } = prune([meta, ...index]);
   await idb.put('tables', INDEX_KEY(userId), keep);
   for (const m of drop) await idb.delete('tables', SNAP_KEY(userId, m.id));
+  for (const fn of listeners) Promise.resolve(fn({ userId, meta, json })).catch(() => {});
   return meta;
 }
 
@@ -169,5 +174,6 @@ export const history = {
     timers.delete(userId);
     for (const m of await getIndex(userId)) await idb.delete('tables', SNAP_KEY(userId, m.id));
     await idb.delete('tables', INDEX_KEY(userId));
+    await idb.delete('tables', `__folder:${userId}`);
   },
 };

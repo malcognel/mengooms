@@ -5,6 +5,7 @@ import { Prefs } from './core/prefs.js';
 import { Identity } from './core/identity.js';
 import { Router, LANDING } from './core/router.js';
 import { Shell } from './ui/shell.js';
+import { FolderBackup } from './core/folder-backup.js';
 import { registerRoutes } from './routes.js';
 
 const PUBLIC_SHELL_HIDDEN = ['#login'];
@@ -20,6 +21,7 @@ async function boot() {
   if (Auth.isLoggedIn() && !(await Auth.me())) Auth.signOut();
   await loadAccountState();
   Shell.init();
+  FolderBackup.install();
   registerRoutes(Router);
 
   Router.onShow = (route) => {

@@ -69,3 +69,4 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Đã làm và đẩy lên GitHub: bỏ đăng nhập Apple/Google, đăng nhập bằng login id + mật khẩu, trang Admin (`#admin`), sao lưu live theo user (`#backups`). Chi tiết ADR-007.
 - Đã thử trên localhost bằng trình duyệt tích hợp: đăng nhập, tạo/khóa/xóa user, đóng đăng ký, snapshot tự động, khôi phục, xuất và nhập file, lần chạy đầu. Chưa thử: màn hình điện thoại của trang Admin và Backups, trình duyệt khác, dữ liệu lớn (hàng trăm dòng nhân 200 snapshot).
 - Giới hạn cần nhớ: tất cả nằm trong trình duyệt, không phải bảo mật thật; xóa dữ liệu trình duyệt là mất cả bản sao lưu.
+- Sao lưu ra thư mục (Drive): đã thử bằng thư mục ảo của trình duyệt (cùng API), chưa thử bằng hộp chọn thư mục thật và thư mục Google Drive thật. Chỉ Chrome/Edge trên máy tính. Tải `latest.json` rồi dùng "Restore from a file" để khôi phục.
