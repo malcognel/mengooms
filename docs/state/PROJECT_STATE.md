@@ -32,6 +32,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 
 ## Kết quả kiểm 2026-12-02
 - 44 file JS: 0 lỗi cú pháp, 0 lỗi import/export (script quét tĩnh).
+- (Cập nhật 2026-12-02 tối) Có thêm đúng 1 chỗ gọi ra ngoài có chủ ý: `js/core/ai.js`, chỉ khi bấm Extract (ADR-006). Dòng dưới là kết quả quét trước khi thêm.
 - Gọi ra ngoài: 0 `fetch`, 0 XHR, 0 WebSocket. Chỉ có 2 link ngoài trong `js/ui/shell.js` (App Store, Google Play, mở bằng thao tác của người dùng).
 - Console không lỗi khi mở 13 route; 0 tràn ngang ở 375px trên 11 route.
 - Luồng dữ liệu (tạo, đọc, mở chi tiết, xóa mềm) cho glaze, clay, project, stage, glaze application, collection, collection item, test tile: chạy đúng, dữ liệu `ZZ` đã dọn.

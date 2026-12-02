@@ -13,6 +13,8 @@ import {
 import { icon } from '../ui/icons.js';
 import { openSheet, openMenu, toast } from '../ui/overlay.js';
 import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js';
+import { oneOf, text } from '../core/ai.js';
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 
@@ -37,6 +39,7 @@ function bindPhoto(root, prefix, state) {
     const remove = preview.querySelector('.photo-field-remove');
     if (remove) remove.onclick = () => { state.image = null; show(); };
   };
+  state.redrawPhoto = show;
   const choose = async (capture) => {
     const file = await Images.pick({ capture });
     if (!file) return;
@@ -64,6 +67,7 @@ export const LibrarySheets = {
       openSheet({
         title: 'New Clay', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
+          ${aiButtonHtml('nc-ai')}
           <div><label class="field-label" for="nc-name">NAME</label><input class="field" id="nc-name" placeholder="e.g. Standard 266"></div>
           <div class="field-row">
             <div><label class="field-label" for="nc-brand">BRAND</label><input class="field" id="nc-brand" placeholder="Standard, Laguna…"></div>
@@ -102,6 +106,37 @@ export const LibrarySheets = {
           };
           bindSegmented(el, 'nc-cost-unit', (v) => { state.costUnit = v; });
           bindPhoto(el, 'nc', state);
+          el.querySelector('#nc-ai').onclick = async () => {
+            const r = await openAiImport('clay');
+            if (!r) return;
+            const f = r.fields;
+            let n = 0;
+            const put = (id, v) => { if (setInput(el, id, v)) n += 1; };
+            put('nc-name', text(f.name)); put('nc-brand', text(f.brand)); put('nc-range', text(f.firing_range));
+            put('nc-type', oneOf(f.clay_type, CLAY_TYPES)); put('nc-cone', oneOf(f.cone_temp, CONES));
+            put('nc-wet', text(f.color_wet)); put('nc-fired', text(f.color_fired)); put('nc-shrink', text(f.shrinkage));
+            if (typeof f.is_food_safe === 'boolean') {
+              const t = el.querySelector('#nc-food');
+              t.checked = f.is_food_safe;
+              t.dispatchEvent(new Event('change', { bubbles: true }));
+              n += 1;
+            }
+            if (typeof f.cost_per_unit === 'number' && f.cost_per_unit > 0) {
+              const t = el.querySelector('#nc-track');
+              t.checked = true;
+              t.dispatchEvent(new Event('change', { bubbles: true }));
+              put('nc-cost-val', f.cost_per_unit);
+              const u = oneOf(f.cost_unit, ['lb', 'kg']);
+              if (u) el.querySelector(`.segmented[data-name="nc-cost-unit"] [data-value="${u}"]`)?.click();
+              n += 1;
+            }
+            const notes = text(f.notes);
+            if (notes && !el.querySelector('#nc-notes').value.trim()) { el.querySelector('#nc-notes').value = notes; n += 1; }
+            if (r.file && !state.image) {
+              try { state.image = await Images.fromFile(r.file); state.redrawPhoto?.(); } catch { /* bỏ qua ảnh lỗi */ }
+            }
+            toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
+          };
         },
         onCancel: () => resolve(null),
         onConfirm: (sheet) => saving(sheet, 'clay', async () => {
@@ -180,6 +215,7 @@ export const LibrarySheets = {
       openSheet({
         title: 'New Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
+          ${aiButtonHtml('ng-ai')}
           <div><label class="field-label" for="ng-name">NAME</label><input class="field" id="ng-name" placeholder="e.g. Malcolm Davis Shino"></div>
           <div class="field-row">
             <div><label class="field-label" for="ng-brand">BRAND</label><input class="field" id="ng-brand" placeholder="Amaco, Coyote…"></div>
@@ -211,6 +247,33 @@ export const LibrarySheets = {
           bindPhoto(el, 'ng', state);
           bindTags(el, state);
           bindRecipe(el, state, materials);
+          el.querySelector('#ng-ai').onclick = async () => {
+            const r = await openAiImport('glaze');
+            if (!r) return;
+            const f = r.fields;
+            let n = 0;
+            const put = (id, v) => { if (setInput(el, id, v)) n += 1; };
+            put('ng-name', text(f.name)); put('ng-brand', text(f.brand)); put('ng-code', text(f.code)); put('ng-range', text(f.firing_range));
+            put('ng-cone', oneOf(f.cone_temp, CONES));
+            if (typeof f.is_food_safe === 'boolean') {
+              const t = el.querySelector('#ng-food');
+              t.checked = f.is_food_safe;
+              t.dispatchEvent(new Event('change', { bubbles: true }));
+              n += 1;
+            }
+            const tags = [...new Set((f.tags || []).map((t) => text(t).toLowerCase()).filter(Boolean))].slice(0, 12);
+            if (tags.length) { state.tags = [...new Set([...state.tags, ...tags])]; state.redrawTags(); n += 1; }
+            const recipe = (f.recipe || [])
+              .map((c) => ({ material_name: text(c.material_name), amount: Number(c.amount), unit: oneOf(c.unit, ['g', 'kg', 'lb', 'oz', 'wt%']) }))
+              .filter((c) => c.material_name && c.amount > 0 && c.unit);
+            if (recipe.length) { state.recipe = recipe; state.showRecipe = true; state.adding = false; state.redrawRecipe(); n += 1; }
+            const notes = text(f.notes);
+            if (notes && !el.querySelector('#ng-notes').value.trim()) { el.querySelector('#ng-notes').value = notes; n += 1; }
+            if (r.file && !state.image) {
+              try { state.image = await Images.fromFile(r.file); state.redrawPhoto?.(); } catch { /* bỏ qua ảnh lỗi */ }
+            }
+            toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
+          };
         },
         onCancel: () => resolve(null),
         onConfirm: (sheet) => saving(sheet, 'glaze', async () => {
@@ -338,6 +401,7 @@ function bindTags(el, state) {
     el.querySelector('#ng-tags').innerHTML = state.tags.map((t) => `<span class="tag">${esc(t)}<button type="button" data-tag="${esc(t)}" aria-label="Remove ${esc(t)}">${icon('close', 10)}</button></span>`).join('');
     el.querySelectorAll('[data-tag]').forEach((b) => { b.onclick = () => { state.tags = state.tags.filter((x) => x !== b.dataset.tag); draw(); }; });
   };
+  state.redrawTags = draw;
   const addTag = () => {
     const t = input.value.trim().toLowerCase();
     if (!t || state.tags.includes(t)) return;
@@ -409,6 +473,7 @@ function bindRecipe(el, state, materials) {
     };
     sync();
   };
+  state.redrawRecipe = draw;
   draw();
 }
 

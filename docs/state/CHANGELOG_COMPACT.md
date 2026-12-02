@@ -46,3 +46,6 @@ Chưa làm: font DM Sans (cần file font, không nạp từ mạng), Chip, Tabs
 
 ## 2026-12-02: bỏ mục Get the iPhone App và Get the Android App
 `js/ui/shell.js`: xóa 2 dòng khỏi `FOOT_LINKS`. Theo yêu cầu của chủ dự án. Hệ quả: app không còn link ngoài nào ở thanh bên (trước đó là 2 link ngoài duy nhất). Sao lưu: `docs/archive/backup-bo-app-store-2026-12-02/`. `node --check` đạt.
+
+## 2026-12-02: nút Fill with AI (New Clay, New Glaze, New Test Tile)
+Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-import.js`. Sửa: `js/views/library-sheets.js` (New Clay, New Glaze: nút AI, hàm điền, các hook redraw cho ảnh, tag, recipe), `js/views/test-tiles.js` (New Test Tile: nút AI, `fillWithAi`), `js/views/settings.js` (mục AI Import: Server, Token, Test connection), `js/ui/icons.js` (không đổi cuối cùng, `sparkle` đã có), `css/forms.css` (`.ai-btn`). Theo ADR-006: ngoại lệ có chủ ý của quy tắc không kết nối ra ngoài. Kết quả AI được chuẩn hóa theo danh sách của app (cone, loại đất, atmosphere, method, location, unit); giá trị lạ bị bỏ. Tile: layers bị thay bằng kết quả AI, ảnh thêm vào làm ảnh tile. Sao lưu: `docs/archive/backup-ai-import-2026-12-02/`. `node --check` đạt mọi file. CHƯA chạy thử thật: chưa có khóa OpenAI, chưa khởi động máy chủ, chưa bấm nút trên trình duyệt.

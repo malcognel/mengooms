@@ -5,7 +5,7 @@ import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
 import { Records } from '../data/records.js';
 import { Library } from '../data/library.js';
-import { CONES, FIRING_TYPES } from '../data/constants.js';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js';
 import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js';
@@ -13,6 +13,8 @@ import { segmented, bindSegmented } from '../ui/controls.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { emptyHtml } from './support.js';
 import { LibrarySheets } from './library-sheets.js';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js';
+import { oneOf, text } from '../core/ai.js';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -414,6 +416,7 @@ export async function openTileForm({ ctx, tile, onSaved }) {
     const root = sheet.el.querySelector('#tt-form');
     const n = st.layers.length;
     root.innerHTML = `
+      ${editing ? '' : `<div class="section">${aiButtonHtml('tt-ai')}</div>`}
       <div class="section"><div class="section-title tt-sec-title"><span>Photos<span class="tt-req" aria-label="required">*</span></span><span class="caption">${st.photos.length}/${MAX_PHOTOS}</span></div>
         <div class="tt-form-photos">
           ${st.photos.map((p, i) => `<span class="tt-photo tt-form-photo">${icon('photo', 18)}${p.existing ? img(p.existing) : `<img src="${p.image.preview}" alt="Photo ${i + 1}">`}
@@ -449,6 +452,8 @@ export async function openTileForm({ ctx, tile, onSaved }) {
     sheet.setConfirmEnabled(st.photos.length >= 1);
     Images.hydrate(root);
     const $ = (id) => root.querySelector(`#${id}`);
+    const ai = $('tt-ai');
+    if (ai) ai.onclick = () => fillWithAi();
     $('tt-name').oninput = (e) => { st.name = e.target.value; };
     $('tt-notes').oninput = (e) => { st.notes = e.target.value; };
     $('tt-date').onchange = (e) => { st.tested = e.target.value || st.tested; };
@@ -500,6 +505,42 @@ export async function openTileForm({ ctx, tile, onSaved }) {
     root.querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { const k = +b.dataset.rate; st.rating = st.rating === k ? 0 : k; paint(); }; });
     const clear = $('tt-rate-clear');
     if (clear) clear.onclick = () => { st.rating = 0; paint(); };
+  };
+
+  /** Nút Fill with AI: điền các trường từ link, ảnh hoặc ghi chú. Chỉ chạy khi người dùng bấm. */
+  const fillWithAi = async () => {
+    const r = await openAiImport('tile');
+    if (!r) return;
+    const f = r.fields;
+    let n = 0;
+    const name = text(f.name);
+    if (name) { st.name = name; n += 1; }
+    const clay = text(f.clay_body);
+    if (clay) { st.clayBody = (clays.find((c) => (c.name || '').toLowerCase() === clay.toLowerCase()) || { name: clay }).name; n += 1; }
+    const cone = oneOf(f.cone_temp, CONES);
+    if (cone) { st.cone = cone; n += 1; }
+    const atmo = oneOf(f.atmosphere, FIRING_TYPES);
+    if (atmo) { st.atmosphere = atmo; n += 1; }
+    if (Number.isInteger(f.rating) && f.rating >= 1 && f.rating <= 5) { st.rating = f.rating; n += 1; }
+    const notes = text(f.notes);
+    if (notes) { st.notes = notes; n += 1; }
+    const layers = (f.layers || []).filter((l) => text(l.glaze_name)).slice(0, 8).map((l) => {
+      const gname = text(l.glaze_name);
+      const known = glazes.find((g) => (g.name || '').toLowerCase() === gname.toLowerCase());
+      const method = oneOf(l.method, GLAZE_METHODS) || 'Dip';
+      return {
+        glaze: known || { id: null, name: gname, brand: text(l.brand) },
+        location: oneOf(l.location, GLAZE_LOCATIONS) || '', method,
+        dipTimeSeconds: TIMED_METHODS.includes(method) ? Math.max(1, Math.min(60, Number(l.dip_time_seconds) || 3)) : 0,
+        coats: Math.max(1, Math.min(10, Number(l.coats) || 1)), notes: text(l.notes),
+      };
+    });
+    if (layers.length) { st.layers = layers; n += 1; }
+    if (r.file && st.photos.length < MAX_PHOTOS) {
+      try { st.photos.push({ image: await Images.fromFile(r.file) }); n += 1; } catch (e) { toast(e.message); }
+    }
+    paint();
+    toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
   };
 
   const choose = async (capture) => {

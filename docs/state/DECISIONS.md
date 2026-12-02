@@ -23,3 +23,10 @@ Chỉ thêm mục mới, không xóa mục cũ. Cập nhật: 2026-12-02.
 - **Bối cảnh:** app đổi tên từ Pottery Pal (2026-12-02).
 - **Quyết định:** đổi tên hiển thị, `package.json`, database (`mengooms_clone`), skill và thư mục gốc (`MENGOOMS`). Không đổi `scrape/` (tài liệu gốc) và tiền tố khóa localStorage `pp_`.
 - **Hệ quả:** dữ liệu cũ trong `pottery_pal_clone` không hiện; chưa có công cụ chuyển.
+
+## ADR-006: Nút "Fill with AI" là ngoại lệ duy nhất của quy tắc "không kết nối ra ngoài"
+- **Bối cảnh:** chủ dự án muốn nút nhập bằng AI (ChatGPT) cho các form add, lấy dữ liệu từ link hoặc ảnh (2026-12-02).
+- **Quyết định:** chủ dự án đồng ý gửi link, ảnh, ghi chú lên OpenAI, **chỉ khi bấm nút Extract**. Khóa OpenAI nằm ở máy chủ trung gian `server/ai-proxy.mjs` (biến môi trường `OPENAI_API_KEY`), không nằm trong app. App gọi máy chủ này qua `js/core/ai.js`, địa chỉ cấu hình ở Settings > AI Import (lưu riêng trong localStorage `mengooms_ai`, không đồng bộ lên tài khoản).
+- **Phạm vi đợt đầu:** New Clay, New Glaze, New Test Tile (form mới, không phải form sửa).
+- **Hệ quả:** `js/core/ai.js` là nơi duy nhất app gọi `fetch`. Mọi chỗ khác vẫn không gọi ra ngoài. Muốn mở rộng sang form khác phải hỏi chủ dự án.
+- **Rủi ro đã biết:** trang Pages (https) gọi `http://localhost` được trên Chrome và Firefox, Safari có thể chặn. Dùng từ máy khác cần host máy chủ có HTTPS (chưa làm).

@@ -33,6 +33,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Sửa file có sẵn: sao lưu trước vào `docs/archive/backup-<việc>-<ngày>/`, ghi vào `CHANGELOG_COMPACT.md`.
 - Không xóa file; nếu cần thì chuyển vào Thùng rác sau khi cậu đồng ý.
 - **Quyền đẩy lên GitHub (cậu cho ngày 2026-12-02):** sau mỗi lần sửa file ở `clone\`, tớ tự chạy `tools\dong-bo-github.ps1` để đẩy lên `malcognel/mengooms` (nhánh `main`), không hỏi lại. Chỉ áp dụng cho repo này. Không đẩy gì khác ra ngoài. Máy có `git`, không có `gh`, và đã đăng nhập GitHub sẵn (push chạy không hỏi mật khẩu).
+- **Ngoại lệ duy nhất (ADR-006, 2026-12-02):** nút Fill with AI gửi link, ảnh, ghi chú lên OpenAI qua `server/ai-proxy.mjs`, chỉ khi bấm Extract. Chưa chạy thử thật. Xem `server/README.md`. Chỉ ở New Clay, New Glaze, New Test Tile; mở rộng phải hỏi cậu.
 - Số liệu phải lấy từ lệnh hoặc file vừa đọc, không đoán.
 
 ## Cách xem và thử

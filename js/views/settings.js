@@ -10,6 +10,7 @@ import { Library } from '../data/library.js';
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented } from '../ui/controls.js';
+import { AiConfig, aiHealth } from '../core/ai.js';
 import { openHelpfulTips } from './helpful-tips.js';
 import { LibrarySheets } from './library-sheets.js';
 import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js';
@@ -50,6 +51,11 @@ function draw(data) {
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
     <div class="section"><div class="section-title">About</div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
     <div class="section"><div class="section-title">Appearance</div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>
+    <div class="section"><div class="section-title">AI Import</div><div class="group">
+      <div class="row"><label class="row-label" for="set-ai-url">Server</label><span class="row-value"><input class="row-input" id="set-ai-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:8787" value="${esc(AiConfig.get().url)}"></span></div>
+      <div class="row"><label class="row-label" for="set-ai-token">Token</label><span class="row-value"><input class="row-input" id="set-ai-token" type="password" autocomplete="off" placeholder="Optional" value="${esc(AiConfig.get().token)}"></span></div>
+      <button type="button" class="row row-link row-btn" id="set-ai-test"><span class="grow">Test connection</span>${icon('chevronRight', 14)}</button></div>
+      <div class="section-footer">The Fill with AI button on New Clay, New Glaze and New Test Tile sends the link, photo and note to OpenAI through this server, only when you tap Extract. The OpenAI key stays on the server.</div></div>
     <div class="section"><div class="section-title">Help</div><div class="group">
       <button type="button" class="row row-link row-btn" id="set-tips"><span class="grow">Helpful Tips</span>${icon('chevronRight', 14)}</button></div></div>
     ${loggedIn ? `<div class="section"><div class="section-title">Account</div><div class="group">
@@ -74,6 +80,15 @@ function draw(data) {
   };
   bindSegmented(host, 'set-appearance', (v) => setPref({ appAppearance: v }, false));
   $('set-tips').onclick = () => openHelpfulTips();
+  $('set-ai-url').onchange = (e) => { AiConfig.set({ url: e.target.value.trim() }); };
+  $('set-ai-token').onchange = (e) => { AiConfig.set({ token: e.target.value.trim() }); };
+  $('set-ai-test').onclick = async () => {
+    AiConfig.set({ url: $('set-ai-url').value.trim(), token: $('set-ai-token').value.trim() });
+    try {
+      const h = await aiHealth();
+      toast(h.hasKey ? `AI server is ready (${h.model}).` : 'AI server is running but has no OpenAI key.', 5000);
+    } catch (e) { toast(e.message, 6000); }
+  };
   const out = $('set-signout');
   if (out) out.onclick = async () => { if (await confirmDialog('Sign out?', '', 'Sign Out', true)) Auth.signOut(); };
 }
