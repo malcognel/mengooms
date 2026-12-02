@@ -9,7 +9,7 @@
 .sheet {
   width: 100%; max-width: 560px; max-height: calc(100dvh - 40px);
   display: flex; flex-direction: column;
-  border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: var(--shadow-md);
+  border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: var(--shadow-xl);
   animation: rise-in 0.2s ease-out;
 }
 .sheet--large { height: calc(100dvh - 40px); }
@@ -63,7 +63,7 @@
 .alert-backdrop { z-index: 700; align-items: center; padding: 24px; }
 .alert {
   width: 100%; max-width: 300px; overflow: hidden; text-align: center;
-  border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-md); animation: rise-in 0.16s ease-out;
+  border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg); animation: rise-in 0.16s ease-out;
 }
 .alert-title { padding: 18px 16px 4px; font-size: 17px; font-weight: 600; text-wrap: balance; }
 .alert-title:last-child { padding-bottom: 18px; }
@@ -102,7 +102,7 @@
 }
 .switch input:checked + .switch-track { background: var(--cobalt); }
 .switch input:checked + .switch-track::after { transform: translateX(20px); }
-.switch input:focus-visible + .switch-track { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.switch input:focus-visible + .switch-track { outline: none; box-shadow: var(--focus-ring); }
 
 /* ---------- Grouped form (iOS style) ---------- */
 .form-stack { display: flex; flex-direction: column; gap: 12px; padding-bottom: 40px; }

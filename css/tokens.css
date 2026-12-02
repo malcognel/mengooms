@@ -1,7 +1,7 @@
 /* Design tokens theo Moon Design System (Figma "Moon Design System v1 (Community)").
    Tên Moon (piccolo, goku, gohan...) nằm ở nhóm --moon-*; các biến cũ (--bg, --accent...) ánh xạ vào đó.
    Giá trị lấy từ Figma: Colors > Main colours (sáng/tối) và Supportive colours.
-   Hai giá trị đo từ ảnh chụp vì Figma trả dạng hình: jiren (sáng #e9e8f6, tối #201d41), heles tối (#1e1e1e). */
+   Hai giá trị đo từ ảnh chụp vì Figma trả dạng hình: jiren (sáng #e9e8f6, tối #201d41), heles tối (đo #1e1e1e trên nền #0b0b0b, tương đương trắng 8% nên dùng rgba). */
 :root {
   /* Moon / Light */
   --moon-piccolo: #4e46b4;
@@ -51,10 +51,18 @@
   --on-accent: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.56);
 
+  /* Bo góc Moon: interactive-sm 8px, surface-md 12px. */
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  /* Bóng Moon (Light/shadow-sm, md, lg, xl). */
+  --shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 12px 12px -6px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px -6px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 32px 32px -8px rgba(0, 0, 0, 0.08), 0 0 32px -8px rgba(0, 0, 0, 0.12), 0 0 1px rgba(0, 0, 0, 0.2);
+  /* Vòng focus Moon: 4px, piccolo 20%. */
+  --focus-ring: 0 0 0 4px rgba(78, 70, 180, 0.2);
+  /* Thang chữ Moon (cỡ / dòng): xs 12/16, sm 14/20, md 16/24, lg 18/28, xl 20/28, 2xl 24/32, 3xl 32/40, 5xl 48/56. */
+  --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 32px;
 
   --font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -70,7 +78,7 @@
 :root[data-theme="dark"],
 :root:not([data-theme="light"]).is-system-dark {
   --moon-jiren: #201d41;
-  --moon-heles: #1e1e1e;
+  --moon-heles: rgba(255, 255, 255, 0.08);
   --moon-beerus: #444444;
   --moon-goku: #0b0b0b;
   --moon-gohan: #1f1f1f;
@@ -83,7 +91,9 @@
   --fill: rgba(255, 255, 255, 0.1);
   --fill-strong: rgba(255, 255, 255, 0.18);
   --stage-planning: var(--moon-trunks);
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.64), 0 0 1px rgba(0, 0, 0, 0.56);
+  --shadow-md: 0 12px 12px -6px rgba(0, 0, 0, 0.64), 0 0 1px rgba(0, 0, 0, 0.56);
+  --shadow-lg: 0 24px 24px -6px rgba(0, 0, 0, 0.64), 0 0 1px rgba(0, 0, 0, 0.56);
+  --shadow-xl: 0 48px 48px -6px rgba(0, 0, 0, 0.88), 0 0 1px rgba(0, 0, 0, 0.72);
   --backdrop: rgba(0, 0, 0, 0.72);
 }

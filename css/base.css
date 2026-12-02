@@ -10,6 +10,7 @@ body {
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
+  font-size: var(--fs-md); line-height: 1.5;
   min-height: 100dvh;
 }
 body.sheet-open { overflow: hidden; }
@@ -17,8 +18,8 @@ body.sheet-open { overflow: hidden; }
 
 button:focus-visible, a:focus-visible, input:focus-visible,
 select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
-  outline: 2px solid var(--cobalt);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .icon { flex-shrink: 0; vertical-align: middle; }
@@ -115,23 +116,25 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 
 /* ---------- Page header ---------- */
 .page-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 20px; }
-.page-title { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.page-title { font-size: var(--fs-3xl); line-height: 40px; font-weight: 700; letter-spacing: -0.5px; }
 .page-actions { display: flex; gap: 8px; }
 
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 12px 24px; border: none; border-radius: var(--radius);
-  font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
-  transition: transform 0.1s, background 0.15s;
+  padding: 12px 16px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--fs-md); line-height: 24px; font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
 }
-.btn:active { transform: scale(0.97); }
-.btn:disabled { opacity: 0.5; cursor: default; }
-.btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
-.btn-accent { background: var(--accent); color: #fff; }
+.btn:hover:not(:disabled) { background-image: linear-gradient(var(--moon-heles), var(--moon-heles)); }
+.btn:disabled { opacity: 0.32; cursor: default; }
+/* Fill */
+.btn-primary { background-color: var(--accent); color: var(--moon-goten); }
+.btn-accent { background-color: var(--accent); color: var(--moon-goten); }
+/* Outline */
+.btn-secondary { background-color: transparent; color: var(--text); border-color: var(--moon-trunks); }
 .btn-block { width: 100%; }
-.btn-sm { padding: 6px 14px; font-size: 13px; border-radius: var(--radius-sm); }
+.btn-sm { padding: 6px 12px; font-size: var(--fs-sm); line-height: 20px; border-radius: var(--radius-sm); }
 
 /* ---------- Forms ---------- */
 .form-group { margin-bottom: 16px; }
@@ -141,7 +144,7 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
   background: var(--surface); color: var(--text); font: inherit; font-size: 16px; outline: none;
   transition: border-color 0.15s;
 }
-.form-input:focus { border-color: var(--accent); }
+.form-input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .form-error { margin-top: 8px; font-size: 14px; color: var(--danger); }
 
 .search { position: relative; margin-bottom: 16px; }
@@ -149,7 +152,7 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
   width: 100%; padding: 10px 12px 10px 36px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text); font: inherit; font-size: 15px; outline: none;
 }
-.search input:focus { border-color: var(--accent); }
+.search input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-3); }
 
 /* ---------- States ---------- */
@@ -180,7 +183,7 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 @media (max-width: 899px) { .detail-header { top: 53px; } }
 .btn-back { padding: 4px 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 16px; cursor: pointer; }
 .detail-body { padding: 0 16px 100px; }
-.detail-title { margin: 0 0 12px; font-size: 28px; font-weight: 700; }
+.detail-title { margin: 0 0 12px; font-size: var(--fs-3xl); line-height: 40px; font-weight: 700; letter-spacing: -0.5px; }
 .detail-section { margin-top: 24px; }
 .detail-section h3 {
   margin-bottom: 12px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-2);
