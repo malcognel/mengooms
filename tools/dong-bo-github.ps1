@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $src  = Split-Path -Parent $PSScriptRoot            # thư mục clone\
 $repo = 'https://github.com/malcognel/mengooms'
 $tmp  = Join-Path ([IO.Path]::GetTempPath()) ("mengooms-sync-" + [guid]::NewGuid().ToString('N').Substring(0,8))
-$skipDirs = @('.claude', 'docs\archive', '.git')     # không đẩy lên GitHub
+$skipDirs = @('.claude', 'docs\archive', '.git', 'server\.wrangler', 'server\node_modules')     # không đẩy lên GitHub
 $textExt  = '.js','.css','.html','.md','.json','.txt','.ps1','.svg'
 
 git clone --quiet $repo $tmp

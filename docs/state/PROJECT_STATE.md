@@ -37,6 +37,10 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - Console không lỗi khi mở 13 route; 0 tràn ngang ở 375px trên 11 route.
 - Luồng dữ liệu (tạo, đọc, mở chi tiết, xóa mềm) cho glaze, clay, project, stage, glaze application, collection, collection item, test tile: chạy đúng, dữ liệu `ZZ` đã dọn.
 
+## Cập nhật 2026-12-03
+- Thanh tab dưới cho điện thoại, giá VND hai dạng và giá theo gói, Fill with AI qua Cloudflare Worker (có tìm bằng từ khóa). Chi tiết trong `BAN-GIAO.md` mục "Phiên 2026-12-03" và `CHANGELOG_COMPACT.md`.
+- Số file JS: 56, 0 lỗi cú pháp (node --check, 2026-12-03).
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.

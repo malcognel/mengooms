@@ -1,6 +1,6 @@
 # MENGOOMS: bàn giao (đọc file này trước khi làm gì)
 
-Cập nhật: 2026-12-02. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
+Cập nhật: 2026-12-03. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
 
 ## Dự án là gì
 - MENGOOMS: bản clone web của app gốc (tên cũ Pottery Pal), ES modules thuần, không bước build.
@@ -89,8 +89,17 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Tìm bằng từ khóa (2026-12-03): route `/extract` nhận thêm `query`; cần dán lại mã Worker và Deploy. Dùng Google Search grounding của Gemini (có hạn mức miễn phí theo ngày); chưa thử với Gemini thật.
 
 ## Deploy the Worker with wrangler (khi dán mã vào Cloudflare bị lỗi "deploy did not complete")
-File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placement gcp:us-east1). Cần điền `id` của KV `tokens`.
+File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placement gcp:us-east1, KV `tokens` đã điền id). Đã deploy thành công bằng cách này ngày 2026-12-03 (version c9da05f3). PowerShell của cậu chặn `npx.ps1`: dùng `npx.cmd`.
 1. `cd "G:\My Drive\MENGOOMS\clone\server"`
-2. `npx wrangler login` (trình duyệt mở ra, cậu tự đăng nhập Cloudflare)
-3. `npx wrangler kv namespace list` rồi chép `id` của `tokens` vào `server/wrangler.toml` thay `REPLACE_WITH_KV_ID`
-4. `npx wrangler deploy --dry-run` xem danh sách binding phải có TOKENS, rồi `npx wrangler deploy`
+2. `npx.cmd wrangler login` (chỉ lần đầu; trình duyệt mở ra, cậu tự đăng nhập Cloudflare)
+3. `npx.cmd wrangler deploy --dry-run` xem binding phải có `env.TOKENS`, rồi `npx.cmd wrangler deploy`
+- Không dán mã Worker vào ô Edit code nữa (lỗi "deploy did not complete"; lần dán có cả dòng ``` của khung chat làm hỏng mã).
+- Thư mục `server/.wrangler/` (cache của wrangler) chứa email và id tài khoản Cloudflare: script đã chặn không đẩy lên GitHub.
+
+### Phiên 2026-12-03 (tóm tắt, đã đẩy GitHub tới commit 5b840bb, gỡ file lộ ở 39c518c)
+- Giao diện điện thoại (<900px): thanh tab nổi ở đáy (Projects, Glazes, Clays, Settings; Community nằm trong Settings), bỏ hamburger. Glaze Library mở ở tab Individual. Hàng trạng thái ở My Pieces một hàng, vuốt ngang.
+- Giá: toàn bộ bằng VND (₫), hiện kèm USD theo tỉ giá ở Settings > Currency (mặc định 25.000, lưu trên từng máy). Men có mục COST. Giá nhập theo gói ("giá cho N g/kg/lb"), app tự tính giá mỗi kg/lb. Giá cũ lưu theo $ không được đổi, phải nhập lại.
+- Fill with AI chạy qua Worker (`/extract`), có ô "Search by keywords" (Gemini + Google Search tìm trang sản phẩm rồi đọc). Cần cả hai Secret là loại Secret (không phải Variable). Chưa xác nhận bằng mắt tìm bằng từ khóa trên Gemini thật sau lần deploy cuối (cậu chưa báo kết quả).
+- Sự cố: script push đã đẩy nhầm `server/.wrangler/cache/wrangler-account.json` (email và id Cloudflare) lên repo public. Đã gỡ khỏi `main`, vẫn còn trong lịch sử commit 5b840bb (xóa hẳn cần force push, chưa làm, chờ cậu quyết).
+- Chưa làm (cậu đang cân nhắc): service worker để cập nhật không cần xóa cache (hiện Pages cache 10 phút, điện thoại giữ bản cũ).
+- Chưa thử trên iPhone thật: thanh tab, hàng chip, giá theo gói, tỉ giá.
