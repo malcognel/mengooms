@@ -249,7 +249,7 @@ export function tileListHtml(ctx, search) {
   const list = filtered(ctx, search);
   const view = tileView();
   const shown = view === 'favorites' ? list.filter((t) => t.is_favorite) : list;
-  const seg = segmented('tt-view', [{ value: 'feed', label: 'Feed' }, { value: 'favorites', label: 'Favorites' }, { value: 'clay_body', label: 'Clay Body' }], view, 'segmented--full tt-seg');
+  const seg = segmented('tt-view', [{ value: 'feed', label: 'Feed' }, { value: 'favorites', label: 'Favorites' }, { value: 'clay_body', label: 'Clay Body' }], view, 'tt-seg');
   if (!shown.length) {
     if (view === 'favorites' && all.length && list.length) return seg + emptyHtml({ icon: 'heart', title: 'No favorites yet', text: 'Tap the heart on a test tile to save it here.' });
     return seg + (all.length

@@ -141,7 +141,7 @@ function draw() {
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Glaze Library</h1>
       <span class="head-actions">${state.tab === 'tiles' ? `<button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(tileLayout() === 'list' ? 'list' : 'cards', 17)}</button>` : ''}
-      <button type="button" class="btn btn-primary btn-sm" id="gz-add" aria-haspopup="menu">${icon('plus', 14)} Add</button></span></div>
+      <button type="button" class="gz-add-btn" id="gz-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button></span></div>
     <div class="search-row"><div class="search">${icon('search', 16)}
       <input type="text" id="gz-q" placeholder="${placeholder}" value="${esc(state.search)}" aria-label="Search">
       <button type="button" class="search-clear" id="gz-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>

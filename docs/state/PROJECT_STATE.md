@@ -37,7 +37,8 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - Luồng dữ liệu (tạo, đọc, mở chi tiết, xóa mềm) cho glaze, clay, project, stage, glaze application, collection, collection item, test tile: chạy đúng, dữ liệu `ZZ` đã dọn.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
-1. So 4 ảnh desktop gốc còn lại (clays, glazes, projects, community) với clone.
+0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
+1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
 2. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
 3. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
 4. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa, và 5 import thừa có từ trước: `library.js` (Records), `project-detail.js` (displayPhoto), `glazes.js` (tileLayers, tilePhotos), `settings.js` (FORMING_METHODS). Dọn nếu muốn.

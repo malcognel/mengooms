@@ -17,6 +17,11 @@ Cập nhật: 2026-12-02. Nguồn: các việc đã làm trong phiên xây dựn
 | 2026-12-02 | thư mục gốc | `gooms.men` thành `MENGOOMS` | Yêu cầu của chủ dự án |
 | 2026-12-02 | `docs/state/*` | Tạo bộ file trạng thái | Bảo trì giai đoạn 4 |
 | 2026-12-02 | `core/dom.js`, `core/http.js`, `core/store.js`, `data/constants.js`, `data/derive.js`, `views/piece-actions.js`, `views/support.js` | Gỡ 10 export không ai dùng: `LIMITS`, `collectionStage`, `bindActions`, `timeAgo`, `formatDate`, `toNumber`, `inList`, `STORES`, `renderAsync`, `advanceStage`; gỡ import thừa `Records`, `nextStage`, `projectStage` ở `piece-actions.js` | Chủ dự án duyệt dọn mã chết. Bản gốc từng file lưu ở thư mục scratchpad của phiên (không nằm trong dự án) |
+| 2026-12-02 | `views/clays.js` | Bỏ dấu chấm cuối chữ rỗng Clays: "Tap + to add your first clay body" | Khớp ảnh gốc `desktop-clays.jpg` |
+| 2026-12-02 | `views/glazes.js`, `css/library.css` | Nút Add của Glazes thành nút tròn cobalt chỉ có dấu +; `.tabs` thành viên thuốc `fit-content`, tab đang chọn nền cobalt chữ trắng | Khớp ảnh gốc `desktop-glazes-testtiles.jpg` (đo: tabs rộng 329px, nút 34px ở khung 1600px) |
+| 2026-12-02 | `views/test-tiles.js`, `css/library.css` | Bộ chọn Feed/Favorites/Clay Body gọn (bỏ `segmented--full`), thêm `.tt-seg` | Khớp ảnh gốc (đo: rộng 231px) |
+
+Bản gốc 4 file trước khi sửa: `docs/archive/backup-truoc-sua-glazes-2026-12-02/`.
 
 ## Quét tĩnh 2026-12-02: export không ai import (26)
 Chưa xóa, chỉ ghi nhận. Có thể là API dùng sau.

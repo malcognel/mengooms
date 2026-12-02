@@ -53,6 +53,13 @@ Sheet Next Step của project, giai đoạn nung: hàng "Studio" có nút info m
 - **Tràn ngang ở 375px:** đo 10 màn (projects, glazes, clays, settings, kilns, glaze-components, clay-costs, edit-stages, new-project, community): không màn nào tràn, không nhãn nào bị cắt.
 - **Chưa so được:** 5 ảnh desktop còn lại (clays, glazes, projects, community, settings đầy đủ) mới so Settings; không có ảnh 375px của màn nào ngoài login.
 
+## 3h. So 3 ảnh desktop gốc còn lại (2026-12-02)
+Cách làm: mở bản clone đang chạy trên GitHub Pages (`https://malcognel.github.io/mengooms/`) ở khung 1600x690, giao diện tối, sidebar thu gọn; đo vị trí bằng `getBoundingClientRect`, quy đổi ảnh gốc (941px) sang 1600px (hệ số 1,7).
+- **Clays:** khung nội dung khớp (cột x=274, rộng 1120, tiêu đề, ô tìm, nút "Clay"). Lệch: chữ rỗng có dấu chấm cuối. Đã sửa.
+- **Projects:** chữ khớp ("My Pieces", 11 chip lọc cùng thứ tự, "No pieces yet", "Tap + to track your first piece"; đọc từ cây trang). Chưa đo vị trí và kích thước.
+- **Glazes, tab Test Tiles:** lệch 3 chỗ, đã sửa: (1) nút Add ở gốc là nút tròn cobalt chỉ có dấu +, clone là nút "+ Add" trắng; (2) tab Individual/Combinations/Test Tiles ở gốc là viên thuốc rộng vừa nội dung (~329px), tab chọn nền cobalt, clone kéo giãn hết cột; (3) bộ Feed/Favorites/Clay Body ở gốc gọn (~231px), clone kéo giãn.
+- **Chưa kiểm:** sau khi sửa, tớ chỉ kiểm bằng cách chèn CSS tương đương vào trang đang chạy (bản Pages chưa có mã mới). Cần chạy lại trên mã thật sau khi đẩy lên hoặc chạy server cục bộ. Community chưa so (là trang tạm).
+
 ## 4. Lệch cách gọi "Piece" và "Project"
 Bản gốc dùng cả hai (đếm chuỗi trong 5 file chính: gốc 100 "project" và 26 "piece"; clone 60 và 35). Ví dụ: gốc "Delete Project", "Converted to project", "Remove & Create Project"; clone "Delete Piece?", "Converted to piece", "Remove & Create Piece", "Remove & Convert to Piece". Menu "New Piece", "Filter Pieces", "Edit Piece" khớp. Cần quyết một quy ước hoặc đổi theo từng chuỗi gốc.
 

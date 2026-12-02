@@ -44,7 +44,7 @@ function draw() {
     ? `<div class="pj-grid">${list.map(card).join('')}</div>`
     : emptyHtml(q
       ? { icon: 'search', title: 'No matches', text: `Nothing matches "${state.search.trim()}".` }
-      : { icon: 'stack', title: 'No clays yet', text: 'Tap + to add your first clay body.' })}</div>`;
+      : { icon: 'stack', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
   Images.hydrate(host);
   const input = host.querySelector('#cl-q');
   input.oninput = () => {
