@@ -31,3 +31,11 @@ Chỉ thêm mục mới, không xóa mục cũ. Cập nhật: 2026-12-02.
 - **Phạm vi đợt đầu:** New Clay, New Glaze, New Test Tile (form mới, không phải form sửa).
 - **Hệ quả:** `js/core/ai.js` là nơi duy nhất app gọi `fetch`. Mọi chỗ khác vẫn không gọi ra ngoài. Muốn mở rộng sang form khác phải hỏi chủ dự án.
 - **Rủi ro đã biết:** trang Pages (https) gọi `http://localhost` được trên Chrome và Firefox, Safari có thể chặn. Dùng từ máy khác cần host máy chủ có HTTPS (chưa làm).
+
+## ADR-007: Nhiều user và sao lưu live, vẫn lưu trong trình duyệt
+Cậu chọn (2026-12-02): tài khoản và dữ liệu chỉ nằm trong trình duyệt (IndexedDB), cho tự đăng ký (có công tắc đóng ở trang Admin). Không có máy chủ thật.
+- Mỗi trình duyệt hoặc máy có danh sách user riêng. Trang Admin chỉ quản lý user của trình duyệt đó.
+- Đây không phải ranh giới bảo mật thật: người mở DevTools sửa được dữ liệu và vai trò. Mỗi lệnh admin vẫn kiểm vai trò từ danh sách user, không tin vai trò lưu trong phiên.
+- Tài khoản đầu tiên của một trình duyệt trống tự thành admin. Nếu trình duyệt đã có user mà chưa có admin, user cũ nhất thành admin.
+- Sao lưu nằm cạnh dữ liệu, nên xóa dữ liệu trình duyệt là mất cả hai. Vì vậy có tải file. Ảnh không nằm trong snapshot (chỉ các dòng trỏ tới ảnh).
+- Muốn đăng nhập thật nhiều thiết bị cần máy chủ thật: xem phương án "máy chủ trên máy cậu" cậu đã không chọn lần này.

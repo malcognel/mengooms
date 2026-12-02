@@ -1,76 +1,73 @@
-// Sign in / sign up: Apple, Google (demo accounts for now) and email + password.
+// Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
+// administrator allows sign-up) or on the Admin page.
 import { LANDING } from '../core/router.js';
 import { Auth } from '../core/auth.js';
-import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mount } from './support.js';
 
 export const LoginView = {
-  render() {
+  async render() {
     const host = mount('login', { narrow: true });
     let signUp = false;
     let busy = false;
+    const state = await Auth.signupState().catch(() => ({ firstRun: false, allowed: false }));
+    signUp = state.firstRun;
 
     host.innerHTML = `
       <div class="login">
         <div class="login-title">MENGOOMS</div>
-        <div class="login-subtitle">Track your pottery across devices</div>
+        <div class="login-subtitle">Your pottery log</div>
         <div class="login-form">
-          <button class="auth-btn auth-btn--apple" data-provider="apple">${icon('apple', 20)}Sign in with Apple</button>
-          <button class="auth-btn auth-btn--google" data-provider="google">${icon('google', 20)}Sign in with Google</button>
-          <div class="divider">or</div>
-          <form id="email-form" novalidate>
-            <div class="form-group"><input type="email" class="form-input" name="email" placeholder="Email address" autocomplete="email"></div>
+          <form id="login-form" novalidate>
+            <div class="callout ${state.firstRun ? '' : 'hidden'}" id="first-run"><span><strong>Create the first account</strong>
+              <span class="caption">It becomes the administrator and can add other users.</span></span></div>
+            <div class="form-group"><input type="text" class="form-input" name="login" placeholder="Login id" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
             <div class="form-group"><input type="password" class="form-input" name="password" placeholder="Password" autocomplete="current-password"></div>
+            <div class="form-group ${signUp ? '' : 'hidden'}" id="confirm-group"><input type="password" class="form-input" name="confirm" placeholder="Repeat password" autocomplete="new-password"></div>
             <div class="form-error hidden" id="login-error" role="alert"></div>
-            <button type="submit" class="btn btn-primary btn-block" id="submit" style="margin-top:8px">Sign In</button>
-            <div class="login-switch"><button type="button" id="toggle">Don't have an account? Sign up</button></div>
+            <button type="submit" class="btn btn-primary btn-block" id="submit" style="margin-top:8px">${signUp ? 'Create Account' : 'Sign In'}</button>
+            <div class="login-switch ${state.allowed && !state.firstRun ? '' : 'hidden'}"><button type="button" id="toggle">Don't have an account? Sign up</button></div>
+            <div class="login-footer ${state.allowed || state.firstRun ? 'hidden' : ''}"><p>New accounts are created by the administrator.</p></div>
           </form>
-          <div class="login-footer"><p>Your data syncs to your account on every device you sign in on.</p></div>
+          <div class="login-footer"><p>Your data is saved in this browser, separately for each account.</p></div>
         </div>
       </div>`;
 
     const error = host.querySelector('#login-error');
     const submit = host.querySelector('#submit');
+    const confirmGroup = host.querySelector('#confirm-group');
     const showError = (msg) => { error.textContent = msg; error.classList.toggle('hidden', !msg); };
     const setBusy = (on) => { busy = on; host.querySelectorAll('button').forEach((b) => { b.disabled = on; }); };
-
-    const attempt = async (fn) => {
-      if (busy) return;
-      showError('');
-      setBusy(true);
-      try {
-        await fn();
-        window.location.hash = LANDING;
-      } catch (e) {
-        showError(e.message);
-        setBusy(false);
-      }
-    };
-
-    host.querySelectorAll('[data-provider]').forEach((b) => {
-      b.onclick = () => attempt(() => Auth.signInWithProvider(b.dataset.provider));
-    });
 
     host.querySelector('#toggle').onclick = () => {
       signUp = !signUp;
       submit.textContent = signUp ? 'Sign Up' : 'Sign In';
+      confirmGroup.classList.toggle('hidden', !signUp);
       host.querySelector('#toggle').textContent = signUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up";
+      host.querySelector('[name=password]').autocomplete = signUp ? 'new-password' : 'current-password';
       showError('');
     };
 
-    host.querySelector('#email-form').onsubmit = (e) => {
+    host.querySelector('#login-form').onsubmit = async (e) => {
       e.preventDefault();
-      const { email, password } = e.target.elements;
-      if (!email.value.trim() || !password.value) return showError('Please enter email and password.');
-      attempt(async () => {
+      if (busy) return;
+      const { login, password, confirm } = e.target.elements;
+      if (!login.value.trim() || !password.value) return showError('Please enter your login id and password.');
+      if (signUp && password.value !== confirm.value) return showError('The two passwords do not match.');
+      showError('');
+      setBusy(true);
+      try {
         if (signUp) {
-          await Auth.signUpWithEmail(email.value, password.value);
+          await Auth.signUpWithEmail(login.value, password.value);
           toast('Welcome to MENGOOMS!');
         } else {
-          await Auth.signInWithEmail(email.value, password.value);
+          await Auth.signInWithEmail(login.value, password.value);
         }
-      });
+        window.location.hash = LANDING;
+      } catch (err) {
+        showError(err.message);
+        setBusy(false);
+      }
     };
   },
 };

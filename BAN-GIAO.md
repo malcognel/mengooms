@@ -64,3 +64,8 @@ powershell -NoProfile -File "G:\My Drive\MENGOOMS\clone\tools\dong-bo-github.ps1
 - Thêm `-DryRun` để chỉ xem file nào thay đổi.
 - Chạy xong, chờ 1-2 phút rồi mở trang Pages kiểm.
 - Thay đổi ở claude.ai (artifact) không tự lên GitHub. Script chỉ đồng bộ thư mục Drive.
+
+### Cập nhật 2026-12-02 (đăng nhập, admin, sao lưu live)
+- Đã làm và đẩy lên GitHub: bỏ đăng nhập Apple/Google, đăng nhập bằng login id + mật khẩu, trang Admin (`#admin`), sao lưu live theo user (`#backups`). Chi tiết ADR-007.
+- Đã thử trên localhost bằng trình duyệt tích hợp: đăng nhập, tạo/khóa/xóa user, đóng đăng ký, snapshot tự động, khôi phục, xuất và nhập file, lần chạy đầu. Chưa thử: màn hình điện thoại của trang Admin và Backups, trình duyệt khác, dữ liệu lớn (hàng trăm dòng nhân 200 snapshot).
+- Giới hạn cần nhớ: tất cả nằm trong trình duyệt, không phải bảo mật thật; xóa dữ liệu trình duyệt là mất cả bản sao lưu.

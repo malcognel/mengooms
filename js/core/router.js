@@ -10,7 +10,7 @@ const PUBLIC_ROUTES = ['#login', '#studio', '#studio-updates'];
 const NAV_GROUPS = {
   '#projects': ['#project', '#collection', '#new-project', '#new-collection', '#edit-project', '#edit-collection'],
   '#glazes': ['#glaze'],
-  '#settings': ['#kilns', '#studio', '#studio-updates', '#glaze-components', '#clay-costs', '#edit-stages'],
+  '#settings': ['#kilns', '#studio', '#studio-updates', '#glaze-components', '#clay-costs', '#edit-stages', '#admin', '#backups'],
 };
 
 export function navGroupOf(route) {

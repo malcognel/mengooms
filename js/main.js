@@ -16,6 +16,8 @@ async function loadAccountState() {
 
 async function boot() {
   await server.init();
+  // A session can outlive its account (deleted or disabled by an administrator): sign out quietly.
+  if (Auth.isLoggedIn() && !(await Auth.me())) Auth.signOut();
   await loadAccountState();
   Shell.init();
   registerRoutes(Router);

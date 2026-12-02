@@ -10,6 +10,8 @@ import { GlazeDetailView } from './views/glaze-detail.js';
 import { GlazeComponentsView, ClayCostsView, EditStagesView } from './views/library-pages.js';
 import { CommunityView } from './views/community.js';
 import { SettingsView, KilnsView } from './views/settings.js';
+import { AdminView } from './views/admin.js';
+import { BackupsView } from './views/backups.js';
 
 export function registerRoutes(router) {
   router.register('#login', LoginView);
@@ -29,4 +31,6 @@ export function registerRoutes(router) {
   router.register('#edit-stages', EditStagesView);
   router.register('#settings', SettingsView);
   router.register('#kilns', KilnsView);
+  router.register('#admin', AdminView);
+  router.register('#backups', BackupsView);
 }

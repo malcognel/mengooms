@@ -56,10 +56,12 @@ function draw(data) {
       <div class="row"><label class="row-label" for="set-ai-token">Token</label><span class="row-value"><input class="row-input" id="set-ai-token" type="password" autocomplete="off" placeholder="Optional" value="${esc(AiConfig.get().token)}"></span></div>
       <button type="button" class="row row-link row-btn" id="set-ai-test"><span class="grow">Test connection</span>${icon('chevronRight', 14)}</button></div>
       <div class="section-footer">The Fill with AI button on New Clay, New Glaze and New Test Tile sends the link, photo and note to an AI service (Google Gemini or OpenAI) through this server, only when you tap Extract. The AI key stays on the server.</div></div>
+    ${loggedIn ? `<div class="section"><div class="section-title">Backup</div><div class="group">${link('#backups', 'Backup history', 'Live snapshots of your data, restore and download')}</div></div>` : ''}
     <div class="section"><div class="section-title">Help</div><div class="group">
       <button type="button" class="row row-link row-btn" id="set-tips"><span class="grow">Helpful Tips</span>${icon('chevronRight', 14)}</button></div></div>
     ${loggedIn ? `<div class="section"><div class="section-title">Account</div><div class="group">
-      <div class="row"><span>Email</span><span class="row-value">${esc(Auth.email() || '—')}</span></div>
+      <div class="row"><span>Login id</span><span class="row-value">${esc(Auth.email() || '—')}</span></div>
+      ${data.isAdmin ? link('#admin', 'Administration', 'Users, sign-up and their backups') : ''}
       <button type="button" class="row row-btn row-danger" id="set-signout">Sign Out</button></div></div>` : ''}`;
 
   const $ = (id) => host.querySelector(`#${id}`);
@@ -86,7 +88,7 @@ function draw(data) {
     AiConfig.set({ url: $('set-ai-url').value.trim(), token: $('set-ai-token').value.trim() });
     try {
       const h = await aiHealth();
-      toast(h.hasKey ? `AI server is ready (${h.model}).` : 'AI server is running but has no OpenAI key.', 5000);
+      toast(h.hasKey ? `AI server is ready (${h.model}).` : 'AI server is running but has no AI key.', 5000);
     } catch (e) { toast(e.message, 6000); }
   };
   const out = $('set-signout');
@@ -101,7 +103,7 @@ export const SettingsView = {
       const [d, stages, clays] = await Promise.all([
         Store.load('projects', 'glazes', 'studios', 'clays'), Library.stages(), Library.clays().catch(() => []),
       ]);
-      draw({ counts: { projects: d.projects.length, glazes: d.glazes.length, studios: d.studios.length, clays: d.clays.length }, stages, clays });
+      draw({ counts: { projects: d.projects.length, glazes: d.glazes.length, studios: d.studios.length, clays: d.clays.length }, stages, clays, isAdmin: await Auth.isAdmin() });
     } catch (e) {
       host.innerHTML = errorHtml(e);
       host.querySelector('[data-act="retry"]').onclick = () => this.render();

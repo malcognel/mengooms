@@ -4,6 +4,8 @@ import { idb } from './idb.js';
 import { seedTables, SEED_VERSION } from './seed.js';
 import { rpcHandlers } from './rpc.js';
 import { HttpError } from './errors.js';
+import { accounts, sessionFor } from './accounts.js';
+import { history, collect, countRecords } from './history.js';
 
 /** Tables whose rows belong to the signed-in account (`user_id` column, soft delete). */
 const isUserTable = (t) => t.startsWith('ud_');
@@ -24,13 +26,14 @@ export const server = {
   async load() {
     const version = await idb.get('tables', '__version');
     if (version !== SEED_VERSION) {
-      await idb.clear('tables');
+      // New seed data replaces the sample tables only. Accounts, settings and backup history (keys starting "__") stay.
+      for (const key of await idb.keys('tables')) if (!String(key).startsWith('__')) await idb.delete('tables', key);
       await idb.put('tables', '__version', SEED_VERSION);
       const seed = seedTables();
       for (const [name, rows] of Object.entries(seed)) await idb.put('tables', name, rows);
     }
     for (const name of await idb.keys('tables')) {
-      if (name !== '__version') this.tables[name] = (await idb.get('tables', name)) || [];
+      if (!String(name).startsWith('__')) this.tables[name] = (await idb.get('tables', name)) || [];
     }
   },
 
@@ -44,54 +47,92 @@ export const server = {
   },
 
   // ---------- Auth ----------
-  async users() {
-    return (await idb.get('tables', '__users')) || [];
-  },
+  signupState: () => accounts.signupState(),
 
-  async hash(text) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  },
-
-  async signUp(email, password) {
+  async signUp(login, password) {
     this.guard();
-    const users = await this.users();
-    if (users.some((u) => u.email === email.toLowerCase())) throw new HttpError(422, 'User already registered');
-    if ((password || '').length < 6) throw new HttpError(422, 'Password should be at least 6 characters.');
-    const user = { id: crypto.randomUUID(), email: email.toLowerCase(), password_hash: await this.hash(password), provider: 'email', created_at: new Date().toISOString() };
-    users.push(user);
-    await idb.put('tables', '__users', users);
-    return this.session(user);
+    return sessionFor(await accounts.signUp(login, password));
   },
 
-  async signIn(email, password) {
+  async signIn(login, password) {
     this.guard();
-    const users = await this.users();
-    const user = users.find((u) => u.email === email.toLowerCase());
-    if (!user || user.password_hash !== (await this.hash(password))) throw new HttpError(400, 'Invalid login credentials');
-    return this.session(user);
-  },
-
-  /** Stand-in for Apple / Google sign-in: one stable demo account per provider. */
-  async signInProvider(provider) {
-    this.guard();
-    const users = await this.users();
-    const email = `${provider}.demo@example.test`;
-    let user = users.find((u) => u.email === email);
-    if (!user) {
-      user = { id: crypto.randomUUID(), email, password_hash: '', provider, created_at: new Date().toISOString() };
-      users.push(user);
-      await idb.put('tables', '__users', users);
-    }
-    return this.session(user);
-  },
-
-  session(user) {
-    return { access_token: `mock.${user.id}`, user: { id: user.id, email: user.email, app_metadata: { provider: user.provider } } };
+    return sessionFor(await accounts.signIn(login, password));
   },
 
   userFromToken(token) {
     return token && token.startsWith('mock.') ? token.slice(5) : null;
+  },
+
+  // ---------- Administration (every call re-checks the caller's role) ----------
+  admin: {
+    async whoami(actorId) { return accounts.get(actorId); },
+
+    async users(actorId) {
+      await accounts.requireAdmin(actorId);
+      const out = [];
+      for (const u of await accounts.list()) {
+        const { total } = countRecords(collect(server, u.id));
+        out.push({ ...u, records: total, backups: (await history.list(u.id)).length });
+      }
+      const allowSignup = await accounts.signupAllowed();
+      return { users: out, allowSignup };
+    },
+
+    async createUser(actorId, login, password, role) {
+      await accounts.requireAdmin(actorId);
+      return accounts.create(login, password, role);
+    },
+
+    async setPassword(actorId, userId, password) {
+      await accounts.requireAdmin(actorId);
+      await accounts.setPassword(userId, password);
+    },
+
+    async setRole(actorId, userId, role) {
+      await accounts.requireAdmin(actorId);
+      return accounts.update(userId, { role: role === 'admin' ? 'admin' : 'user' });
+    },
+
+    async setDisabled(actorId, userId, disabled) {
+      await accounts.requireAdmin(actorId);
+      return accounts.update(userId, { disabled: !!disabled });
+    },
+
+    async setSignupAllowed(actorId, on) {
+      await accounts.requireAdmin(actorId);
+      await accounts.setSignupAllowed(on);
+    },
+
+    /** Remove the account, its rows, its backup history and its photos. */
+    async deleteUser(actorId, userId) {
+      await accounts.requireAdmin(actorId);
+      await accounts.remove(userId);
+      for (const name of Object.keys(server.tables)) {
+        if (!isUserTable(name)) continue;
+        server.tables[name] = server.rows(name).filter((r) => r.user_id !== userId);
+        await server.persist(name);
+      }
+      await history.purge(userId);
+      for (const key of await idb.keys('objects')) if (String(key).startsWith(`user-photos/${userId}/`)) await idb.delete('objects', key);
+    },
+  },
+
+  // ---------- Backup history (an account reads its own; an administrator reads anyone's) ----------
+  backups: {
+    async allow(actorId, userId) {
+      if (!userId || userId === actorId) { await accounts.requireUser(actorId); return actorId; }
+      await accounts.requireAdmin(actorId);
+      return userId;
+    },
+    async list(actorId, userId) { return history.list(await this.allow(actorId, userId)); },
+    async snapshot(actorId, userId) { return history.snapshot(server, await this.allow(actorId, userId), 'manual'); },
+    async restore(actorId, userId, id) { return history.restore(server, await this.allow(actorId, userId), id); },
+    async remove(actorId, userId, id) { return history.remove(await this.allow(actorId, userId), id); },
+    async exportFile(actorId, userId, id) {
+      const target = await this.allow(actorId, userId);
+      return history.exportFile(server, target, (await accounts.get(target))?.email || '', id);
+    },
+    async importFile(actorId, userId, data) { return history.importFile(server, await this.allow(actorId, userId), data); },
   },
 
   // ---------- Request pipeline ----------
@@ -122,7 +163,7 @@ export const server = {
     }
 
     const user = isUserTable(resource);
-    if (user && !ctx.userId) throw new HttpError(401, 'JWT required', 'PGRST301');
+    if (user) await accounts.requireUser(ctx.userId);
     const table = this.rows(resource);
 
     const visible = (row) => (!user || row.user_id === ctx.userId) && matches(row, params);
@@ -154,6 +195,7 @@ export const server = {
         }
       }
       await this.persist(resource);
+      if (user) history.touch(this, ctx.userId);
       return prefer.includes('return=minimal') ? null : saved;
     }
 
@@ -161,6 +203,7 @@ export const server = {
       const hit = table.filter(visible);
       hit.forEach((r) => Object.assign(r, body));
       await this.persist(resource);
+      if (user) history.touch(this, ctx.userId);
       return prefer.includes('return=minimal') ? null : hit;
     }
 
@@ -168,6 +211,7 @@ export const server = {
       const hit = new Set(table.filter(visible));
       this.tables[resource] = table.filter((r) => !hit.has(r));
       await this.persist(resource);
+      if (user) history.touch(this, ctx.userId);
       return null;
     }
     throw new HttpError(405, 'Method not allowed');
