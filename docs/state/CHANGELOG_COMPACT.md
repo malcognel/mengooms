@@ -22,6 +22,7 @@ Cập nhật: 2026-12-02. Nguồn: các việc đã làm trong phiên xây dựn
 | 2026-12-02 | `views/test-tiles.js`, `css/library.css` | Bộ chọn Feed/Favorites/Clay Body gọn (bỏ `segmented--full`), thêm `.tt-seg` | Khớp ảnh gốc (đo: rộng 231px) |
 
 | 2026-12-02 | `tools/dong-bo-github.ps1`, `BAN-GIAO.md`, skill `tiep-tuc-mengooms` | Thêm script đồng bộ Drive lên GitHub; cậu cho phép tự push sau mỗi lần sửa | Cậu muốn GitHub luôn khớp Drive |
+| 2026-12-02 | skill `ket-thuc-mengooms`, `BAN-GIAO.md` | Thêm skill chốt phiên (kiểm, ghi tài liệu, đẩy GitHub, kiểm Pages) | Cậu hay /clear, cần chắc mọi thứ đã lưu |
 
 Bản gốc 4 file trước khi sửa: `docs/archive/backup-truoc-sua-glazes-2026-12-02/`.
 

@@ -47,7 +47,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 ## Việc dở và việc nên làm tiếp
 - Đã đẩy lên GitHub ngày 2026-12-02: commit `fa1859a` (clays, glazes, test-tiles, `library.css`, tài liệu). Pages đã nhận mã mới (kiểm bằng cách tải `clays.js` và `library.css` từ Pages).
-- Chưa nhìn giao diện thật sau khi đẩy (trước đó chỉ mô phỏng bằng CSS chèn). Mở `https://malcognel.github.io/mengooms/#glazes` (tải lại cứng) để xem.
+- Đã kiểm trên mã thật ở Pages (2026-12-02, khung 1600px, tối, tab Test Tiles): tabs rộng 329px, bộ Feed/Favorites/Clay Body 231px, nút Add 34px, khớp ảnh gốc. Chưa kiểm bằng mắt từng pixel khác (màu, bo góc).
+- Skill `ket-thuc-mengooms` đã chạy lần đầu cuối phiên 2026-12-02.
 - Chưa so: Community (trang tạm), các màn không có ảnh gốc, chụm hai ngón của Crop, toast "No enabled materials".
 - Dọn nếu muốn: 5 import thừa, 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
 
