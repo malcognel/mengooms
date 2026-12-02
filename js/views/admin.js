@@ -18,6 +18,7 @@ function badges(u) {
   return [
     u.role === 'admin' ? '<span class="badge badge--cobalt">Admin</span>' : '',
     u.disabled ? '<span class="badge badge--danger">Disabled</span>' : '',
+    u.two_factor ? '<span class="badge badge--sage">2-step</span>' : '',
     u.id === me.id ? '<span class="badge badge--muted">You</span>' : '',
   ].join(' ');
 }
@@ -73,6 +74,9 @@ function userMenu(anchor, u) {
     { items: [
       { label: 'Reset password', onSelect: () => passwordSheet(u) },
       { label: 'View backups', onSelect: () => Router.navigate(`#backups/${u.id}`) },
+      ...(u.two_factor ? [{ label: 'Turn off 2-step verification', onSelect: async () => {
+        if (await confirmDialog(`Turn off 2-step verification for "${u.email}"?`, 'Do this only if they lost their phone and recovery codes. They can turn it on again.', 'Turn Off', true)) run(() => server.admin.resetTwoFactor(me.id, u.id));
+      } }] : []),
     ] },
     { items: [
       { label: u.role === 'admin' ? 'Make regular user' : 'Make administrator', onSelect: () => run(() => server.admin.setRole(me.id, u.id, u.role === 'admin' ? 'user' : 'admin')) },

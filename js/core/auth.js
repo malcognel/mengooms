@@ -38,9 +38,9 @@ export const Auth = {
     return server.signupState();
   },
 
-  async signInWithEmail(login, password) {
+  async signInWithEmail(login, password, code = '') {
     await server.init();
-    setSession(await server.signIn(login, password));
+    setSession(await server.signIn(login, password, code));
   },
 
   async signUpWithEmail(login, password) {

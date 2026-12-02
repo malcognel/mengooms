@@ -54,9 +54,9 @@ export const server = {
     return sessionFor(await accounts.signUp(login, password));
   },
 
-  async signIn(login, password) {
+  async signIn(login, password, code = '') {
     this.guard();
-    return sessionFor(await accounts.signIn(login, password));
+    return sessionFor(await accounts.signIn(login, password, code));
   },
 
   userFromToken(token) {
@@ -98,6 +98,11 @@ export const server = {
       return accounts.update(userId, { disabled: !!disabled });
     },
 
+    async resetTwoFactor(actorId, userId) {
+      await accounts.requireAdmin(actorId);
+      await accounts.twoFactorReset(userId);
+    },
+
     async setSignupAllowed(actorId, on) {
       await accounts.requireAdmin(actorId);
       await accounts.setSignupAllowed(on);
@@ -115,6 +120,15 @@ export const server = {
       await history.purge(userId);
       for (const key of await idb.keys('objects')) if (String(key).startsWith(`user-photos/${userId}/`)) await idb.delete('objects', key);
     },
+  },
+
+  // ---------- Two-step verification (an account manages only its own) ----------
+  security: {
+    async status(actorId) { await accounts.requireUser(actorId); return accounts.twoFactorStatus(actorId); },
+    async begin(actorId) { await accounts.requireUser(actorId); return accounts.twoFactorBegin(actorId); },
+    async confirm(actorId, code) { await accounts.requireUser(actorId); return accounts.twoFactorConfirm(actorId, code); },
+    async disable(actorId, password, code) { await accounts.requireUser(actorId); return accounts.twoFactorDisable(actorId, password, code); },
+    async newRecovery(actorId, password, code) { await accounts.requireUser(actorId); return accounts.twoFactorNewRecovery(actorId, password, code); },
   },
 
   // ---------- Backup history (an account reads its own; an administrator reads anyone's) ----------

@@ -3,6 +3,7 @@
 // a security boundary against someone who opens the developer tools.
 import { idb } from './idb.js';
 import { HttpError } from './errors.js';
+import { newSecret, verifyCode, otpauthUri, newRecoveryCodes, normalizeRecovery } from './totp.js';
 
 const USERS = '__users';
 const SETTINGS = '__settings';
@@ -69,10 +70,33 @@ const writeUsers = (list) => idb.put('tables', USERS, list);
 
 const publicUser = (u) => ({
   id: u.id, email: u.email, role: u.role, disabled: !!u.disabled, disabled_reason: u.disabled_reason || '',
-  created_at: u.created_at, last_sign_in_at: u.last_sign_in_at || null,
+  created_at: u.created_at, last_sign_in_at: u.last_sign_in_at || null, two_factor: !!u.totp?.enabled,
 });
 
 export const sessionFor = (u) => ({ access_token: `mock.${u.id}`, user: { id: u.id, email: u.email, role: u.role, app_metadata: { provider: 'password' } } });
+
+// ---------- two-step verification ----------
+/** A 6-digit app code, or a one-time recovery code. Updates the user record in memory (caller saves). */
+async function secondFactorOk(user, typed) {
+  const t = user.totp;
+  if (!t?.enabled) return true;
+  const step = await verifyCode(t.secret, typed, { lastStep: t.last_step || 0 });
+  if (step) { t.last_step = step; return true; }
+  const hash = await sha256(normalizeRecovery(typed));
+  const i = (t.recovery || []).indexOf(hash);
+  if (i >= 0) { t.recovery.splice(i, 1); return true; }
+  return false;
+}
+
+async function recoveryHashes(codes) {
+  return Promise.all(codes.map((c) => sha256(normalizeRecovery(c))));
+}
+
+/** The person proves who they are again: current password and, when 2-step is on, a code. */
+async function proveOwner(user, password, code) {
+  if (!(await passwordMatches(password || '', user.password_hash))) throw new HttpError(400, 'The password is not right.');
+  if (user.totp?.enabled && !(await secondFactorOk(user, code))) throw new HttpError(400, 'That code is not right.');
+}
 
 // ---------- sign-in limits ----------
 const failures = new Map(); // login → { count, until }
@@ -120,13 +144,17 @@ export const accounts = {
     return user;
   },
 
-  async signIn(rawLogin, password) {
+  async signIn(rawLogin, password, code = '') {
     const login = normalizeLogin(rawLogin);
     throttle(login);
     const users = await readUsers();
     const user = users.find((u) => u.email === login && isPasswordAccount(u));
     if (!user || !(await passwordMatches(password, user.password_hash))) { noteFailure(login); throw new HttpError(400, 'Invalid login credentials'); }
     if (user.disabled) throw new HttpError(403, 'This account is disabled. Ask the administrator.');
+    if (user.totp?.enabled) {
+      if (!String(code || '').trim()) throw new HttpError(401, 'Enter the 6-digit code from your authenticator app, or a recovery code.', 'MFA_REQUIRED');
+      if (!(await secondFactorOk(user, code))) { noteFailure(login); throw new HttpError(400, 'That code is not right. Wait for the next code, or use a recovery code.', 'MFA_INVALID'); }
+    }
     failures.delete(login);
     if (!user.password_hash.startsWith('pbkdf2$')) user.password_hash = await hashPassword(password);
     user.last_sign_in_at = new Date().toISOString();
@@ -201,6 +229,69 @@ export const accounts = {
     const admins = users.filter((x) => x.id !== userId && x.role === 'admin' && !x.disabled && isPasswordAccount(x));
     if (u.role === 'admin' && !admins.length) throw new HttpError(409, 'There must be at least one enabled administrator.');
     await writeUsers(users.filter((x) => x.id !== userId));
+  },
+
+  // ----- two-step verification, for the account's own owner -----
+  async twoFactorStatus(userId) {
+    const u = (await readUsers()).find((x) => x.id === userId);
+    if (!u) throw new HttpError(404, 'User not found');
+    return { enabled: !!u.totp?.enabled, recovery_left: u.totp?.recovery?.length || 0 };
+  },
+
+  /** Start set-up: a new secret waits until a first code from the app proves it works. */
+  async twoFactorBegin(userId) {
+    const users = await readUsers();
+    const u = users.find((x) => x.id === userId);
+    if (!u) throw new HttpError(404, 'User not found');
+    if (u.totp?.enabled) throw new HttpError(409, 'Two-step verification is already on.');
+    u.totp_pending = newSecret();
+    await writeUsers(users);
+    return { secret: u.totp_pending, uri: otpauthUri(u.email, u.totp_pending) };
+  },
+
+  /** Returns the recovery codes. They are shown once; only their hashes are kept. */
+  async twoFactorConfirm(userId, code) {
+    const users = await readUsers();
+    const u = users.find((x) => x.id === userId);
+    if (!u?.totp_pending) throw new HttpError(409, 'Start the set-up again.');
+    const step = await verifyCode(u.totp_pending, code);
+    if (!step) throw new HttpError(400, 'That code is not right. Check the time on your phone and try the next code.');
+    const codes = newRecoveryCodes();
+    u.totp = { enabled: true, secret: u.totp_pending, last_step: step, recovery: await recoveryHashes(codes) };
+    delete u.totp_pending;
+    await writeUsers(users);
+    return codes;
+  },
+
+  async twoFactorDisable(userId, password, code) {
+    const users = await readUsers();
+    const u = users.find((x) => x.id === userId);
+    if (!u) throw new HttpError(404, 'User not found');
+    await proveOwner(u, password, code);
+    delete u.totp;
+    delete u.totp_pending;
+    await writeUsers(users);
+  },
+
+  async twoFactorNewRecovery(userId, password, code) {
+    const users = await readUsers();
+    const u = users.find((x) => x.id === userId);
+    if (!u?.totp?.enabled) throw new HttpError(409, 'Two-step verification is off.');
+    await proveOwner(u, password, code);
+    const codes = newRecoveryCodes();
+    u.totp.recovery = await recoveryHashes(codes);
+    await writeUsers(users);
+    return codes;
+  },
+
+  /** Administrator turns it off for someone who lost their phone and recovery codes. */
+  async twoFactorReset(userId) {
+    const users = await readUsers();
+    const u = users.find((x) => x.id === userId);
+    if (!u) throw new HttpError(404, 'User not found');
+    delete u.totp;
+    delete u.totp_pending;
+    await writeUsers(users);
   },
 
   async signupAllowed() { return (await readSettings()).allowSignup; },

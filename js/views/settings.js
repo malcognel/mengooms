@@ -11,6 +11,7 @@ import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented } from '../ui/controls.js';
 import { AiConfig, aiHealth } from '../core/ai.js';
+import { openTwoFactor } from '../ui/two-factor.js';
 import { openHelpfulTips } from './helpful-tips.js';
 import { LibrarySheets } from './library-sheets.js';
 import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js';
@@ -61,6 +62,7 @@ function draw(data) {
       <button type="button" class="row row-link row-btn" id="set-tips"><span class="grow">Helpful Tips</span>${icon('chevronRight', 14)}</button></div></div>
     ${loggedIn ? `<div class="section"><div class="section-title">Account</div><div class="group">
       <div class="row"><span>Login id</span><span class="row-value">${esc(Auth.email() || '—')}</span></div>
+      <button type="button" class="row row-link row-btn" id="set-2fa"><span class="grow"><span>Two-step verification</span><span class="caption">${data.twoFactor ? 'On: asks for a code from your authenticator app' : 'Off: add a code from Google Authenticator or a similar app'}</span></span>${icon('chevronRight', 14)}</button>
       ${data.isAdmin ? link('#admin', 'Administration', 'Users, sign-up and their backups') : ''}
       <button type="button" class="row row-btn row-danger" id="set-signout">Sign Out</button></div></div>` : ''}`;
 
@@ -91,6 +93,8 @@ function draw(data) {
       toast(h.hasKey ? `AI server is ready (${h.model}).` : 'AI server is running but has no AI key.', 5000);
     } catch (e) { toast(e.message, 6000); }
   };
+  const tf = $('set-2fa');
+  if (tf) tf.onclick = async () => { try { if (await openTwoFactor()) SettingsView.render(); } catch (e) { toast(e.message, 5000); } };
   const out = $('set-signout');
   if (out) out.onclick = async () => { if (await confirmDialog('Sign out?', '', 'Sign Out', true)) Auth.signOut(); };
 }
@@ -100,10 +104,11 @@ export const SettingsView = {
     host = mount('settings', { narrow: true });
     host.innerHTML = loadingHtml();
     try {
+      const me = await Auth.me();
       const [d, stages, clays] = await Promise.all([
         Store.load('projects', 'glazes', 'studios', 'clays'), Library.stages(), Library.clays().catch(() => []),
       ]);
-      draw({ counts: { projects: d.projects.length, glazes: d.glazes.length, studios: d.studios.length, clays: d.clays.length }, stages, clays, isAdmin: await Auth.isAdmin() });
+      draw({ counts: { projects: d.projects.length, glazes: d.glazes.length, studios: d.studios.length, clays: d.clays.length }, stages, clays, isAdmin: me?.role === 'admin', twoFactor: !!me?.two_factor });
     } catch (e) {
       host.innerHTML = errorHtml(e);
       host.querySelector('[data-act="retry"]').onclick = () => this.render();

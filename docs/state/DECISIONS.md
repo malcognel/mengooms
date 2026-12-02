@@ -39,3 +39,6 @@ Cậu chọn (2026-12-02): tài khoản và dữ liệu chỉ nằm trong trình
 - Tài khoản đầu tiên của một trình duyệt trống tự thành admin. Nếu trình duyệt đã có user mà chưa có admin, user cũ nhất thành admin.
 - Sao lưu nằm cạnh dữ liệu, nên xóa dữ liệu trình duyệt là mất cả hai. Vì vậy có tải file. Ảnh không nằm trong snapshot (chỉ các dòng trỏ tới ảnh).
 - Muốn đăng nhập thật nhiều thiết bị cần máy chủ thật: xem phương án "máy chủ trên máy cậu" cậu đã không chọn lần này.
+
+## ADR-008: Xác minh 2 bước tự tính trong trình duyệt
+TOTP (RFC 6238, SHA-1, 6 số, 30 giây) tính bằng WebCrypto, khóa bí mật lưu cùng bản ghi user trong trình duyệt. Chặn thử sai sau 5 lần (30 giây), mã TOTP đã dùng không dùng lại. Giới hạn như ADR-007: người mở DevTools trên máy đó đọc được khóa bí mật hoặc tắt 2 bước, nên nó chặn người biết mật khẩu chứ không chặn người có quyền kỹ thuật trên máy.

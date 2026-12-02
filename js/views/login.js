@@ -24,6 +24,7 @@ export const LoginView = {
             <div class="form-group"><input type="text" class="form-input" name="login" placeholder="Login id" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
             <div class="form-group"><input type="password" class="form-input" name="password" placeholder="Password" autocomplete="current-password"></div>
             <div class="form-group ${signUp ? '' : 'hidden'}" id="confirm-group"><input type="password" class="form-input" name="confirm" placeholder="Repeat password" autocomplete="new-password"></div>
+            <div class="form-group hidden" id="code-group"><input type="text" class="form-input" name="code" placeholder="6-digit code or recovery code" autocomplete="one-time-code" inputmode="text" autocapitalize="none" spellcheck="false"></div>
             <div class="form-error hidden" id="login-error" role="alert"></div>
             <button type="submit" class="btn btn-primary btn-block" id="submit" style="margin-top:8px">${signUp ? 'Create Account' : 'Sign In'}</button>
             <div class="login-switch ${state.allowed && !state.firstRun ? '' : 'hidden'}"><button type="button" id="toggle">Don't have an account? Sign up</button></div>
@@ -51,7 +52,7 @@ export const LoginView = {
     host.querySelector('#login-form').onsubmit = async (e) => {
       e.preventDefault();
       if (busy) return;
-      const { login, password, confirm } = e.target.elements;
+      const { login, password, confirm, code } = e.target.elements;
       if (!login.value.trim() || !password.value) return showError('Please enter your login id and password.');
       if (signUp && password.value !== confirm.value) return showError('The two passwords do not match.');
       showError('');
@@ -61,12 +62,16 @@ export const LoginView = {
           await Auth.signUpWithEmail(login.value, password.value);
           toast('Welcome to MENGOOMS!');
         } else {
-          await Auth.signInWithEmail(login.value, password.value);
+          await Auth.signInWithEmail(login.value, password.value, code.value);
         }
         window.location.hash = LANDING;
       } catch (err) {
         showError(err.message);
         setBusy(false);
+        if (err.code === 'MFA_REQUIRED' || err.code === 'MFA_INVALID') {
+          host.querySelector('#code-group').classList.remove('hidden');
+          code.focus();
+        }
       }
     };
   },
