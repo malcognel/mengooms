@@ -71,7 +71,7 @@ async function getToken(interactive) {
         token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
         done(resolve, token.value);
       },
-      error_callback: (e) => done(reject, new Error(e.type === 'popup_closed' ? 'The Google window was closed.' : 'Google needs you to tap Reconnect.')),
+      error_callback: (e) => done(reject, new Error(e.type === 'popup_closed' ? 'The Google window was closed.' : e.type === 'popup_failed_to_open' ? 'The browser blocked the Google window. Allow pop-ups for this site, then tap Reconnect again.' : 'Google needs you to tap Reconnect.')),
     });
     tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
   });
@@ -80,7 +80,13 @@ async function getToken(interactive) {
 
 async function call(url, opts = {}, interactive = false) {
   const t = await getToken(interactive);
-  const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${t}` } });
+  let res;
+  try {
+    res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${t}` } });
+  } catch (e) {
+    const what = `${opts.method || 'GET'} ${new URL(url).pathname.split('/').slice(-2).join('/')}`;
+    throw new Error(`Could not reach Google Drive (${what}: ${e.message}). Check the connection, then tap Reconnect.`);
+  }
   if (res.status === 401) { token = null; throw new Error('Google sign-in expired. Tap Reconnect.'); }
   if (!res.ok) throw new Error(`Google Drive said ${res.status}${res.status === 403 ? ' (is the Drive API turned on for your client id?)' : ''}.`);
   return res;
@@ -223,6 +229,7 @@ export const DriveSync = {
   install() {
     if (installed) return;
     installed = true;
+    if (clientId()) loadGis().catch(() => {}); // ready before the first tap, or the browser blocks the Google window
     onSnapshot(({ userId, json, meta }) => write(userId, json, meta.at));
     setInterval(tick, 60000);
     document.addEventListener('visibilitychange', tick);
