@@ -1,20 +1,20 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=3714439895';
-import { esc } from '../core/dom.js?v=3714439895';
-import { Store } from '../core/store.js?v=3714439895';
-import { Images } from '../core/images.js?v=3714439895';
-import { Records, uuid } from '../data/records.js?v=3714439895';
-import { Library } from '../data/library.js?v=3714439895';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=3714439895';
+import { Money } from '../core/money.js?v=f752898bbd';
+import { esc } from '../core/dom.js?v=f752898bbd';
+import { Store } from '../core/store.js?v=f752898bbd';
+import { Images } from '../core/images.js?v=f752898bbd';
+import { Records, uuid } from '../data/records.js?v=f752898bbd';
+import { Library } from '../data/library.js?v=f752898bbd';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=f752898bbd';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=3714439895';
-import { icon } from '../ui/icons.js?v=3714439895';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=3714439895';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast } from '../ui/photo-tools.js?v=3714439895';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=3714439895';
-import { LibrarySheets } from './library-sheets.js?v=3714439895';
+} from '../data/constants.js?v=f752898bbd';
+import { icon } from '../ui/icons.js?v=f752898bbd';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=f752898bbd';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast } from '../ui/photo-tools.js?v=f752898bbd';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=f752898bbd';
+import { LibrarySheets } from './library-sheets.js?v=f752898bbd';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
