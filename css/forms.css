@@ -98,3 +98,5 @@
 .sup-table--view { min-width: 0; }
 .sup-table--view td { padding: 6px 8px 6px 0; }
 .sup-table--view .sup-per { padding: 6px 8px 6px 0; }
+.sup-table .sup-main { text-align: center; padding: 0 6px; }
+.sup-table .sup-main input { width: 20px; height: 20px; accent-color: var(--accent, #4a3fb5); cursor: pointer; }

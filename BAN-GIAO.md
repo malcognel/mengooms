@@ -161,3 +161,4 @@ File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placem
 
 **Bảng nhà cung cấp (2026-12-03):** mục SUPPLIERS trong New/Edit Clay và New/Edit Glaze: mỗi dòng NCC, giá, cỡ gói + đơn vị, giá quy đổi, link sản phẩm (nút mở link). Lưu ở trường `suppliers` của đất/men. Chưa xem giao diện (không chạy được server từ phiên Claude), chưa hiện ở trang men `#glaze/<id>`; chưa so giá tự động giữa các NCC. Cậu thử: Edit một đất, Add supplier ×2, Save, mở lại.
 - (2026-12-03) Trang men `#glaze/<id>` cũng có SUPPLIERS (Edit để sửa, Done để lưu; xem thì có nút Buy). Chưa xem giao diện.
+- (2026-12-03, cập nhật) Bảng SUPPLIERS thay ô COST: tick "Main" = giá tính cost; không tick = không theo dõi giá. Extract tự tạo dòng NCC đầu từ link. Chưa thử Extract thật, chưa xem giao diện.

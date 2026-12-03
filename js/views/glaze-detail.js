@@ -1,23 +1,23 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=ad1c352e17';
-import { Store } from '../core/store.js?v=ad1c352e17';
-import { Router } from '../core/router.js?v=ad1c352e17';
-import { Images } from '../core/images.js?v=ad1c352e17';
-import { Records } from '../data/records.js?v=ad1c352e17';
-import { Library } from '../data/library.js?v=ad1c352e17';
+import { esc, fmtDate } from '../core/dom.js?v=6e883f5dc8';
+import { Store } from '../core/store.js?v=6e883f5dc8';
+import { Router } from '../core/router.js?v=6e883f5dc8';
+import { Images } from '../core/images.js?v=6e883f5dc8';
+import { Records } from '../data/records.js?v=6e883f5dc8';
+import { Library } from '../data/library.js?v=6e883f5dc8';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=ad1c352e17';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=ad1c352e17';
-import { icon } from '../ui/icons.js?v=ad1c352e17';
-import { Money, Pack } from '../core/money.js?v=ad1c352e17';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=ad1c352e17';
-import { openLightbox } from '../ui/lightbox.js?v=ad1c352e17';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=ad1c352e17';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=ad1c352e17';
-import { openTileDetail } from './test-tiles.js?v=ad1c352e17';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=ad1c352e17';
+} from '../data/derive.js?v=6e883f5dc8';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=6e883f5dc8';
+import { icon } from '../ui/icons.js?v=6e883f5dc8';
+import { Money, Pack } from '../core/money.js?v=6e883f5dc8';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=6e883f5dc8';
+import { openLightbox } from '../ui/lightbox.js?v=6e883f5dc8';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=6e883f5dc8';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=6e883f5dc8';
+import { openTileDetail } from './test-tiles.js?v=6e883f5dc8';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6e883f5dc8';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -64,13 +64,7 @@ async function reload() {
 // ---------- Sections ----------
 function costHtml() {
   const has = Number(g.cost_per_unit) > 0;
-  if (S.editing) {
-    return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
-      <div class="cost-line"><span class="unit">₫</span><input class="field" id="gd-cost" inputmode="decimal" placeholder="0" value="${has ? esc(g.cost_price ?? g.cost_per_unit) : ''}">
-        <span class="unit">for</span><input class="field" id="gd-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(g.cost_pack ?? 1) : 1}" aria-label="Pack size">
-        ${selectField('gd-cost-unit', Pack.GLAZE_UNITS, g.cost_pack_unit || g.cost_unit || 'kg')}</div>
-      <div class="caption">Price of one pack and its size, for example 120.000 ₫ for 500 g, or 250.000 ₫ for 473 ml.</div></section>`;
-  }
+  if (S.editing) return ''; // giá sửa trong bảng SUPPLIERS: dòng Main là giá tính cost
   if (!has) return '';
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
     <p class="gd-notes">${esc(Pack.glazeUnitText(g))}</p>
@@ -80,7 +74,10 @@ function costHtml() {
 /** Bảng nhà cung cấp (2026-12-03): sửa được khi bấm Edit, còn lại chỉ xem kèm nút mở link. */
 function suppliersSection() {
   if (S.editing) {
-    if (!S.suppliers) S.suppliers = loadSuppliers(g);
+    if (!S.suppliers) {
+      S.suppliers = loadSuppliers(g);
+      if (!S.suppliers.length && Number(g.cost_per_unit) > 0) S.suppliers.push(legacyRow(g.cost_price ?? g.cost_per_unit, g.cost_pack ?? 1, g.cost_pack_unit || g.cost_unit));
+    }
     return `<section class="gd-sec">${suppliersHtml('gd-sup')}</section>`;
   }
   const list = cleanSuppliers(g.suppliers);
@@ -252,12 +249,7 @@ function bind() {
         name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
-        ...(S.suppliers ? { suppliers: cleanSuppliers(S.suppliers) } : {}),
-        ...($('gd-cost') ? (() => {
-          const f = Pack.fields($('gd-cost').value, $('gd-cost-pack').value, $('gd-cost-unit').value);
-          return f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
-            : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
-        })() : {}),
+        ...(S.suppliers ? { suppliers: cleanSuppliers(S.suppliers), ...glazeCostPatch(S.suppliers) } : {}),
       });
       for (const inp of host.querySelectorAll('[data-amt]')) {
         const c = (ctx.componentsByGlaze[g.id] || []).find((x) => x.id === inp.dataset.amt);

@@ -1,19 +1,19 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=ad1c352e17';
-import { esc } from '../core/dom.js?v=ad1c352e17';
-import { Store } from '../core/store.js?v=ad1c352e17';
-import { Images } from '../core/images.js?v=ad1c352e17';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=ad1c352e17';
-import { Library } from '../data/library.js?v=ad1c352e17';
-import { icon } from '../ui/icons.js?v=ad1c352e17';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=ad1c352e17';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=ad1c352e17';
-import { Records } from '../data/records.js?v=ad1c352e17';
-import { Firing } from '../data/firing.js?v=ad1c352e17';
-import { LibrarySheets } from './library-sheets.js?v=ad1c352e17';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=ad1c352e17';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=ad1c352e17';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=ad1c352e17';
+import { Money, Pack } from '../core/money.js?v=6e883f5dc8';
+import { esc } from '../core/dom.js?v=6e883f5dc8';
+import { Store } from '../core/store.js?v=6e883f5dc8';
+import { Images } from '../core/images.js?v=6e883f5dc8';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=6e883f5dc8';
+import { Library } from '../data/library.js?v=6e883f5dc8';
+import { icon } from '../ui/icons.js?v=6e883f5dc8';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=6e883f5dc8';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=6e883f5dc8';
+import { Records } from '../data/records.js?v=6e883f5dc8';
+import { Firing } from '../data/firing.js?v=6e883f5dc8';
+import { LibrarySheets } from './library-sheets.js?v=6e883f5dc8';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=6e883f5dc8';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=6e883f5dc8';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6e883f5dc8';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name' };
@@ -143,8 +143,10 @@ async function editClay(clay) {
   return new Promise((resolve) => {
     const st = {
       album: loadAlbum('clay', clay, photos), foodSafe: clay.is_food_safe !== false,
-      trackCost: !!cost, costUnit: cost ? (cost.pack_unit || cost.unit || 'kg') : 'kg', suppliers: loadSuppliers(clay),
+      suppliers: loadSuppliers(clay),
     };
+    // Đất có giá cũ mà chưa có bảng NCC: giá cũ thành dòng chính.
+    if (!st.suppliers.length && cost) st.suppliers.push(legacyRow(cost.pack_price ?? cost.cost_per_unit, cost.pack_size ?? 1, cost.pack_unit || cost.unit));
     openSheet({
       title: 'Edit Clay', confirmLabel: 'Save', size: 'large',
       body: `<div class="field-group">
@@ -160,15 +162,6 @@ async function editClay(clay) {
           <div><label class="field-label" for="ec-fired">COLOR (FIRED)</label><input class="field" id="ec-fired" placeholder="Speckled Tan" value="${esc(clay.color_fired)}"></div>
         </div>
         <div><label class="field-label" for="ec-shrink">SHRINKAGE</label><input class="field" id="ec-shrink" placeholder="12%" value="${esc(clay.shrinkage)}"></div>
-        <div>
-          <span class="field-label">MATERIAL COST</span>
-          <div class="field-toggle"><span>Track cost for this clay</span>${toggle('ec-track', st.trackCost)}</div>
-          <div class="cost-line" id="ec-cost" ${st.trackCost ? '' : 'hidden'}>
-            <span class="unit">₫</span><input class="field" id="ec-cost-val" inputmode="decimal" placeholder="0" value="${cost ? esc(cost.pack_price ?? cost.cost_per_unit) : ''}">
-            <span class="unit">for</span><input class="field" id="ec-cost-pack" inputmode="decimal" placeholder="1" value="${cost ? esc(cost.pack_size ?? 1) : 1}" aria-label="Pack size">
-            ${segmented('ec-cost-unit', Pack.UNITS, st.costUnit)}
-          </div>
-        </div>
         ${suppliersHtml('ec-sup')}
         <div><span class="field-label">FOOD SAFE</span><div class="field-toggle"><span id="ec-food-label">${st.foodSafe ? 'Food Safe' : 'Not Food Safe'}</span>${toggle('ec-food', st.foodSafe)}</div></div>
         ${albumHtml('ec-album')}
@@ -179,8 +172,6 @@ async function editClay(clay) {
         const name = el.querySelector('#ec-name');
         name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
         sheet.setConfirmEnabled(!!name.value.trim());
-        el.querySelector('#ec-track').onchange = (e) => { st.trackCost = e.target.checked; el.querySelector('#ec-cost').hidden = !st.trackCost; };
-        bindSegmented(el, 'ec-cost-unit', (u) => { st.costUnit = u; });
         el.querySelector('#ec-food').onchange = (e) => {
           st.foodSafe = e.target.checked;
           el.querySelector('#ec-food-label').textContent = st.foodSafe ? 'Food Safe' : 'Not Food Safe';
@@ -210,12 +201,12 @@ async function editClay(clay) {
           Object.assign(rec, await saveAlbum(st.album, clay.id));
           await Store.save('clays', rec);
           // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
-          const f = Pack.fields(v('ec-cost-val'), v('ec-cost-pack'), st.costUnit);
-          if (st.trackCost && f) {
+          const f = mainCost(st.suppliers);
+          if (f) {
             await Store.save('material_costs', cost
               ? { ...Store.editable(cost), material_name: rec.name, ...f, category: 'Clay' }
               : Records.materialCost({ material_name: rec.name, ...f, category: 'Clay' }));
-          } else if (!st.trackCost && cost) {
+          } else if (cost && !f) {
             await Store.remove('material_costs', cost.id);
           } else if (cost && cost.material_name !== rec.name) {
             await Store.save('material_costs', { ...Store.editable(cost), material_name: rec.name });

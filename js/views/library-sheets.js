@@ -1,24 +1,34 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=ad1c352e17';
-import { esc } from '../core/dom.js?v=ad1c352e17';
-import { Store } from '../core/store.js?v=ad1c352e17';
-import { Router } from '../core/router.js?v=ad1c352e17';
-import { Images } from '../core/images.js?v=ad1c352e17';
-import { Records } from '../data/records.js?v=ad1c352e17';
-import { Library } from '../data/library.js?v=ad1c352e17';
-import { layerDetail } from '../data/derive.js?v=ad1c352e17';
+import { Pack } from '../core/money.js?v=6e883f5dc8';
+import { esc } from '../core/dom.js?v=6e883f5dc8';
+import { Store } from '../core/store.js?v=6e883f5dc8';
+import { Router } from '../core/router.js?v=6e883f5dc8';
+import { Images } from '../core/images.js?v=6e883f5dc8';
+import { Records } from '../data/records.js?v=6e883f5dc8';
+import { Library } from '../data/library.js?v=6e883f5dc8';
+import { layerDetail } from '../data/derive.js?v=6e883f5dc8';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=ad1c352e17';
-import { icon } from '../ui/icons.js?v=ad1c352e17';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=ad1c352e17';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=ad1c352e17';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=ad1c352e17';
-import { oneOf, text } from '../core/ai.js?v=ad1c352e17';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=ad1c352e17';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=ad1c352e17';
+} from '../data/constants.js?v=6e883f5dc8';
+import { icon } from '../ui/icons.js?v=6e883f5dc8';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=6e883f5dc8';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=6e883f5dc8';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=6e883f5dc8';
+import { oneOf, text } from '../core/ai.js?v=6e883f5dc8';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl } from '../ui/suppliers.js?v=6e883f5dc8';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=6e883f5dc8';
+
+/** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
+function aiSupplier(f, url, units, defUnit) {
+  const price = typeof f.cost_per_unit === 'number' && f.cost_per_unit > 0 ? f.cost_per_unit : 0;
+  const u = safeUrl(url);
+  if (!price && !u) return null;
+  let host = '';
+  try { host = new URL(u).hostname.replace(/^www\./, ''); } catch { /* không có link */ }
+  return { supplier: host, price: price || '', size: 1, unit: price ? (oneOf(f.cost_unit, units) || defUnit) : defUnit, url: u, is_default: true };
+}
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 
@@ -67,7 +77,7 @@ export const LibrarySheets = {
   // ---------- New Clay ----------
   newClay() {
     return new Promise((resolve) => {
-      const state = { album: loadAlbum('clay', {}, []), trackCost: false, foodSafe: true, costUnit: 'kg', suppliers: [] };
+      const state = { album: loadAlbum('clay', {}, []), foodSafe: true, suppliers: [] };
       openSheet({
         title: 'New Clay', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -84,15 +94,6 @@ export const LibrarySheets = {
             <div><label class="field-label" for="nc-fired">COLOR (FIRED)</label><input class="field" id="nc-fired" placeholder="Speckled Tan"></div>
           </div>
           <div><label class="field-label" for="nc-shrink">SHRINKAGE</label><input class="field" id="nc-shrink" placeholder="12%"></div>
-          <div>
-            <span class="field-label">MATERIAL COST</span>
-            <div class="field-toggle"><span>Track cost for this clay</span>${toggle('nc-track', false)}</div>
-            <div class="cost-line" id="nc-cost" hidden>
-              <span class="unit">₫</span><input class="field" id="nc-cost-val" inputmode="decimal" placeholder="0">
-              <span class="unit">for</span><input class="field" id="nc-cost-pack" inputmode="decimal" placeholder="1" value="1" aria-label="Pack size">
-              ${segmented('nc-cost-unit', Pack.UNITS, 'kg')}
-            </div>
-          </div>
           ${suppliersHtml('nc-sup')}
           <div>
             <span class="field-label">FOOD SAFE</span>
@@ -105,14 +106,12 @@ export const LibrarySheets = {
           sheet.setConfirmEnabled(false);
           const name = el.querySelector('#nc-name');
           name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
-          el.querySelector('#nc-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#nc-cost').hidden = !state.trackCost; };
           el.querySelector('#nc-food').onchange = (e) => {
             state.foodSafe = e.target.checked;
             el.querySelector('#nc-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
-          bindSegmented(el, 'nc-cost-unit', (v) => { state.costUnit = v; });
           bindAlbum(el, 'nc-album', state.album);
-          bindSuppliers(el, 'nc-sup', state.suppliers, Pack.UNITS);
+          const drawSup = bindSuppliers(el, 'nc-sup', state.suppliers, Pack.UNITS);
           el.querySelector('#nc-ai').onclick = async () => {
             const r = await openAiImport('clay');
             if (!r) return;
@@ -128,15 +127,8 @@ export const LibrarySheets = {
               t.dispatchEvent(new Event('change', { bubbles: true }));
               n += 1;
             }
-            if (typeof f.cost_per_unit === 'number' && f.cost_per_unit > 0) {
-              const t = el.querySelector('#nc-track');
-              t.checked = true;
-              t.dispatchEvent(new Event('change', { bubbles: true }));
-              put('nc-cost-val', f.cost_per_unit);
-              const u = oneOf(f.cost_unit, ['lb', 'kg']);
-              if (u) el.querySelector(`.segmented[data-name="nc-cost-unit"] [data-value="${u}"]`)?.click();
-              n += 1;
-            }
+            const sup = !state.suppliers.length && aiSupplier(f, r.url, Pack.UNITS, 'kg');
+            if (sup) { state.suppliers.push(sup); drawSup(); n += 1; }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#nc-notes').value.trim()) { el.querySelector('#nc-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
@@ -157,8 +149,8 @@ export const LibrarySheets = {
             Object.assign(clay, await saveAlbum(state.album, clay.id));
           }
           await Store.save('clays', clay);
-          const packFields = Pack.fields(val(el, 'nc-cost-val'), val(el, 'nc-cost-pack'), state.costUnit);
-          if (state.trackCost && packFields) {
+          const packFields = mainCost(state.suppliers);
+          if (packFields) {
             await Store.save('material_costs', Records.materialCost({ material_name: clay.name, ...packFields, category: 'Clay' }));
           }
           resolve(clay);
@@ -216,7 +208,7 @@ export const LibrarySheets = {
   async newGlaze() {
     const materials = await Library.materials();
     return new Promise((resolve) => {
-      const state = { album: loadAlbum('glaze', {}, []), foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml', suppliers: [] };
+      const state = { album: loadAlbum('glaze', {}, []), foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', suppliers: [] };
       openSheet({
         title: 'New Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -238,18 +230,6 @@ export const LibrarySheets = {
             </div>
           </div>
           <div id="ng-recipe"></div>
-          <div>
-            <span class="field-label">COST</span>
-            <div class="field-toggle"><span>Track cost for this glaze</span>${toggle('ng-track', false)}</div>
-            <div id="ng-cost" hidden>
-              <div class="cost-line">
-                <span class="unit">₫</span><input class="field" id="ng-cost-val" inputmode="decimal" placeholder="0">
-                <span class="unit">for</span><input class="field" id="ng-cost-pack" inputmode="decimal" placeholder="1" value="473" aria-label="Pack size">
-                ${selectField('ng-cost-unit', Pack.GLAZE_UNITS, 'ml')}
-              </div>
-              <div class="caption">Price of one pack and its size, for example 250.000 ₫ for 473 ml, or 120.000 ₫ for 500 g of dry glaze.</div>
-            </div>
-          </div>
           ${suppliersHtml('ng-sup')}
           ${albumHtml('ng-album')}
           <div><label class="field-label" for="ng-notes">NOTES</label><textarea class="textarea" id="ng-notes"></textarea></div>
@@ -262,9 +242,8 @@ export const LibrarySheets = {
             state.foodSafe = e.target.checked;
             el.querySelector('#ng-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
-          el.querySelector('#ng-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#ng-cost').hidden = !state.trackCost; };
           bindAlbum(el, 'ng-album', state.album);
-          bindSuppliers(el, 'ng-sup', state.suppliers, Pack.GLAZE_UNITS);
+          const drawSup = bindSuppliers(el, 'ng-sup', state.suppliers, Pack.GLAZE_UNITS);
           bindTags(el, state);
           bindRecipe(el, state, materials);
           el.querySelector('#ng-ai').onclick = async () => {
@@ -287,6 +266,8 @@ export const LibrarySheets = {
               .map((c) => ({ material_name: text(c.material_name), amount: Number(c.amount), unit: oneOf(c.unit, ['g', 'kg', 'lb', 'oz', 'wt%']) }))
               .filter((c) => c.material_name && c.amount > 0 && c.unit);
             if (recipe.length) { state.recipe = recipe; state.showRecipe = true; state.adding = false; state.redrawRecipe(); n += 1; }
+            const sup = !state.suppliers.length && aiSupplier(f, r.url, Pack.GLAZE_UNITS, 'ml');
+            if (sup) { state.suppliers.push(sup); drawSup(); n += 1; }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#ng-notes').value.trim()) { el.querySelector('#ng-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
@@ -303,8 +284,7 @@ export const LibrarySheets = {
             cone_temp: val(el, 'ng-cone'), is_food_safe: state.foodSafe, notes: val(el, 'ng-notes'),
             tags_raw: state.tags.length ? state.tags.join(',') : null, suppliers: state.suppliers,
           });
-          const f = state.trackCost && Pack.fields(val(el, 'ng-cost-val'), val(el, 'ng-cost-pack'), val(el, 'ng-cost-unit'));
-          if (f) Object.assign(glaze, { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit });
+          Object.assign(glaze, glazeCostPatch(state.suppliers));
           if (state.album.items.length) {
             Object.assign(glaze, await saveAlbum(state.album, glaze.id));
           }
@@ -327,7 +307,8 @@ export const LibrarySheets = {
     const photos = await Store.list('photos').catch(() => []);
     return new Promise((resolve) => {
       const has = Number(glaze.cost_per_unit) > 0;
-      const state = { album: loadAlbum('glaze', glaze, photos), foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has, suppliers: loadSuppliers(glaze) };
+      const state = { album: loadAlbum('glaze', glaze, photos), foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), suppliers: loadSuppliers(glaze) };
+      if (!state.suppliers.length && has) state.suppliers.push(legacyRow(glaze.cost_price ?? glaze.cost_per_unit, glaze.cost_pack ?? 1, glaze.cost_pack_unit || glaze.cost_unit));
       openSheet({
         title: 'Edit Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -347,18 +328,6 @@ export const LibrarySheets = {
               <button type="button" class="icon-link" id="ng-tag-add" aria-label="Add tag" disabled>${icon('plusCircle', 24)}</button>
             </div>
           </div>
-          <div>
-            <span class="field-label">COST</span>
-            <div class="field-toggle"><span>Track cost for this glaze</span>${toggle('eg-track', has)}</div>
-            <div id="eg-cost" ${has ? '' : 'hidden'}>
-              <div class="cost-line">
-                <span class="unit">₫</span><input class="field" id="eg-cost-val" inputmode="decimal" placeholder="0" value="${has ? esc(glaze.cost_price ?? glaze.cost_per_unit) : ''}">
-                <span class="unit">for</span><input class="field" id="eg-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(glaze.cost_pack ?? 1) : 473}" aria-label="Pack size">
-                ${selectField('eg-cost-unit', Pack.GLAZE_UNITS, glaze.cost_pack_unit || glaze.cost_unit || 'ml')}
-              </div>
-              <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze, 50))}` : ''}</div>
-            </div>
-          </div>
           ${suppliersHtml('eg-sup')}
           ${albumHtml('eg-album')}
           <div><label class="field-label" for="eg-notes">NOTES</label><textarea class="textarea" id="eg-notes">${esc(glaze.notes)}</textarea></div>
@@ -372,14 +341,6 @@ export const LibrarySheets = {
             state.foodSafe = e.target.checked;
             el.querySelector('#eg-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
-          el.querySelector('#eg-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#eg-cost').hidden = !state.trackCost; };
-          // Hiện ngay giá mỗi g hoặc ml khi gõ giá và cỡ gói.
-          const per = () => {
-            const f = Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
-            el.querySelector('#eg-cost-per').textContent = f ? `= ${Pack.glazeUnitText({ cost_per_unit: f.cost_per_unit, cost_unit: f.unit }, 50)}` : '';
-          };
-          ['eg-cost-val', 'eg-cost-pack'].forEach((id) => { el.querySelector(`#${id}`).oninput = per; });
-          el.querySelector('#eg-cost-unit').addEventListener('change', per);
           bindTags(el, state);
           state.redrawTags();
           bindAlbum(el, 'eg-album', state.album);
@@ -389,9 +350,7 @@ export const LibrarySheets = {
         onCancel: () => resolve(false),
         onConfirm: (sheet) => saving(sheet, 'glaze', async () => {
           const el = sheet.el;
-          const f = state.trackCost && Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
-          const cost = f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
-            : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
+          const cost = glazeCostPatch(state.suppliers);
           // Album (2026-12-03): bìa từ album thay cho ảnh mượn từ món (display_photo_project_id).
           const pics = await saveAlbum(state.album, glaze.id);
           if (pics.display_thumbnail_path) pics.display_photo_project_id = null;

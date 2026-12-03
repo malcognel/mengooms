@@ -1,10 +1,10 @@
 // Sheet "Fill with AI": nhập link, ảnh hoặc ghi chú, bấm Extract mới gửi đi.
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
-import { esc } from '../core/dom.js?v=ad1c352e17';
-import { Images } from '../core/images.js?v=ad1c352e17';
-import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=ad1c352e17';
-import { icon } from './icons.js?v=ad1c352e17';
-import { openSheet, openMenu, toast } from './overlay.js?v=ad1c352e17';
+import { esc } from '../core/dom.js?v=6e883f5dc8';
+import { Images } from '../core/images.js?v=6e883f5dc8';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=6e883f5dc8';
+import { icon } from './icons.js?v=6e883f5dc8';
+import { openSheet, openMenu, toast } from './overlay.js?v=6e883f5dc8';
 
 const HELP = {
   clay: 'a link to the clay page, or a photo of the bag or label',
@@ -71,11 +71,12 @@ export function openAiImport(kind) {
           const image = st.file ? await fileToDataUrl(st.file) : '';
           const fields = await aiExtract(kind, { url: link, image, note: el.querySelector('#ai-note').value.trim(), query: el.querySelector('#ai-query').value.trim() });
           if (fields.__source && !link) toast(`Read: ${fields.__source}`, 6000);
+          const src = typeof fields.__source === 'string' && /^https?:\/\//i.test(fields.__source) ? fields.__source : '';
           delete fields.__source;
           let file = st.file;
           if (!file && fields.__image) { try { file = await dataUrlToFile(fields.__image); } catch { /* bỏ qua ảnh lỗi */ } }
           delete fields.__image;
-          finish({ fields, file });
+          finish({ fields, file, url: link || src });
           return true;
         } catch (e) {
           toast(e.message, 6000);
