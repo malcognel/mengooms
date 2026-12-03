@@ -158,19 +158,24 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 .form-group { margin-bottom: 16px; }
 .form-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .form-input {
-  width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text); font: inherit; font-size: 16px; outline: none;
-  transition: border-color 0.15s;
+  width: 100%; min-height: 40px; padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); line-height: 24px; outline: none;
+  box-shadow: var(--input-shadow); transition: box-shadow 0.15s;
 }
-.form-input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.form-input:hover { box-shadow: var(--input-shadow-hov); }
+.form-input:focus, .form-input:focus-visible { box-shadow: var(--input-shadow-focus); }
+.form-input::placeholder { color: var(--text-2); }
 .form-error { margin-top: 8px; font-size: 14px; color: var(--danger); }
 
 .search { position: relative; margin-bottom: 16px; }
 .search input {
-  width: 100%; padding: 10px 12px 10px 36px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text); font: inherit; font-size: 15px; outline: none;
+  width: 100%; min-height: 40px; padding: 8px 16px 8px 36px; border: none; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); line-height: 24px; outline: none;
+  box-shadow: var(--input-shadow); transition: box-shadow 0.15s;
 }
-.search input:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.search input:hover { box-shadow: var(--input-shadow-hov); }
+.search input:focus, .search input:focus-visible { box-shadow: var(--input-shadow-focus); }
+.search input::placeholder { color: var(--text-2); }
 .search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-3); }
 
 /* ---------- States ---------- */

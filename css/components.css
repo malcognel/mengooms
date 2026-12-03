@@ -36,38 +36,41 @@
 .sheet-body { flex: 1; overflow-y: auto; padding: 16px; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { transform: scale(0.95); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise-in { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-backdrop, .alert { animation: none; } }
 
 /* ---------- Popover menu ---------- */
 .menu {
-  position: fixed; z-index: 600; min-width: 220px; max-width: 340px; overflow-y: auto; padding: 6px 0;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-md);
+  position: fixed; z-index: 600; min-width: 220px; max-width: 340px; overflow-y: auto; padding: 4px;
+  border: none; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg);
 }
 .menu-section {
-  padding: 10px 14px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3);
+  padding: 8px 8px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3);
 }
-.menu-divider { height: 1px; margin: 6px 0; background: var(--border); }
+.menu-divider { height: 1px; margin: 4px 0; background: var(--border); }
 .menu-item {
-  display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 8px 14px;
-  border: none; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px;
+  border: none; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 24px; text-align: left; cursor: pointer;
+  transition: background 0.15s;
 }
-.menu-item:hover, .menu-item:focus { background: var(--fill); outline: none; }
+.menu-item:hover, .menu-item:focus { background: var(--moon-heles); outline: none; }
+.menu-item:focus-visible { box-shadow: var(--focus-ring); }
 .menu-item.is-destructive { color: var(--danger); }
 .menu-check { width: 16px; flex-shrink: 0; color: var(--cobalt); font-weight: 700; }
 .menu-icon { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
 .menu-label { display: flex; flex-direction: column; }
-.menu-sub { font-size: 12px; color: var(--text-2); }
+.menu-sub { font-size: var(--fs-xs); line-height: 16px; color: var(--text-2); }
 
 /* ---------- Alert ---------- */
 .alert-backdrop { z-index: 700; align-items: center; padding: 24px; }
 .alert {
-  width: 100%; max-width: 300px; overflow: hidden; text-align: center;
-  border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg); animation: rise-in 0.16s ease-out;
+  width: 100%; max-width: 384px; overflow: hidden; text-align: center;
+  border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg); animation: pop-in 0.3s ease-out;
 }
-.alert-title { padding: 18px 16px 4px; font-size: 17px; font-weight: 600; text-wrap: balance; }
+.alert-title { padding: 18px 16px 4px; font-size: var(--fs-lg); line-height: 24px; font-weight: 500; text-wrap: balance; }
 .alert-title:last-child { padding-bottom: 18px; }
-.alert-message { padding: 0 16px 16px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.alert-message { padding: 0 16px 16px; font-size: var(--fs-sm); line-height: 24px; color: var(--text-2); }
 .alert-buttons { display: flex; border-top: 1px solid var(--border); }
 .alert-buttons.is-stacked { flex-direction: column; }
 .alert-btn { flex: 1; padding: 12px; border: none; background: none; color: var(--cobalt); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
@@ -84,14 +87,18 @@
 }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fill); }
+/* Segmented theo Moon (Tabs.Segment + Tabs.Pill): cỡ sm cao 40px là mặc định; --full và .tt-seg dùng cỡ md cao 48px. */
+.segmented { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-sm); background: var(--seg-bg); }
 .segmented button {
-  padding: 5px 14px; border: none; border-radius: 7px; background: transparent;
-  color: var(--text); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 4px 12px; border: none; border-radius: var(--radius-sm); background: transparent;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 24px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s;
 }
-.segmented button.active { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); font-weight: 600; }
-.segmented--full { display: flex; width: 100%; }
-.segmented--full button { flex: 1; }
+.segmented button:hover, .segmented button.active { background: var(--seg-on); }
+.segmented button:disabled { opacity: 0.6; background: transparent; cursor: not-allowed; }
+.segmented--full { display: flex; width: 100%; border-radius: var(--radius); }
+.segmented--full button { flex: 1; padding: 8px 16px; gap: 8px; }
 
 .switch { position: relative; display: inline-flex; width: 44px; height: 24px; flex-shrink: 0; cursor: pointer; }
 .switch input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -144,9 +151,13 @@
 .icon-link.muted { color: var(--text-3); }
 
 .textarea {
-  width: 100%; min-height: 76px; padding: 10px; resize: vertical;
-  border: none; border-radius: 8px; background: var(--fill); color: var(--text); font: inherit; font-size: 16px; outline: none;
+  width: 100%; min-height: 76px; padding: 8px 16px; resize: vertical;
+  border: none; border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); line-height: 24px; outline: none;
+  box-shadow: var(--input-shadow); transition: box-shadow 0.15s;
 }
+.textarea:hover { box-shadow: var(--input-shadow-hov); }
+.textarea:focus, .textarea:focus-visible { box-shadow: var(--input-shadow-focus); }
+.textarea::placeholder { color: var(--text-2); }
 .caption { font-size: 13px; color: var(--text-2); }
 .warn { font-size: 12px; color: var(--terracotta); }
 
@@ -174,10 +185,14 @@
 .section-footer { padding: 6px 4px 0; font-size: 12px; line-height: 1.4; color: var(--text-2); }
 .field-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-2); }
 .field {
-  width: 100%; padding: 10px 12px; border: none; border-radius: 10px;
-  background: var(--fill); color: var(--text); font: inherit; font-size: 16px; outline: none;
+  width: 100%; min-height: 40px; padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-md); line-height: 24px; outline: none;
+  box-shadow: var(--input-shadow); transition: box-shadow 0.15s;
 }
-.field::placeholder { color: var(--text-3); }
+.field:hover { box-shadow: var(--input-shadow-hov); }
+.field:focus, .field:focus-visible { box-shadow: var(--input-shadow-focus); }
+.field:disabled { opacity: 0.6; cursor: not-allowed; }
+.field::placeholder { color: var(--text-2); }
 .field-row { display: flex; gap: 12px; }
 .field-row > * { flex: 1; min-width: 0; }
 .field-group { display: flex; flex-direction: column; gap: 16px; }

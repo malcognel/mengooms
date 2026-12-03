@@ -1,6 +1,6 @@
 # MENGOOMS: trạng thái dự án
 
-Cập nhật: 2026-12-02. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
+Cập nhật: 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
 
 ## Mục tiêu và ràng buộc
 - MENGOOMS là bản clone của app gốc (tên cũ Pottery Pal), viết bằng ES modules thuần, không bước build.
@@ -40,6 +40,11 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 ## Cập nhật 2026-12-03
 - Thanh tab dưới cho điện thoại, giá VND hai dạng và giá theo gói, Fill with AI qua Cloudflare Worker (có tìm bằng từ khóa). Chi tiết trong `BAN-GIAO.md` mục "Phiên 2026-12-03" và `CHANGELOG_COMPACT.md`.
 - Số file JS: 56, 0 lỗi cú pháp (node --check, 2026-12-03).
+
+## Cập nhật 2026-12-03 (Moon đợt 4)
+- Segmented, tab Glazes, ô nhập, menu, alert đã theo Moon (thông số từ gói npm Moon, xem CHANGELOG). Figma vẫn bị giới hạn gói Starter.
+- Tab Glazes và bộ Feed/Favorites/Clay Body không còn khớp số đo ảnh gốc (cậu đã chọn theo Moon).
+- Còn lại của Moon: font DM Sans (cần file font), `forms.css`, `pieces.css`, phần còn lại của `library.css`, sheet (vẫn bo 14px).
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).

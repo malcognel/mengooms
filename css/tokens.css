@@ -50,6 +50,14 @@
   --stage-complete: var(--moon-roshi);
   --on-accent: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.56);
+  /* Segmented control Moon: nền khung và nền mục đang chọn (Tabs.Segment / Tabs.Pill). */
+  --seg-bg: var(--fill);
+  --seg-on: var(--surface);
+  /* Ô nhập Moon (shadow-input, -hov, -focus, -err trong preset moon-core-tw). */
+  --input-shadow: 0 0 0 1px var(--moon-beerus) inset;
+  --input-shadow-hov: 0 0 0 2px rgba(0, 0, 0, 0.07) inset, 0 0 0 2px var(--moon-beerus) inset;
+  --input-shadow-focus: 0 0 0 2px var(--moon-piccolo) inset;
+  --input-shadow-err: 0 0 0 2px var(--moon-chichi) inset;
 
   /* Bo góc Moon: interactive-sm 8px, surface-md 12px. */
   --radius: 12px;
@@ -95,5 +103,8 @@
   --shadow-md: 0 12px 12px -6px rgba(0, 0, 0, 0.64), 0 0 1px rgba(0, 0, 0, 0.56);
   --shadow-lg: 0 24px 24px -6px rgba(0, 0, 0, 0.64), 0 0 1px rgba(0, 0, 0, 0.56);
   --shadow-xl: 0 48px 48px -6px rgba(0, 0, 0, 0.88), 0 0 1px rgba(0, 0, 0, 0.72);
-  --backdrop: rgba(0, 0, 0, 0.72);
+  --backdrop: rgba(0, 0, 0, 0.56);
+  --seg-bg: var(--moon-gohan);
+  --seg-on: var(--moon-goku);
+  --input-shadow-hov: 0 0 0 2px rgba(255, 255, 255, 0.07) inset, 0 0 0 2px var(--moon-beerus) inset;
 }
