@@ -1,6 +1,6 @@
 // Small form controls rendered as markup, with matching binders.
-import { esc } from '../core/dom.js?v=343e9394da';
-import { icon } from './icons.js?v=343e9394da';
+import { esc } from '../core/dom.js?v=a9d72135c4';
+import { icon } from './icons.js?v=a9d72135c4';
 
 export function toggle(id, on) {
   return `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="switch-track"></span></label>`;
