@@ -55,6 +55,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Chưa so: Community (trang tạm), các màn không có ảnh gốc, chụm hai ngón của Crop, toast "No enabled materials".
 - Đã gỡ 3 import thừa (2026-12-02, đã đẩy GitHub). Dọn nếu muốn: 16 export chỉ dùng nội bộ (xem `PROJECT_STATE.md`).
 
+- **Clay Library High/Low fire (2026-12-03, đã đẩy GitHub tới f4731a4, đã kiểm trên Pages):** chip lọc, nút sắp xếp, badge nhóm nung; logic ở `js/data/firing.js`. Lưu ý: đất không ghi FIRING RANGE thì dùng PRIMARY CONE (mặc định Cone 6), nên nên ghi range theo số liệu nhà cung cấp. Chưa xem trên iPhone thật.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 

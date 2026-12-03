@@ -46,6 +46,10 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - Tab Glazes và bộ Feed/Favorites/Clay Body không còn khớp số đo ảnh gốc (cậu đã chọn theo Moon).
 - Moon đợt 5 (cùng ngày): font DM Sans cục bộ (`fonts/`), cỡ chữ và bo góc theo thang Moon ở mọi file CSS, sheet bo 12px. Đã kiểm trên Pages bằng tài khoản thử (xem CHANGELOG). Chip đã theo Moon (cùng ngày, commit a94e081). Alert đã kiểm trong lần xóa thật. Moon không còn việc dở đã biết; chỉ còn xem trên iPhone thật.
 
+## Cập nhật 2026-12-03 (Clay Library: High/Low fire)
+- Clay Library có lọc High fire / Low fire, sắp xếp theo nhiệt độ nung, badge trên thẻ. Logic ở `js/data/firing.js` (bảng cone Orton 60 ºC/h, ranh giới 1155 ºC). Chi tiết trong CHANGELOG.
+- Giới hạn: đất không ghi FIRING RANGE thì dựa vào PRIMARY CONE, mà form New Clay mặc định Cone 6, nên đất thấp lửa không ghi range sẽ bị xếp High fire.
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
