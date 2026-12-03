@@ -35,6 +35,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - **Quyền đẩy lên GitHub (cậu cho ngày 2026-12-02):** sau mỗi lần sửa file ở `clone\`, tớ tự chạy `tools\dong-bo-github.ps1` để đẩy lên `malcognel/mengooms` (nhánh `main`), không hỏi lại. Chỉ áp dụng cho repo này. Không đẩy gì khác ra ngoài. Máy có `git`, không có `gh`, và đã đăng nhập GitHub sẵn (push chạy không hỏi mật khẩu).
 - **Ngoại lệ duy nhất (ADR-006, 2026-12-02):** nút Fill with AI gửi link, ảnh, ghi chú lên dịch vụ AI (Google Gemini, hoặc OpenAI) qua `server/ai-proxy.mjs`, chỉ khi bấm Extract. Chưa chạy thử thật. Xem `server/README.md`. Chỉ ở New Clay, New Glaze, New Test Tile; mở rộng phải hỏi cậu.
 - Số liệu phải lấy từ lệnh hoặc file vừa đọc, không đoán.
+- **Audit chéo (cậu yêu cầu 2026-12-03):** xong mỗi đợt sửa và đã tự kiểm, mời subagent `caveman:cavecrew-reviewer` (chỉ đọc, cục bộ) audit các file đã sửa trước khi ghi tài liệu và push. Sửa lỗi thật, bỏ ý kiến sai kèm lý do, báo cậu. Chi tiết ở `../CLAUDE.md`. Bỏ qua khi chỉ sửa chữ hoặc tài liệu.
 
 ## Cách xem và thử
 - **Cách đang dùng được:** mở trang Pages ở trình duyệt tích hợp. Chỉ phản ánh mã đã đẩy lên GitHub, không có sửa mới ở Drive.

@@ -2,9 +2,9 @@
 // Cột: Main | NCC | giá | cho (số lượng) | đơn vị | giá quy đổi | link.
 // Lưu trong bản ghi: suppliers = [{ supplier, price, size, unit, url, is_default }].
 // Dòng có is_default (tối đa một) là giá dùng để tính MATERIAL COST; không còn ô giá riêng ở form.
-import { esc } from '../core/dom.js?v=6e883f5dc8';
-import { Money, Pack } from '../core/money.js?v=6e883f5dc8';
-import { icon } from './icons.js?v=6e883f5dc8';
+import { esc } from '../core/dom.js?v=590ec82126';
+import { Money, Pack } from '../core/money.js?v=590ec82126';
+import { icon } from './icons.js?v=590ec82126';
 
 /** Chỉ nhận link http/https (không nhận javascript:, data:). Trả '' khi không hợp lệ. */
 export function safeUrl(u) {
@@ -133,7 +133,12 @@ export function bindSuppliers(el, id, list, units) {
       return;
     }
     const rm = e.target.closest('[data-rm]');
-    if (rm) { list.splice(Number(rm.dataset.rm), 1); draw(); }
+    if (rm) {
+      const [gone] = list.splice(Number(rm.dataset.rm), 1);
+      // Xóa dòng Main: chuyển Main sang dòng có giá đầu tiên còn lại, để giá cost không mất âm thầm.
+      if (gone?.is_default) { const next = list.find((r) => Money.parse(r.price) > 0); if (next) next.is_default = true; }
+      draw();
+    }
   });
   return draw;
 }
@@ -148,6 +153,9 @@ export function suppliersView(list) {
       <td class="sup-act">${u ? `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buy ${icon('globe', 14)}</a>` : ''}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
+
+/** Dòng NCC còn trống (chưa có tên, giá, link). */
+export const isBlankRow = (r) => !String(r.supplier ?? '').trim() && !(Money.parse(r.price) > 0) && !String(r.url ?? '').trim();
 
 /** Danh sách sửa được (bản sao) từ bản ghi. */
 export const loadSuppliers = (rec) => cleanSuppliers(rec?.suppliers).map((r) => ({ ...r }));

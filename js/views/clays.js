@@ -1,19 +1,19 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=6e883f5dc8';
-import { esc } from '../core/dom.js?v=6e883f5dc8';
-import { Store } from '../core/store.js?v=6e883f5dc8';
-import { Images } from '../core/images.js?v=6e883f5dc8';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=6e883f5dc8';
-import { Library } from '../data/library.js?v=6e883f5dc8';
-import { icon } from '../ui/icons.js?v=6e883f5dc8';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=6e883f5dc8';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=6e883f5dc8';
-import { Records } from '../data/records.js?v=6e883f5dc8';
-import { Firing } from '../data/firing.js?v=6e883f5dc8';
-import { LibrarySheets } from './library-sheets.js?v=6e883f5dc8';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=6e883f5dc8';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=6e883f5dc8';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6e883f5dc8';
+import { Money, Pack } from '../core/money.js?v=590ec82126';
+import { esc } from '../core/dom.js?v=590ec82126';
+import { Store } from '../core/store.js?v=590ec82126';
+import { Images } from '../core/images.js?v=590ec82126';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=590ec82126';
+import { Library } from '../data/library.js?v=590ec82126';
+import { icon } from '../ui/icons.js?v=590ec82126';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=590ec82126';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=590ec82126';
+import { Records } from '../data/records.js?v=590ec82126';
+import { Firing } from '../data/firing.js?v=590ec82126';
+import { LibrarySheets } from './library-sheets.js?v=590ec82126';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=590ec82126';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=590ec82126';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=590ec82126';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name' };
@@ -147,6 +147,7 @@ async function editClay(clay) {
     };
     // Đất có giá cũ mà chưa có bảng NCC: giá cũ thành dòng chính.
     if (!st.suppliers.length && cost) st.suppliers.push(legacyRow(cost.pack_price ?? cost.cost_per_unit, cost.pack_size ?? 1, cost.pack_unit || cost.unit));
+    st.main0 = JSON.stringify(mainCost(st.suppliers)); // giá Main lúc mở: chỉ ghi lại material_costs khi cậu đổi nó
     openSheet({
       title: 'Edit Clay', confirmLabel: 'Save', size: 'large',
       body: `<div class="field-group">
@@ -202,11 +203,12 @@ async function editClay(clay) {
           await Store.save('clays', rec);
           // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
           const f = mainCost(st.suppliers);
-          if (f) {
+          const changed = JSON.stringify(f) !== st.main0;
+          if (changed && f) {
             await Store.save('material_costs', cost
               ? { ...Store.editable(cost), material_name: rec.name, ...f, category: 'Clay' }
               : Records.materialCost({ material_name: rec.name, ...f, category: 'Clay' }));
-          } else if (cost && !f) {
+          } else if (changed && cost) {
             await Store.remove('material_costs', cost.id);
           } else if (cost && cost.material_name !== rec.name) {
             await Store.save('material_costs', { ...Store.editable(cost), material_name: rec.name });

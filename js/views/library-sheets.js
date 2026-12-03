@@ -1,24 +1,24 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=6e883f5dc8';
-import { esc } from '../core/dom.js?v=6e883f5dc8';
-import { Store } from '../core/store.js?v=6e883f5dc8';
-import { Router } from '../core/router.js?v=6e883f5dc8';
-import { Images } from '../core/images.js?v=6e883f5dc8';
-import { Records } from '../data/records.js?v=6e883f5dc8';
-import { Library } from '../data/library.js?v=6e883f5dc8';
-import { layerDetail } from '../data/derive.js?v=6e883f5dc8';
+import { Pack } from '../core/money.js?v=590ec82126';
+import { esc } from '../core/dom.js?v=590ec82126';
+import { Store } from '../core/store.js?v=590ec82126';
+import { Router } from '../core/router.js?v=590ec82126';
+import { Images } from '../core/images.js?v=590ec82126';
+import { Records } from '../data/records.js?v=590ec82126';
+import { Library } from '../data/library.js?v=590ec82126';
+import { layerDetail } from '../data/derive.js?v=590ec82126';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=6e883f5dc8';
-import { icon } from '../ui/icons.js?v=6e883f5dc8';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=6e883f5dc8';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=6e883f5dc8';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=6e883f5dc8';
-import { oneOf, text } from '../core/ai.js?v=6e883f5dc8';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl } from '../ui/suppliers.js?v=6e883f5dc8';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=6e883f5dc8';
+} from '../data/constants.js?v=590ec82126';
+import { icon } from '../ui/icons.js?v=590ec82126';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=590ec82126';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=590ec82126';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=590ec82126';
+import { oneOf, text } from '../core/ai.js?v=590ec82126';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=590ec82126';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=590ec82126';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -127,8 +127,8 @@ export const LibrarySheets = {
               t.dispatchEvent(new Event('change', { bubbles: true }));
               n += 1;
             }
-            const sup = !state.suppliers.length && aiSupplier(f, r.url, Pack.UNITS, 'kg');
-            if (sup) { state.suppliers.push(sup); drawSup(); n += 1; }
+            const sup = state.suppliers.every(isBlankRow) && aiSupplier(f, r.url, Pack.UNITS, 'kg');
+            if (sup) { state.suppliers.splice(0, state.suppliers.length, sup); drawSup(); n += 1; }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#nc-notes').value.trim()) { el.querySelector('#nc-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
@@ -266,8 +266,8 @@ export const LibrarySheets = {
               .map((c) => ({ material_name: text(c.material_name), amount: Number(c.amount), unit: oneOf(c.unit, ['g', 'kg', 'lb', 'oz', 'wt%']) }))
               .filter((c) => c.material_name && c.amount > 0 && c.unit);
             if (recipe.length) { state.recipe = recipe; state.showRecipe = true; state.adding = false; state.redrawRecipe(); n += 1; }
-            const sup = !state.suppliers.length && aiSupplier(f, r.url, Pack.GLAZE_UNITS, 'ml');
-            if (sup) { state.suppliers.push(sup); drawSup(); n += 1; }
+            const sup = state.suppliers.every(isBlankRow) && aiSupplier(f, r.url, Pack.GLAZE_UNITS, 'ml');
+            if (sup) { state.suppliers.splice(0, state.suppliers.length, sup); drawSup(); n += 1; }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#ng-notes').value.trim()) { el.querySelector('#ng-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
