@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=d7c394ad30';
-import { Store } from '../core/store.js?v=d7c394ad30';
-import { Images } from '../core/images.js?v=d7c394ad30';
-import { Records } from '../data/records.js?v=d7c394ad30';
-import { icon } from './icons.js?v=d7c394ad30';
-import { openMenu, toast } from './overlay.js?v=d7c394ad30';
-import { openLightbox } from './lightbox.js?v=d7c394ad30';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=d7c394ad30';
+import { esc } from '../core/dom.js?v=78b1433c1b';
+import { Store } from '../core/store.js?v=78b1433c1b';
+import { Images } from '../core/images.js?v=78b1433c1b';
+import { Records } from '../data/records.js?v=78b1433c1b';
+import { icon } from './icons.js?v=78b1433c1b';
+import { openMenu, toast } from './overlay.js?v=78b1433c1b';
+import { openLightbox } from './lightbox.js?v=78b1433c1b';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=78b1433c1b';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -100,7 +100,7 @@ export function albumHtml(id) {
       <button type="button" class="photo-btn" id="${id}-lib">${icon('photo', 16)}<span>Add from Library</span></button>
       <button type="button" class="photo-btn" id="${id}-cam">${icon('camera', 16)}<span>Camera</span></button>
     </div>
-    <div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card). Drag photos to change their order.</div></div>`;
+    <div class="caption">Paste an image (Ctrl+V) to add it. Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card). Drag photos to change their order.</div></div>`;
 }
 
 /** Vẽ và gắn sự kiện cho khung album. */
@@ -161,6 +161,24 @@ export function bindAlbum(el, id, st) {
   enableDragSort(box, {
     onSort: (keys) => { st.items = keys.map((k) => st.items.find((x) => x.key === k)).filter(Boolean); draw(); },
   });
+  // Dán ảnh (Ctrl+V / Cmd+V) thì tự thêm vào album (2026-12-03). Chỉ khung trên cùng nhận; tự gỡ khi khung đã bị vẽ lại.
+  const onPaste = async (e) => {
+    if (!box.isConnected) { document.removeEventListener('paste', onPaste); return; }
+    const sheet = document.querySelector('.sheet');
+    if (sheet ? !sheet.contains(box) : false) return; // đang mở popup khác ở trên
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return; // dán chữ vào ô nhập: để yên
+    e.preventDefault();
+    let n = 0;
+    for (const f of files) {
+      try { st.items.push({ key: key(), image: await Images.fromFile(f) }); n += 1; } catch (err) { toast(err.message); }
+    }
+    if (!n) return;
+    if (!st.cover) st.cover = st.items[0]?.key || null;
+    draw();
+    toast(`${n} photo${n === 1 ? '' : 's'} pasted`);
+  };
+  document.addEventListener('paste', onPaste);
   el.querySelector(`#${id}-lib`).onclick = () => add(false);
   el.querySelector(`#${id}-cam`).onclick = () => add(true);
   st.redraw = draw;

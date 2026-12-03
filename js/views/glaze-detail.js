@@ -1,25 +1,25 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=d7c394ad30';
-import { Store } from '../core/store.js?v=d7c394ad30';
-import { Router } from '../core/router.js?v=d7c394ad30';
-import { Images } from '../core/images.js?v=d7c394ad30';
-import { Records } from '../data/records.js?v=d7c394ad30';
-import { Library } from '../data/library.js?v=d7c394ad30';
+import { esc, fmtDate } from '../core/dom.js?v=78b1433c1b';
+import { Store } from '../core/store.js?v=78b1433c1b';
+import { Router } from '../core/router.js?v=78b1433c1b';
+import { Images } from '../core/images.js?v=78b1433c1b';
+import { Records } from '../data/records.js?v=78b1433c1b';
+import { Library } from '../data/library.js?v=78b1433c1b';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=d7c394ad30';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=d7c394ad30';
-import { icon } from '../ui/icons.js?v=d7c394ad30';
-import { Money, Pack } from '../core/money.js?v=d7c394ad30';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=d7c394ad30';
-import { openLightbox } from '../ui/lightbox.js?v=d7c394ad30';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=d7c394ad30';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=d7c394ad30';
-import { openTileDetail } from './test-tiles.js?v=d7c394ad30';
-import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=d7c394ad30';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=d7c394ad30';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d7c394ad30';
+} from '../data/derive.js?v=78b1433c1b';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=78b1433c1b';
+import { icon } from '../ui/icons.js?v=78b1433c1b';
+import { Money, Pack } from '../core/money.js?v=78b1433c1b';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=78b1433c1b';
+import { openLightbox } from '../ui/lightbox.js?v=78b1433c1b';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=78b1433c1b';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=78b1433c1b';
+import { openTileDetail } from './test-tiles.js?v=78b1433c1b';
+import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=78b1433c1b';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=78b1433c1b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=78b1433c1b';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
