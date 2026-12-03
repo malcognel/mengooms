@@ -65,6 +65,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **Material Cost tách dòng (2026-12-03, đã đẩy GitHub tới ef6802c, đã test luồng thật trên Pages):** trang dự án hiện Clay, từng lớp men, TOTAL, SALE PRICE, PROFIT. Ô cân nặng, kích thước nhận "0,8". Chưa làm cho Collection.
 
+- **FORM dạng menu, diện tích men theo hình dáng (2026-12-03, đã đẩy GitHub tới 0ba5161, đã kiểm trên Pages):** danh sách ở `js/data/forms.js`, công thức ở `GlazeUsage.area`. Ô Glaze area (cm²) để nhập tay. Món cũ có form tự gõ giữ công thức cũ cho tới khi chọn form trong danh sách.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
