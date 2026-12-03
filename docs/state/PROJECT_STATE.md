@@ -44,7 +44,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 ## Cập nhật 2026-12-03 (Moon đợt 4)
 - Segmented, tab Glazes, ô nhập, menu, alert đã theo Moon (thông số từ gói npm Moon, xem CHANGELOG). Figma vẫn bị giới hạn gói Starter.
 - Tab Glazes và bộ Feed/Favorites/Clay Body không còn khớp số đo ảnh gốc (cậu đã chọn theo Moon).
-- Moon đợt 5 (cùng ngày): font DM Sans cục bộ (`fonts/`), cỡ chữ và bo góc theo thang Moon ở mọi file CSS, sheet bo 12px. Đã kiểm trên Pages bằng tài khoản thử (xem CHANGELOG). Moon không còn việc dở đã biết; Chip và bo góc chip vẫn là suy đoán (chưa có thông số Chip từ Moon).
+- Moon đợt 5 (cùng ngày): font DM Sans cục bộ (`fonts/`), cỡ chữ và bo góc theo thang Moon ở mọi file CSS, sheet bo 12px. Đã kiểm trên Pages bằng tài khoản thử (xem CHANGELOG). Chip đã theo Moon (cùng ngày, commit a94e081). Alert đã kiểm trong lần xóa thật. Moon không còn việc dở đã biết; chỉ còn xem trên iPhone thật.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
