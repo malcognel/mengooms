@@ -325,3 +325,7 @@ label.row { cursor: pointer; }
 .pj-grid--feed .pj-main { padding: 14px 16px 16px; }
 .pj-grid--feed .pj-name { font-size: 18px; }
 .pj-grid--feed .pj-main:has(+ .pj-next) { padding-bottom: 4px; }
+
+/* Thumbnail men ở thẻ glaze của món (2026-12-04) */
+.ga-thumb { flex-shrink: 0; width: 40px; height: 40px; border-radius: 6px; background: var(--fill); overflow: hidden; }
+.ga-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -1,28 +1,28 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=bb8823e937';
-import { esc, fmtDate } from '../core/dom.js?v=bb8823e937';
-import { Store } from '../core/store.js?v=bb8823e937';
-import { Router } from '../core/router.js?v=bb8823e937';
-import { Images } from '../core/images.js?v=bb8823e937';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=bb8823e937';
-import { Library } from '../data/library.js?v=bb8823e937';
-import { GlazeUsage } from '../data/glaze-usage.js?v=bb8823e937';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=bb8823e937';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=bb8823e937';
+import { Money } from '../core/money.js?v=d8bbe9896d';
+import { esc, fmtDate } from '../core/dom.js?v=d8bbe9896d';
+import { Store } from '../core/store.js?v=d8bbe9896d';
+import { Router } from '../core/router.js?v=d8bbe9896d';
+import { Images } from '../core/images.js?v=d8bbe9896d';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=d8bbe9896d';
+import { Library } from '../data/library.js?v=d8bbe9896d';
+import { GlazeUsage } from '../data/glaze-usage.js?v=d8bbe9896d';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=d8bbe9896d';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=d8bbe9896d';
 import {
-  glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary,
-} from '../data/derive.js?v=bb8823e937';
-import { icon } from '../ui/icons.js?v=bb8823e937';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=bb8823e937';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=bb8823e937';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=bb8823e937';
-import { openLightbox } from '../ui/lightbox.js?v=bb8823e937';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=bb8823e937';
-import { Crop } from '../ui/crop.js?v=bb8823e937';
-import { mount, loadingHtml, errorHtml } from './support.js?v=bb8823e937';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=bb8823e937';
-import { LibrarySheets } from './library-sheets.js?v=bb8823e937';
-import { deleteRecord } from './piece-actions.js?v=bb8823e937';
+  glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage,
+} from '../data/derive.js?v=d8bbe9896d';
+import { icon } from '../ui/icons.js?v=d8bbe9896d';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=d8bbe9896d';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=d8bbe9896d';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=d8bbe9896d';
+import { openLightbox } from '../ui/lightbox.js?v=d8bbe9896d';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=d8bbe9896d';
+import { Crop } from '../ui/crop.js?v=d8bbe9896d';
+import { mount, loadingHtml, errorHtml } from './support.js?v=d8bbe9896d';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=d8bbe9896d';
+import { LibrarySheets } from './library-sheets.js?v=d8bbe9896d';
+import { deleteRecord } from './piece-actions.js?v=d8bbe9896d';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -245,8 +245,11 @@ export function glazeCard(a, ctx, piece = null) {
   const g = ctx.glazesById[a.glaze_id];
   const shots = ctx.photosByApp[a.id] || [];
   const use = piece ? GlazeUsage.estimate(a, piece, g) : null;
+  let thumb = '';
+  try { thumb = g && ctx.appsByGlaze ? glazeImage(g, ctx, 'thumb') : ''; } catch { thumb = ''; }
   return `<button type="button" class="ga-card" data-app="${a.id}">
     <div class="ga-head"><span class="ga-seq">#${a.sequence}</span>
+      ${thumb ? `<span class="ga-thumb">${Images.tag(thumb)}</span>` : ''}
       <span class="ga-name"><strong>${esc(g ? g.name : 'Unknown Glaze')}</strong>${g?.brand ? `<span>${esc(g.brand)}</span>` : ''}</span>
       <span class="caption">${dateOf(a.created_at, { month: 'short', day: 'numeric' })}</span></div>
     <div class="ga-summary">${esc(applicationSummary(a))}</div>
