@@ -1,5 +1,5 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money } from '../core/money.js';
+import { Money, Pack } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
@@ -7,7 +7,8 @@ import { CONES, CLAY_TYPES } from '../data/constants.js';
 import { Library } from '../data/library.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js';
-import { toggle, selectField } from '../ui/controls.js';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js';
+import { Records } from '../data/records.js';
 import { Firing } from '../data/firing.js';
 import { LibrarySheets } from './library-sheets.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
@@ -131,9 +132,15 @@ export const ClaysView = {
 };
 
 /** Edit Clay sheet. Changes apply on Save. Resolves true when saved or deleted. */
-export function editClay(clay) {
+export async function editClay(clay) {
+  // Giá của đất nằm ở bảng material_costs, nối với đất bằng tên (như New Clay và trang Clay Costs).
+  const cost = (await Store.list('material_costs').catch(() => []))
+    .find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === clay.name) || null;
   return new Promise((resolve) => {
-    const st = { image: null, removePhoto: false, foodSafe: clay.is_food_safe !== false };
+    const st = {
+      image: null, removePhoto: false, foodSafe: clay.is_food_safe !== false,
+      trackCost: !!cost, costUnit: cost ? (cost.pack_unit || cost.unit || 'kg') : 'kg',
+    };
     const hasPhoto = () => !st.removePhoto && (st.image || clay.thumbnail_path || clay.image_path);
     openSheet({
       title: 'Edit Clay', confirmLabel: 'Save', size: 'large',
@@ -150,6 +157,15 @@ export function editClay(clay) {
           <div><label class="field-label" for="ec-fired">COLOR (FIRED)</label><input class="field" id="ec-fired" placeholder="Speckled Tan" value="${esc(clay.color_fired)}"></div>
         </div>
         <div><label class="field-label" for="ec-shrink">SHRINKAGE</label><input class="field" id="ec-shrink" placeholder="12%" value="${esc(clay.shrinkage)}"></div>
+        <div>
+          <span class="field-label">MATERIAL COST</span>
+          <div class="field-toggle"><span>Track cost for this clay</span>${toggle('ec-track', st.trackCost)}</div>
+          <div class="cost-line" id="ec-cost" ${st.trackCost ? '' : 'hidden'}>
+            <span class="unit">₫</span><input class="field" id="ec-cost-val" inputmode="decimal" placeholder="0" value="${cost ? esc(cost.pack_price ?? cost.cost_per_unit) : ''}">
+            <span class="unit">for</span><input class="field" id="ec-cost-pack" inputmode="decimal" placeholder="1" value="${cost ? esc(cost.pack_size ?? 1) : 1}" aria-label="Pack size">
+            ${segmented('ec-cost-unit', Pack.UNITS, st.costUnit)}
+          </div>
+        </div>
         <div><span class="field-label">FOOD SAFE</span><div class="field-toggle"><span id="ec-food-label">${st.foodSafe ? 'Food Safe' : 'Not Food Safe'}</span>${toggle('ec-food', st.foodSafe)}</div></div>
         <div><span class="field-label">PHOTO</span><div class="photo-field" id="ec-photo" hidden></div>
           <div class="photo-buttons"><button type="button" class="photo-btn" id="ec-lib">${icon('photo', 16)}<span>Library</span></button><button type="button" class="photo-btn" id="ec-cam">${icon('camera', 16)}<span>Camera</span></button></div></div>
@@ -160,6 +176,8 @@ export function editClay(clay) {
         const name = el.querySelector('#ec-name');
         name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
         sheet.setConfirmEnabled(!!name.value.trim());
+        el.querySelector('#ec-track').onchange = (e) => { st.trackCost = e.target.checked; el.querySelector('#ec-cost').hidden = !st.trackCost; };
+        bindSegmented(el, 'ec-cost-unit', (u) => { st.costUnit = u; });
         el.querySelector('#ec-food').onchange = (e) => {
           st.foodSafe = e.target.checked;
           el.querySelector('#ec-food-label').textContent = st.foodSafe ? 'Food Safe' : 'Not Food Safe';
@@ -208,6 +226,17 @@ export function editClay(clay) {
             rec.thumbnail_path = null;
           }
           await Store.save('clays', rec);
+          // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
+          const f = Pack.fields(parseFloat(v('ec-cost-val')), parseFloat(v('ec-cost-pack')) || 1, st.costUnit);
+          if (st.trackCost && f) {
+            await Store.save('material_costs', cost
+              ? { ...Store.editable(cost), material_name: rec.name, ...f, category: 'Clay' }
+              : Records.materialCost({ material_name: rec.name, ...f, category: 'Clay' }));
+          } else if (!st.trackCost && cost) {
+            await Store.remove('material_costs', cost.id);
+          } else if (cost && cost.material_name !== rec.name) {
+            await Store.save('material_costs', { ...Store.editable(cost), material_name: rec.name });
+          }
           resolve(true);
           return true;
         } catch (e) {
