@@ -1,6 +1,6 @@
 // Nút chọn FORM: menu chia nhóm theo js/data/forms.js. Giữ được tên form tự gõ trước đây.
 import { esc } from '../core/dom.js';
-import { FORM_GROUPS, formInfo } from '../data/forms.js';
+import { formGroups, formInfo } from '../data/forms.js';
 import { icon } from './icons.js';
 import { openMenu } from './overlay.js';
 
@@ -26,7 +26,7 @@ export function bindFormPicker(root, id, getValue, onPick) {
     openMenu(btn, [
       { items: [{ label: 'None', selected: !cur, onSelect: () => choose('') }] },
       ...(legacy ? [{ title: 'Current', items: [{ label: cur, sublabel: 'Typed before the list existed', selected: true, onSelect: () => choose(cur) }] }] : []),
-      ...FORM_GROUPS.map((g) => ({ title: g.title, items: g.items.map((f) => ({ label: f.name, sublabel: f.vi, selected: cur === f.name, onSelect: () => choose(f.name) })) })),
+      ...formGroups().map((g) => ({ title: g.title, items: g.items.map((f) => ({ label: f.name, sublabel: f.vi, selected: cur === f.name, onSelect: () => choose(f.name) })) })),
     ]);
   };
 }

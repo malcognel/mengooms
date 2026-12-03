@@ -8,8 +8,10 @@
 //   sculpt Sculptural (tượng): hình bao tương đương, men đọng rãnh
 // handle: món có quai, diện tích × 1,1. vi: tên tiếng Việt trong tài liệu, hiện dưới tên và dùng để tìm.
 // Phân Shallow Bowl, Cylinder Vase, Jar, Pitcher, Spoon, Lid vào nhóm là tớ chọn theo hình dáng; tài liệu không ghi rõ.
+// Danh sách sửa được ở Settings > Forms (2026-12-03): bản đã sửa lưu trong Prefs 'formList' theo tài khoản; chưa sửa thì dùng DEFAULT_FORM_GROUPS.
+import { Prefs } from '../core/prefs.js';
 
-export const FORM_GROUPS = [
+export const DEFAULT_FORM_GROUPS = [
   { title: 'Drinkware', items: [
     { name: 'Mug', vi: 'Cốc có quai', shape: 'open', handle: true },
     { name: 'Cup / Tumbler', vi: 'Ly không quai', shape: 'open' },
@@ -46,7 +48,23 @@ export const FORM_GROUPS = [
   ] },
 ];
 
-const BY_NAME = new Map(FORM_GROUPS.flatMap((g) => g.items).map((f) => [f.name.toLowerCase(), f]));
+const KEY = 'formList';
+export const SHAPES = ['open', 'narrow', 'flat', 'tile', 'sculpt', 'custom'];
+
+/** Danh sách đang dùng: bản người dùng đã sửa, hoặc mặc định. */
+export function formGroups() {
+  const saved = Prefs.get(KEY);
+  if (!Array.isArray(saved) || !saved.length) return DEFAULT_FORM_GROUPS;
+  return saved
+    .map((g) => ({ title: String(g.title || 'Other'), items: (g.items || []).filter((f) => f?.name).map((f) => ({ name: String(f.name), vi: f.vi || '', shape: SHAPES.includes(f.shape) ? f.shape : 'open', handle: !!f.handle })) }))
+    .filter((g) => g.items.length);
+}
+
+export const Forms = {
+  isCustomized: () => Array.isArray(Prefs.get(KEY)) && Prefs.get(KEY).length > 0,
+  save: (groups) => Prefs.set({ [KEY]: groups.filter((g) => g.items.length) }),
+  reset: () => Prefs.set({ [KEY]: null }),
+};
 
 export const SHAPE_LABELS = {
   open: 'Open hollow: inside + outside',
@@ -59,5 +77,8 @@ export const SHAPE_LABELS = {
 
 /** Thông tin form theo tên (không phân biệt hoa thường), hoặc null với tên tự gõ trước đây. */
 export function formInfo(name) {
-  return BY_NAME.get(String(name || '').trim().toLowerCase()) || null;
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return null;
+  for (const g of formGroups()) for (const f of g.items) if (f.name.toLowerCase() === key) return f;
+  return null;
 }

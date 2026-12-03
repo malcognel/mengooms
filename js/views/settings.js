@@ -16,6 +16,7 @@ import { openTwoFactor } from '../ui/two-factor.js';
 import { openHelpfulTips } from './helpful-tips.js';
 import { LibrarySheets } from './library-sheets.js';
 import { openGlazeRules } from './glaze-rules-sheet.js';
+import { formGroups } from '../data/forms.js';
 import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js';
 
 const go = (hash) => Router.navigate(hash);
@@ -40,9 +41,10 @@ function draw(data) {
   const visible = stages.filter((s) => s.is_visible !== false).length;
   const appearance = Prefs.get('appAppearance') || 'System';
   const loggedIn = Auth.isLoggedIn();
+  const formCount = formGroups().reduce((n, g) => n + g.items.length, 0);
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Settings</h1></div>
-    <div class="section"><div class="section-title">Workflow</div><div class="group">${link('#edit-stages', 'Edit Stages', `${visible} of ${stages.length} stages visible`)}</div></div>
+    <div class="section"><div class="section-title">Workflow</div><div class="group">${link('#edit-stages', 'Edit Stages', `${visible} of ${stages.length} stages visible`)}${link('#forms', 'Forms', `${formCount} forms in ${formGroups().length} groups: add, rename or delete`)}</div></div>
     <div class="section"><div class="section-title">Defaults</div><div class="group">
       ${picker('set-clay', 'Default Clay', Prefs.get('onboardingDefaultClay'))}
       ${picker('set-method', 'Default Method', Prefs.get('onboardingDefaultFormingMethod'))}
@@ -51,7 +53,7 @@ function draw(data) {
       ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}
       <button type="button" class="row row-link row-btn" id="set-glaze-rules"><span class="grow"><span>Glaze Usage Rules</span><span class="caption">How much glaze each method uses, for glaze cost</span></span>${icon('chevronRight', 14)}</button></div></div>
     <div class="section"><div class="section-title">Stats</div><div class="group">
-      ${[['Projects', counts.projects], ['Glazes', counts.glazes], ['Kilns', counts.studios], ['Clays', counts.clays]]
+      ${[['Projects', counts.projects], ['Glazes', counts.glazes], ['Kilns', counts.studios], ['Clays', counts.clays], ['Forms', formCount]]
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
     <div class="section"><div class="section-title">About</div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
     <div class="section"><div class="section-title">Appearance</div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>

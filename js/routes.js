@@ -12,6 +12,7 @@ import { CommunityView } from './views/community.js';
 import { SettingsView, KilnsView } from './views/settings.js';
 import { AdminView } from './views/admin.js';
 import { BackupsView } from './views/backups.js';
+import { FormsView } from './views/forms-page.js';
 
 export function registerRoutes(router) {
   router.register('#login', LoginView);
@@ -29,6 +30,7 @@ export function registerRoutes(router) {
   router.register('#glaze-components', GlazeComponentsView);
   router.register('#clay-costs', ClayCostsView);
   router.register('#edit-stages', EditStagesView);
+  router.register('#forms', FormsView);
   router.register('#settings', SettingsView);
   router.register('#kilns', KilnsView);
   router.register('#admin', AdminView);
