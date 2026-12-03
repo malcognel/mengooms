@@ -86,18 +86,53 @@ function clayCost(p) {
   return c.unit === 'kg' ? c.cost_per_unit * lbs * 0.453592 : c.cost_per_unit * lbs;
 }
 
-/** Tổng men ước lượng của mọi lần tráng trên món: { dryG, ml, cost, priced, unpriced } hoặc null khi chưa có kích thước. */
-function glazeTotals(p) {
+
+/**
+ * Bảng tiền vật liệu: một dòng đất, một dòng mỗi lớp men, rồi tổng.
+ * Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
+ */
+function costLines(p) {
+  const lines = [];
+  const kg = totalOz(p) / 35.274;
+  const clayRec = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
+  if (p.clay_body || kg > 0) {
+    const w = kg > 0 ? `${Math.round(kg * 1000) / 1000} kg` : '';
+    if (!p.clay_body) lines.push({ label: 'Clay', detail: w, amount: null, hint: 'Choose a clay body' });
+    else if (!(kg > 0)) lines.push({ label: 'Clay', detail: p.clay_body, amount: null, hint: 'Add the wet weight' });
+    else if (!clayRec) lines.push({ label: 'Clay', detail: `${p.clay_body} · ${w}`, amount: null, hint: 'No price: add it in Edit Clay or Clay Costs' });
+    else {
+      const perKg = clayRec.unit === 'lb' ? clayRec.cost_per_unit / 0.453592 : clayRec.cost_per_unit;
+      lines.push({ label: 'Clay', detail: `${p.clay_body} · ${w} × ${Money.vnd(perKg)}/kg`, amount: clayCost(p) });
+    }
+  }
   const rules = GlazeUsage.rules();
-  const list = apps().map((a) => GlazeUsage.estimate(a, p, st.ctx.glazesById[a.glaze_id], rules)).filter(Boolean);
-  if (!list.length) return null;
-  return {
-    dryG: list.reduce((s, e) => s + e.dryG, 0), ml: list.reduce((s, e) => s + e.ml, 0),
-    cost: list.reduce((s, e) => s + (e.cost || 0), 0), unpriced: list.filter((e) => e.cost == null).length,
-  };
+  for (const a of apps()) {
+    const g = st.ctx.glazesById[a.glaze_id];
+    const e = GlazeUsage.estimate(a, p, g, rules);
+    const label = `Glaze #${a.sequence}`;
+    const name = `${g ? g.name : 'Unknown Glaze'} · ${applicationSummary(a)}`;
+    if (!e) lines.push({ label, detail: name, amount: null, hint: 'Add the dimensions' });
+    else if (e.cost == null) lines.push({ label, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: null, hint: 'No price: add it on the glaze page' });
+    else lines.push({ label, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: e.cost });
+  }
+  return lines;
 }
 
-function estCost(p) { return clayCost(p) + (glazeTotals(p)?.cost || 0); }
+function costHtml() {
+  const p = st.draft;
+  const lines = costLines(p);
+  if (!lines.length) return '';
+  const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
+  const missing = lines.filter((l) => l.amount == null).length;
+  const profit = p.sale_price > 0 && total > 0 ? p.sale_price - total : null;
+  const line = (l) => `<div class="pd-row cost-row"><span class="pd-row-k">${esc(l.label)}</span><span class="pd-row-v"><span>${esc(l.detail)}</span>${l.hint ? `<span class="caption">${esc(l.hint)}</span>` : ''}</span><span class="cost-amt ${l.amount == null ? 'muted' : ''}">${l.amount == null ? '—' : Money.vnd(l.amount)}</span></div>`;
+  return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">MATERIAL COST</span></div><div class="pd-card">
+    ${lines.map(line).join('')}
+    <div class="pd-row cost-row cost-total"><span class="pd-row-k">TOTAL</span><span class="pd-row-v">${missing ? `<span class="caption">${missing} item${missing === 1 ? '' : 's'} without a cost</span>` : ''}</span><span class="cost-amt">${Money.both(total)}</span></div>
+    ${p.sale_price > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">SALE PRICE</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(p.sale_price)}</span></div>` : ''}
+    ${profit !== null ? `<div class="pd-row cost-row ${profit >= 0 ? 'sage' : 'danger'}"><span class="pd-row-k">PROFIT</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(profit)}</span></div>` : ''}
+  </div><div class="caption">Glaze amounts are estimates from the piece size${GlazeUsage.area(p) > 0 ? ` (surface ≈ ${Math.round(GlazeUsage.area(p))} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight × the clay price.</div></section>`;
+}
 
 // ---------- Markup ----------
 function draw() {
@@ -160,8 +195,6 @@ function aboutHtml() {
   const kiln = kilnOf();
   const fired = firedEstimate(p);
   if (!st.editing) {
-    const cost = estCost(p);
-    const profit = p.sale_price && cost ? p.sale_price - cost : null;
     const kilnHtml = p.studio_name
       ? `<details class="pd-kiln"><summary><span class="pd-row-k">KILN</span><span class="pd-row-v">${esc(p.studio_name)}</span></summary>
         ${kiln ? row('Bisque Cone', esc(kiln.bisque_cone_temp)) + row('Firing Cone', esc(kiln.firing_cone_temp)) + row('Firing Type', esc(kiln.firing_type)) + row('Kiln Type', esc(kiln.default_kiln_type))
@@ -176,16 +209,7 @@ function aboutHtml() {
       ${row('DIMENSIONS', esc(dimsText(p)) || '—')}
       ${fired}${kilnHtml}
       ${row('CUSTOMER', esc(p.customer_tag))}${row('ORDER #', esc(p.order_number))}
-      ${(() => {
-    const gt = glazeTotals(p);
-    if (!gt) return '';
-    const note = gt.unpriced ? ` <span class="muted">(${gt.unpriced} without price)</span>` : '';
-    return row('GLAZE (EST.)', `${esc(GlazeUsage.describe(gt))} <span class="muted">on ${Math.round(GlazeUsage.area(p))} cm²</span>${gt.cost > 0 ? ` · ${Money.both(gt.cost)}` : ''}${note}`);
-  })()}
-      ${cost > 0 ? row('EST. COST', Money.both(cost), 'terracotta') : ''}
-      ${p.sale_price > 0 ? row('SALE PRICE', Money.both(p.sale_price), 'sage') : ''}
-      ${profit !== null ? row('PROFIT', Money.both(profit), profit >= 0 ? 'sage' : 'danger') : ''}
-    </div></section>`;
+    </div></section>${costHtml()}`;
   }
   const lb = (p.weight_unit || 'lb') === 'lb';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div>
