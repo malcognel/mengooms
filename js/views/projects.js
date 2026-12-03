@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=414613ec66';
-import { Store } from '../core/store.js?v=414613ec66';
-import { Router } from '../core/router.js?v=414613ec66';
-import { Images } from '../core/images.js?v=414613ec66';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=414613ec66';
-import { Library } from '../data/library.js?v=414613ec66';
+import { esc, debounce } from '../core/dom.js?v=4f21007003';
+import { Store } from '../core/store.js?v=4f21007003';
+import { Router } from '../core/router.js?v=4f21007003';
+import { Images } from '../core/images.js?v=4f21007003';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=4f21007003';
+import { Library } from '../data/library.js?v=4f21007003';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=414613ec66';
-import { icon } from '../ui/icons.js?v=414613ec66';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=414613ec66';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=414613ec66';
-import { deleteRecord } from './piece-actions.js?v=414613ec66';
-import { StageSheets } from './stage-sheets.js?v=414613ec66';
-import { openCombineSheet } from './combine-sheet.js?v=414613ec66';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=414613ec66';
+} from '../data/derive.js?v=4f21007003';
+import { icon } from '../ui/icons.js?v=4f21007003';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=4f21007003';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=4f21007003';
+import { deleteRecord } from './piece-actions.js?v=4f21007003';
+import { StageSheets } from './stage-sheets.js?v=4f21007003';
+import { openCombineSheet } from './combine-sheet.js?v=4f21007003';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=4f21007003';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -176,7 +176,7 @@ function cardHtml(entry) {
       <span class="pj-badges">${rec.is_shared_with_me ? `<span class="badge badge--terracotta">${icon('people', 11)}Shared</span>` : ''}${stageHtml(entry)}</span>
     </span>
     ${state.combine || rec.is_shared_only ? '' : `<button type="button" class="pj-next" data-next title="Move to the next stage" aria-label="Next step for ${esc(name)}">Next ${icon('chevronRight', 12)}</button>`}
-    ${state.combine ? '' : `<button type="button" class="icon-link pj-more" data-more aria-label="Actions for ${esc(name)}">${icon('chevrons', 16)}</button>`}
+    ${state.combine ? '' : `<button type="button" class="icon-link pj-more" data-more aria-label="Actions for ${esc(name)}">${icon('dotsThree', 20)}</button>`}
   </div>`;
 }
 

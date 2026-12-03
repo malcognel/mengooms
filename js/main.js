@@ -1,14 +1,14 @@
 // Entry point: boot services, register routes, start the router.
-import { server } from './mock/server.js?v=414613ec66';
-import { Auth } from './core/auth.js?v=414613ec66';
-import { Prefs } from './core/prefs.js?v=414613ec66';
-import { Identity } from './core/identity.js?v=414613ec66';
-import { Router, LANDING } from './core/router.js?v=414613ec66';
-import { Shell } from './ui/shell.js?v=414613ec66';
-import { enableSelectSearch } from './ui/overlay.js?v=414613ec66';
-import { FolderBackup } from './core/folder-backup.js?v=414613ec66';
-import { DriveSync } from './core/drive-sync.js?v=414613ec66';
-import { registerRoutes } from './routes.js?v=414613ec66';
+import { server } from './mock/server.js?v=4f21007003';
+import { Auth } from './core/auth.js?v=4f21007003';
+import { Prefs } from './core/prefs.js?v=4f21007003';
+import { Identity } from './core/identity.js?v=4f21007003';
+import { Router, LANDING } from './core/router.js?v=4f21007003';
+import { Shell } from './ui/shell.js?v=4f21007003';
+import { enableSelectSearch } from './ui/overlay.js?v=4f21007003';
+import { FolderBackup } from './core/folder-backup.js?v=4f21007003';
+import { DriveSync } from './core/drive-sync.js?v=4f21007003';
+import { registerRoutes } from './routes.js?v=4f21007003';
 
 const PUBLIC_SHELL_HIDDEN = ['#login'];
 

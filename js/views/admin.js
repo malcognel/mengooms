@@ -1,13 +1,13 @@
 // Administration: who can sign in, and what each account may do. Only administrators get here.
 // The accounts live in this browser (see js/mock/accounts.js), so this page manages this browser's users.
-import { esc, fmtDateTime } from '../core/dom.js?v=414613ec66';
-import { Auth } from '../core/auth.js?v=414613ec66';
-import { Router } from '../core/router.js?v=414613ec66';
-import { server } from '../mock/server.js?v=414613ec66';
-import { icon } from '../ui/icons.js?v=414613ec66';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=414613ec66';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=414613ec66';
-import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=414613ec66';
+import { esc, fmtDateTime } from '../core/dom.js?v=4f21007003';
+import { Auth } from '../core/auth.js?v=4f21007003';
+import { Router } from '../core/router.js?v=4f21007003';
+import { server } from '../mock/server.js?v=4f21007003';
+import { icon } from '../ui/icons.js?v=4f21007003';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=4f21007003';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=4f21007003';
+import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=4f21007003';
 
 let host = null;
 let me = null;
@@ -99,7 +99,7 @@ function draw({ users, allowSignup }) {
       ${users.map((u) => `<div class="row">
         <span class="grow"><span>${esc(u.email)} ${badges(u)}</span>
           <span class="caption">${u.records} records · ${u.backups} backups · created ${esc(when(u.created_at))} · last sign-in ${esc(when(u.last_sign_in_at))}</span></span>
-        <button type="button" class="icon-link" data-more="${esc(u.id)}" aria-label="Options for ${esc(u.email)}">${icon('chevrons', 16)}</button></div>`).join('')}</div></div>
+        <button type="button" class="icon-link" data-more="${esc(u.id)}" aria-label="Options for ${esc(u.email)}">${icon('dotsThree', 20)}</button></div>`).join('')}</div></div>
     <div class="section"><div class="section-title">Sign up</div><div class="group"><div class="row">${segmented('ad-signup', [{ value: 'open', label: 'Anyone can sign up' }, { value: 'closed', label: 'Admin creates users' }], allowSignup ? 'open' : 'closed', 'segmented--full')}</div></div>
       <div class="section-footer">When sign-up is closed, the sign-in page has no Sign up link and only you can add users.</div></div>`;
   bindBack(host, (h) => Router.navigate(h));

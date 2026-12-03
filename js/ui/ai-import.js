@@ -1,11 +1,11 @@
 // Sheet "Fill with AI": nhập link, ảnh hoặc ghi chú, bấm Extract mới gửi đi.
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
-import { esc } from '../core/dom.js?v=414613ec66';
-import { Images } from '../core/images.js?v=414613ec66';
-import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=414613ec66';
-import { icon } from './icons.js?v=414613ec66';
-import { openSheet, openMenu, toast } from './overlay.js?v=414613ec66';
-import { confirmRemove } from './photo-tools.js?v=414613ec66';
+import { esc } from '../core/dom.js?v=4f21007003';
+import { Images } from '../core/images.js?v=4f21007003';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=4f21007003';
+import { icon } from './icons.js?v=4f21007003';
+import { openSheet, openMenu, toast } from './overlay.js?v=4f21007003';
+import { confirmRemove } from './photo-tools.js?v=4f21007003';
 
 const HELP = {
   clay: 'a link to the clay page, or a photo of the bag or label',

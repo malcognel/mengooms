@@ -1,15 +1,15 @@
 // Backup history: a snapshot of the account's data is saved a few seconds after every change.
 // Restore a snapshot, back up now, download a file, or restore from a file.
 // `#backups` is your own history; `#backups/<id>` is another account's (administrators only).
-import { esc, fmtDateTime } from '../core/dom.js?v=414613ec66';
-import { Auth } from '../core/auth.js?v=414613ec66';
-import { Router } from '../core/router.js?v=414613ec66';
-import { server } from '../mock/server.js?v=414613ec66';
-import { icon } from '../ui/icons.js?v=414613ec66';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=414613ec66';
-import { FolderBackup } from '../core/folder-backup.js?v=414613ec66';
-import { DriveSync } from '../core/drive-sync.js?v=414613ec66';
-import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=414613ec66';
+import { esc, fmtDateTime } from '../core/dom.js?v=4f21007003';
+import { Auth } from '../core/auth.js?v=4f21007003';
+import { Router } from '../core/router.js?v=4f21007003';
+import { server } from '../mock/server.js?v=4f21007003';
+import { icon } from '../ui/icons.js?v=4f21007003';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=4f21007003';
+import { FolderBackup } from '../core/folder-backup.js?v=4f21007003';
+import { DriveSync } from '../core/drive-sync.js?v=4f21007003';
+import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=4f21007003';
 
 const REASONS = { auto: 'Automatic', manual: 'Manual', 'before restore': 'Before a restore', 'before import': 'Before a file import' };
 const POLL_MS = 5000;
@@ -115,7 +115,7 @@ function draw(items) {
     <div class="section"><div class="section-title">Snapshots (${items.length})</div>
       ${items.length ? `<div class="group">${items.map((m) => `<div class="row">
         <span class="grow"><span>${esc(when(m.at))}</span><span class="caption">${esc(REASONS[m.reason] || m.reason)} · ${esc(summary(m))} · ${size(m.bytes || 0)}</span></span>
-        <button type="button" class="icon-link" data-more="${esc(m.id)}" aria-label="Options for the backup of ${esc(when(m.at))}">${icon('chevrons', 16)}</button></div>`).join('')}</div>`
+        <button type="button" class="icon-link" data-more="${esc(m.id)}" aria-label="Options for the backup of ${esc(when(m.at))}">${icon('dotsThree', 20)}</button></div>`).join('')}</div>`
       : '<div class="caption">Nothing yet. Make a change, or tap Back up now.</div>'}</div>`;
 
   bindBack(host, (h) => Router.navigate(h));
