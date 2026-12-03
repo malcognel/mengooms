@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=f752898bbd';
-import { Store } from '../core/store.js?v=f752898bbd';
-import { Images } from '../core/images.js?v=f752898bbd';
-import { Records } from '../data/records.js?v=f752898bbd';
-import { icon } from './icons.js?v=f752898bbd';
-import { openMenu, toast } from './overlay.js?v=f752898bbd';
-import { openLightbox } from './lightbox.js?v=f752898bbd';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=f752898bbd';
+import { esc } from '../core/dom.js?v=d7c394ad30';
+import { Store } from '../core/store.js?v=d7c394ad30';
+import { Images } from '../core/images.js?v=d7c394ad30';
+import { Records } from '../data/records.js?v=d7c394ad30';
+import { icon } from './icons.js?v=d7c394ad30';
+import { openMenu, toast } from './overlay.js?v=d7c394ad30';
+import { openLightbox } from './lightbox.js?v=d7c394ad30';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=d7c394ad30';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -116,7 +116,7 @@ export function bindAlbum(el, id, st) {
     draw();
     undoToast('Photo removed', () => {
       const live = el.querySelector(`#${id}`);
-      if (st.saved || !live) { toast('Already saved. Add the photo again if you need it.'); return; }
+      if (st.saved || st.dead || !live) { toast('Already saved. Add the photo again if you need it.'); return; }
       st.items.splice(Math.min(at, st.items.length), 0, it);
       st.removed = st.removed.filter((p) => p !== it.photo);
       if (live === box) draw(); else bindAlbum(el, id, st); // trang vẽ lại khung: gắn lại vào khung mới
@@ -148,6 +148,7 @@ export function bindAlbum(el, id, st) {
         ] }]);
       };
     });
+    st.onChange?.();
   };
   const add = async (capture) => {
     const files = capture ? [await Images.pick({ capture: true })].filter(Boolean) : await Images.pick({ multiple: true });

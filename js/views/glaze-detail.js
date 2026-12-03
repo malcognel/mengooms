@@ -1,25 +1,25 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=f752898bbd';
-import { Store } from '../core/store.js?v=f752898bbd';
-import { Router } from '../core/router.js?v=f752898bbd';
-import { Images } from '../core/images.js?v=f752898bbd';
-import { Records } from '../data/records.js?v=f752898bbd';
-import { Library } from '../data/library.js?v=f752898bbd';
+import { esc, fmtDate } from '../core/dom.js?v=d7c394ad30';
+import { Store } from '../core/store.js?v=d7c394ad30';
+import { Router } from '../core/router.js?v=d7c394ad30';
+import { Images } from '../core/images.js?v=d7c394ad30';
+import { Records } from '../data/records.js?v=d7c394ad30';
+import { Library } from '../data/library.js?v=d7c394ad30';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=f752898bbd';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=f752898bbd';
-import { icon } from '../ui/icons.js?v=f752898bbd';
-import { Money, Pack } from '../core/money.js?v=f752898bbd';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=f752898bbd';
-import { openLightbox } from '../ui/lightbox.js?v=f752898bbd';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=f752898bbd';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=f752898bbd';
-import { openTileDetail } from './test-tiles.js?v=f752898bbd';
-import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=f752898bbd';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=f752898bbd';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=f752898bbd';
+} from '../data/derive.js?v=d7c394ad30';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=d7c394ad30';
+import { icon } from '../ui/icons.js?v=d7c394ad30';
+import { Money, Pack } from '../core/money.js?v=d7c394ad30';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=d7c394ad30';
+import { openLightbox } from '../ui/lightbox.js?v=d7c394ad30';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=d7c394ad30';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=d7c394ad30';
+import { openTileDetail } from './test-tiles.js?v=d7c394ad30';
+import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=d7c394ad30';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=d7c394ad30';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d7c394ad30';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -109,8 +109,9 @@ function recipeHtml() {
 
 function resultsHtml() {
   // Đã có album ảnh thì bỏ mục RESULTS (2026-12-03, chủ dự án yêu cầu): ảnh quản lý trong album.
-  if (ctx.photos.some((p) => p.glaze_id === g.id)) return '';
   const entries = resultEntries();
+  // Chỉ ẩn khi đã có album và không còn ảnh kết quả nào để quản lý.
+  if (!entries.length && ctx.photos.some((p) => p.glaze_id === g.id)) return '';
   const feat = featured();
   let shown;
   if (S.viewAll) shown = entries;
@@ -200,6 +201,7 @@ function draw() {
   const matching = ctx.studios.filter((k) => k.firing_cone_temp === g.cone_temp);
   const apps = [...(ctx.appsByGlaze[g.id] || [])].sort(byNewest('created_at'));
   const e = S.editing;
+  if (!S.album) { S.album = loadAlbum('glaze', g, ctx.photos); S.albumSig = albumSig(S.album); }
   host.innerHTML = `
     <div class="detail-header">
       <button type="button" class="btn-back" id="gd-back">&larr; Glazes</button>
@@ -218,7 +220,8 @@ function draw() {
             <div class="gd-fire">${esc(g.firing_range || g.cone_temp || '')}</div>`}
         </div>
       </div>
-      ${e && S.album ? `<section class="gd-sec">${albumHtml('gd-album')}</section>` : ''}
+      <section class="gd-sec">${albumHtml('gd-album')}
+        <div class="gd-album-bar" id="gd-album-bar" hidden><button type="button" class="btn btn-primary btn-sm" id="gd-album-save">Save photos</button><button type="button" class="link-btn" id="gd-album-reset">Discard changes</button></div></section>
       <div class="gd-chips">
         <span class="badge badge--muted">${icon('flame', 11)}${esc(g.firing_range || g.cone_temp)}</span>
         <button type="button" class="badge ${g.is_food_safe ? 'badge--sage' : 'badge--muted'}" id="gd-food" ${e ? '' : 'disabled'}>${icon(g.is_food_safe ? 'check' : 'close', 11)}${g.is_food_safe ? 'Food Safe' : 'Not Food Safe'}</button>
@@ -243,11 +246,18 @@ function draw() {
   bind();
 }
 
+/** Bỏ album đang sửa (đánh dấu để Undo của bản cũ không khôi phục nhầm). */
+const dropAlbum = () => { if (S?.album) S.album.dead = true; if (S) S.album = null; };
+const albumSig = (a) => `${a.items.map((i) => i.key).join()}|${a.cover}|${a.hover}|${a.removed.length}`;
+
 function bind() {
   const $ = (id) => host.querySelector(`#${id}`);
   const guard = (work) => async (...a) => { try { await work(...a); } catch (err) { toast(`Something went wrong: ${err.message}`, 5000); } };
   $('gd-back').onclick = () => Router.navigate('#glazes');
   $('gd-edit').onclick = guard(async () => {
+    if (S.saving) return;
+    S.saving = true;
+    try {
     if (S.editing) {
       const v = (id) => ($(id) ? $(id).value.trim() : undefined);
       const pics = S.album ? await saveAlbum(S.album, g.id) : {};
@@ -266,8 +276,8 @@ function bind() {
     }
     S.editing = !S.editing;
     S.suppliers = null;
-    S.album = S.editing ? loadAlbum('glaze', g, ctx.photos) : null;
-    if (S.editing) draw(); else await reload(); // sau khi lưu nạp lại để thấy ảnh album mới
+    if (S.editing) draw(); else { dropAlbum(); await reload(); } // sau khi lưu nạp lại để thấy ảnh album mới
+    } finally { S.saving = false; }
   });
   const food = $('gd-food');
   if (food && S.editing) food.onclick = guard(async () => { await saveGlaze({ is_food_safe: !g.is_food_safe }); draw(); });
@@ -296,7 +306,24 @@ function bind() {
     if (all.length) openLightbox(all, 0); else if (path) openLightbox([path], 0);
   };
 
-  if ($('gd-album') && S.album) bindAlbum(host, 'gd-album', S.album);
+  if ($('gd-album') && S.album) {
+    // Hiện nút "Save photos" khi album có thay đổi chưa lưu (không cần bấm Edit).
+    const st = S.album;
+    st.onChange = () => { const b = $('gd-album-bar'); if (b) b.hidden = albumSig(st) === S.albumSig; };
+    bindAlbum(host, 'gd-album', st);
+    $('gd-album-save').onclick = guard(async () => {
+      if (st.busy) return;
+      st.busy = true;
+      try {
+        const pics = await saveAlbum(st, g.id);
+        if (pics.display_thumbnail_path) pics.display_photo_project_id = null;
+        await saveGlaze(pics);
+        dropAlbum();
+        await reload();
+      } finally { st.busy = false; }
+    });
+    $('gd-album-reset').onclick = () => { dropAlbum(); draw(); };
+  }
   if ($('gd-sup')) bindSuppliers(host, 'gd-sup', S.suppliers, Pack.GLAZE_UNITS);
   $('gd-recipe-toggle').onclick = () => { S.showRecipe = !S.showRecipe; draw(); };
   bindSegmented(host, 'gd-unit', (u) => { S.unit = u; draw(); });
@@ -467,7 +494,7 @@ export const GlazeDetailView = {
       host.querySelector('[data-act="home"]').onclick = () => Router.navigate('#glazes');
       return;
     }
-    if (S) { S.suppliers = null; S.editing = false; S.album = null; } // luôn vào ở chế độ xem, nạp lại từ bản ghi
+    if (S) { S.suppliers = null; S.editing = false; dropAlbum(); } // luôn vào ở chế độ xem, nạp lại từ bản ghi
     if (!S || S.id !== id) S = { id, album: null, editing: false, showRecipe: false, showResults: true, showAnalytics: false, viewAll: false, unit: 'g', expanded: null, addResult: null };
     draw();
   },
