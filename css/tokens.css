@@ -2,6 +2,15 @@
    Tên Moon (piccolo, goku, gohan...) nằm ở nhóm --moon-*; các biến cũ (--bg, --accent...) ánh xạ vào đó.
    Giá trị lấy từ Figma: Colors > Main colours (sáng/tối) và Supportive colours.
    Hai giá trị đo từ ảnh chụp vì Figma trả dạng hình: jiren (sáng #e9e8f6, tối #201d41), heles tối (đo #1e1e1e trên nền #0b0b0b, tương đương trắng 8% nên dùng rgba). */
+/* Font DM Sans của Moon, nạp từ file trong app (fonts/DMSans.ttf, bản variable opsz+wght từ google/fonts, giấy phép OFL trong fonts/OFL.txt). Không gọi mạng. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fonts/DMSans.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Moon / Light */
   --moon-piccolo: #4e46b4;

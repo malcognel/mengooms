@@ -1,18 +1,18 @@
 /* Login screen. */
 .login { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 24px; }
 .login-title { margin-bottom: 4px; font-size: 28px; font-weight: 700; }
-.login-subtitle { margin-bottom: 32px; font-size: 15px; color: var(--text-2); }
+.login-subtitle { margin-bottom: 32px; font-size: 16px; color: var(--text-2); }
 .login-form { width: 100%; max-width: 360px; }
-.login-footer { margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-3); }
+.login-footer { margin-top: 24px; text-align: center; font-size: 14px; color: var(--text-3); }
 .login-switch { margin-top: 12px; text-align: center; }
 .login-switch button { border: none; background: none; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; }
 
-.divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; font-size: 13px; color: var(--text-3); }
+.divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; font-size: 14px; color: var(--text-3); }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 
 /* Two-step verification set-up. */
 .tf-qr { display: flex; justify-content: center; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
 .tf-qr svg { max-width: 100%; height: auto; }
-.tf-key { padding: 10px 12px; border-radius: 10px; background: var(--fill); font: 600 15px/1.4 ui-monospace, Consolas, monospace; letter-spacing: 0.05em; word-break: break-all; user-select: all; }
+.tf-key { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--fill); font: 600 15px/1.4 ui-monospace, Consolas, monospace; letter-spacing: 0.05em; word-break: break-all; user-select: all; }
 .tf-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tf-codes code { padding: 8px 10px; border-radius: 8px; background: var(--fill); font: 600 15px ui-monospace, Consolas, monospace; text-align: center; user-select: all; }
