@@ -1,7 +1,7 @@
 // Full-screen photo viewer: arrows, keys, backdrop click to close.
-import { Images } from '../core/images.js?v=b3137e9740';
-import { icon } from './icons.js?v=b3137e9740';
-import { esc } from '../core/dom.js?v=b3137e9740';
+import { Images } from '../core/images.js?v=fa8a6cb88e';
+import { icon } from './icons.js?v=fa8a6cb88e';
+import { esc } from '../core/dom.js?v=fa8a6cb88e';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {

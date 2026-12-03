@@ -1,10 +1,10 @@
 // Tiền vật liệu của một món: một dòng đất, một dòng mỗi lớp men (2026-12-03).
 // Dùng ở trang dự án (js/views/project-detail.js) và trang Collection (js/views/collection-detail.js).
 // Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
-import { Money, Pack } from '../core/money.js?v=b3137e9740';
-import { GlazeUsage } from './glaze-usage.js?v=b3137e9740';
-import { applicationSummary } from './derive.js?v=b3137e9740';
-import { FiringCost } from './firing-cost.js?v=b3137e9740';
+import { Money, Pack } from '../core/money.js?v=fa8a6cb88e';
+import { GlazeUsage } from './glaze-usage.js?v=fa8a6cb88e';
+import { applicationSummary } from './derive.js?v=fa8a6cb88e';
+import { FiringCost } from './firing-cost.js?v=fa8a6cb88e';
 
 /** Cân nặng đã nhập, đổi ra kg (chưa quy về ướt). */
 const enteredKg = (p) => ((p.weight_unit || 'lb') === 'kg'
