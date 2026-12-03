@@ -3,10 +3,10 @@
 //   - xóa ảnh luôn hỏi xác nhận và có thanh "Undo" vài giây;
 //   - nút X nhỏ ở góc ô ảnh.
 // sort_order là mili giây kiểu thời gian. Ảnh chưa có sort_order dùng thời gian chụp, nên ảnh mới thêm luôn nằm cuối.
-import { Store } from '../core/store.js?v=b031fc0b30';
-import { photoKey, byPhotoOrder } from '../data/derive.js?v=b031fc0b30';
-import { icon } from './icons.js?v=b031fc0b30';
-import { confirmDialog, toast } from './overlay.js?v=b031fc0b30';
+import { Store } from '../core/store.js?v=d5a6eaf55c';
+import { photoKey, byPhotoOrder } from '../data/derive.js?v=d5a6eaf55c';
+import { icon } from './icons.js?v=d5a6eaf55c';
+import { confirmDialog, toast } from './overlay.js?v=d5a6eaf55c';
 
 export { photoKey, byPhotoOrder };
 
@@ -168,4 +168,33 @@ export function enableDragSort(box, { item = '[data-sort]', onSort }) {
   // Khi đã kéo bằng cảm ứng thì không cho trang cuộn.
   box.addEventListener('touchmove', (e) => { if (d?.on) e.preventDefault(); }, { passive: false });
   box.addEventListener('dragstart', (e) => e.preventDefault()); // không kéo ảnh ra ngoài của trình duyệt
+}
+
+/**
+ * Dán ảnh (Ctrl+V / Cmd+V) vào một khung ảnh (2026-12-03). scope: phần tử chứa khung (sheet hoặc trang);
+ * onFiles(files): nhận mọi ảnh trong clipboard, trả khi xử lý xong. Chỉ nhận khi scope đang hiện và nằm trong sheet trên cùng
+ * (hoặc không có sheet nào mở), không có hộp thoại, menu, xem ảnh. Clipboard kèm chữ mà đang gõ trong ô nhập thì để yên.
+ * Gọi lại với cùng scope thì thay listener cũ. Trả hàm gỡ listener.
+ */
+export function bindPasteImages(scope, onFiles, { enabled = () => true } = {}) {
+  scope._pasteOff?.();
+  let busy = false;
+  const off = () => { document.removeEventListener('paste', fn); if (scope._pasteOff === off) scope._pasteOff = null; };
+  async function fn(e) {
+    if (!scope.isConnected) { off(); return; }
+    if (!enabled() || !scope.getClientRects().length) return;
+    const sheets = document.querySelectorAll('.sheet');
+    if (sheets.length && !sheets[sheets.length - 1].contains(scope)) return;
+    if (document.querySelector('.alert-backdrop, .menu, .lightbox')) return;
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    if (e.clipboardData.getData('text/plain') && /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return;
+    e.preventDefault();
+    if (busy) { toast('Still saving the previous photo.'); return; }
+    busy = true;
+    try { await onFiles(files); } catch (err) { toast(err.message); } finally { busy = false; }
+  }
+  scope._pasteOff = off;
+  document.addEventListener('paste', fn);
+  return off;
 }

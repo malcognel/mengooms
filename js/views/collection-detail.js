@@ -1,33 +1,33 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=b031fc0b30';
-import { esc } from '../core/dom.js?v=b031fc0b30';
-import { Store } from '../core/store.js?v=b031fc0b30';
-import { Router } from '../core/router.js?v=b031fc0b30';
-import { Images } from '../core/images.js?v=b031fc0b30';
-import { FORMING_METHODS } from '../data/constants.js?v=b031fc0b30';
-import { Records } from '../data/records.js?v=b031fc0b30';
-import { Library } from '../data/library.js?v=b031fc0b30';
-import { GlazeUsage } from '../data/glaze-usage.js?v=b031fc0b30';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=b031fc0b30';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=b031fc0b30';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=b031fc0b30';
+import { Money } from '../core/money.js?v=d5a6eaf55c';
+import { esc } from '../core/dom.js?v=d5a6eaf55c';
+import { Store } from '../core/store.js?v=d5a6eaf55c';
+import { Router } from '../core/router.js?v=d5a6eaf55c';
+import { Images } from '../core/images.js?v=d5a6eaf55c';
+import { FORMING_METHODS } from '../data/constants.js?v=d5a6eaf55c';
+import { Records } from '../data/records.js?v=d5a6eaf55c';
+import { Library } from '../data/library.js?v=d5a6eaf55c';
+import { GlazeUsage } from '../data/glaze-usage.js?v=d5a6eaf55c';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=d5a6eaf55c';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=d5a6eaf55c';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=d5a6eaf55c';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
-} from '../data/derive.js?v=b031fc0b30';
-import { icon } from '../ui/icons.js?v=b031fc0b30';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=b031fc0b30';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=b031fc0b30';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=b031fc0b30';
-import { openLightbox } from '../ui/lightbox.js?v=b031fc0b30';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=b031fc0b30';
-import { Crop } from '../ui/crop.js?v=b031fc0b30';
-import { mount, loadingHtml, errorHtml } from './support.js?v=b031fc0b30';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=b031fc0b30';
-import { LibrarySheets } from './library-sheets.js?v=b031fc0b30';
-import { deleteRecord } from './piece-actions.js?v=b031fc0b30';
+} from '../data/derive.js?v=d5a6eaf55c';
+import { icon } from '../ui/icons.js?v=d5a6eaf55c';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=d5a6eaf55c';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=d5a6eaf55c';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=d5a6eaf55c';
+import { openLightbox } from '../ui/lightbox.js?v=d5a6eaf55c';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=d5a6eaf55c';
+import { Crop } from '../ui/crop.js?v=d5a6eaf55c';
+import { mount, loadingHtml, errorHtml } from './support.js?v=d5a6eaf55c';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=d5a6eaf55c';
+import { LibrarySheets } from './library-sheets.js?v=d5a6eaf55c';
+import { deleteRecord } from './piece-actions.js?v=d5a6eaf55c';
 import {
   timelineHtml, firingHtml, glazeCard, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=b031fc0b30';
+} from './project-detail.js?v=d5a6eaf55c';
 
 let host = null;
 let st = null;

@@ -1,20 +1,20 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=b031fc0b30';
-import { esc } from '../core/dom.js?v=b031fc0b30';
-import { Store } from '../core/store.js?v=b031fc0b30';
-import { Images } from '../core/images.js?v=b031fc0b30';
-import { Records, uuid } from '../data/records.js?v=b031fc0b30';
-import { Library } from '../data/library.js?v=b031fc0b30';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=b031fc0b30';
+import { Money } from '../core/money.js?v=d5a6eaf55c';
+import { esc } from '../core/dom.js?v=d5a6eaf55c';
+import { Store } from '../core/store.js?v=d5a6eaf55c';
+import { Images } from '../core/images.js?v=d5a6eaf55c';
+import { Records, uuid } from '../data/records.js?v=d5a6eaf55c';
+import { Library } from '../data/library.js?v=d5a6eaf55c';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=d5a6eaf55c';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=b031fc0b30';
-import { icon } from '../ui/icons.js?v=b031fc0b30';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=b031fc0b30';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast } from '../ui/photo-tools.js?v=b031fc0b30';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=b031fc0b30';
-import { LibrarySheets } from './library-sheets.js?v=b031fc0b30';
+} from '../data/constants.js?v=d5a6eaf55c';
+import { icon } from '../ui/icons.js?v=d5a6eaf55c';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=d5a6eaf55c';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=d5a6eaf55c';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=d5a6eaf55c';
+import { LibrarySheets } from './library-sheets.js?v=d5a6eaf55c';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -61,6 +61,7 @@ function bindPhotoPicker(root, key, onSet) {
     if (!f) return;
     try { onSet(await Images.fromFile(f, 200)); } catch (e) { toast(e.message); }
   };
+  bindPasteImages(root, async (files) => onSet(await Images.fromFile(files[0], 200))); // dán ảnh Ctrl+V (2026-12-03)
   const lib = root.querySelector(`[data-photo-lib="${key}"]`);
   const cam = root.querySelector(`[data-photo-cam="${key}"]`);
   const rm = root.querySelector(`[data-photo-rm="${key}"]`);
