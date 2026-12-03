@@ -320,6 +320,8 @@ label.row { cursor: pointer; }
 .pj-grid--big .pj-next + .pj-main, .pj-grid--big .pj-main:has(+ .pj-next) { padding-bottom: 4px; }
 /* Kiểu Feed (2026-12-03): mỗi thẻ to một hàng, cuộn xuống, như bảng tin. */
 .pj-grid--feed { grid-template-columns: minmax(0, 560px); justify-content: center; gap: 20px; }
+/* Máy tính (từ 900px): Feed hai cột. Điện thoại giữ một cột. */
+@media (min-width: 900px) { .pj-grid--feed { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1000px; margin-inline: auto; } }
 .pj-grid--feed .pj-main { padding: 14px 16px 16px; }
 .pj-grid--feed .pj-name { font-size: 18px; }
 .pj-grid--feed .pj-main:has(+ .pj-next) { padding-bottom: 4px; }

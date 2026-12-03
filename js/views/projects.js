@@ -1,24 +1,24 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=3e013ffdfb';
-import { Store } from '../core/store.js?v=3e013ffdfb';
-import { Router } from '../core/router.js?v=3e013ffdfb';
-import { Images } from '../core/images.js?v=3e013ffdfb';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=3e013ffdfb';
-import { Library } from '../data/library.js?v=3e013ffdfb';
+import { esc, debounce } from '../core/dom.js?v=d2dc3ff43e';
+import { Store } from '../core/store.js?v=d2dc3ff43e';
+import { Router } from '../core/router.js?v=d2dc3ff43e';
+import { Images } from '../core/images.js?v=d2dc3ff43e';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=d2dc3ff43e';
+import { Library } from '../data/library.js?v=d2dc3ff43e';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=3e013ffdfb';
-import { icon } from '../ui/icons.js?v=3e013ffdfb';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=3e013ffdfb';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3e013ffdfb';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=3e013ffdfb';
-import { StageSheets } from './stage-sheets.js?v=3e013ffdfb';
-import { openCombineSheet } from './combine-sheet.js?v=3e013ffdfb';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=3e013ffdfb';
+} from '../data/derive.js?v=d2dc3ff43e';
+import { icon } from '../ui/icons.js?v=d2dc3ff43e';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=d2dc3ff43e';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d2dc3ff43e';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=d2dc3ff43e';
+import { StageSheets } from './stage-sheets.js?v=d2dc3ff43e';
+import { openCombineSheet } from './combine-sheet.js?v=d2dc3ff43e';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=d2dc3ff43e';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutIcon } from '../ui/layout-pref.js?v=3e013ffdfb';
+import { layoutIcon } from '../ui/layout-pref.js?v=d2dc3ff43e';
 const LAYOUT_KEY = 'pp_pieces_layout';
 const getLayout = () => { try { return (['cards', 'feed'].includes(localStorage.getItem(LAYOUT_KEY)) ? localStorage.getItem(LAYOUT_KEY) : 'list'); } catch { return 'list'; } };
 const setLayout = (v) => { state.layout = v; try { localStorage.setItem(LAYOUT_KEY, v); } catch { /* storage unavailable */ } };

@@ -1,25 +1,25 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc, reloadApp } from '../core/dom.js?v=3e013ffdfb';
-import { Store } from '../core/store.js?v=3e013ffdfb';
-import { duplicateKiln } from './piece-actions.js?v=3e013ffdfb';
-import { Router } from '../core/router.js?v=3e013ffdfb';
-import { Auth } from '../core/auth.js?v=3e013ffdfb';
-import { Prefs } from '../core/prefs.js?v=3e013ffdfb';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=3e013ffdfb';
-import { Library } from '../data/library.js?v=3e013ffdfb';
-import { icon } from '../ui/icons.js?v=3e013ffdfb';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=3e013ffdfb';
-import { segmented, bindSegmented } from '../ui/controls.js?v=3e013ffdfb';
-import { AiConfig, aiHealth } from '../core/ai.js?v=3e013ffdfb';
-import { Money } from '../core/money.js?v=3e013ffdfb';
-import { openTwoFactor } from '../ui/two-factor.js?v=3e013ffdfb';
-import { openHelpfulTips } from './helpful-tips.js?v=3e013ffdfb';
-import { LibrarySheets } from './library-sheets.js?v=3e013ffdfb';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=3e013ffdfb';
-import { openFiringCosts } from './firing-cost-sheet.js?v=3e013ffdfb';
-import { formGroups } from '../data/forms.js?v=3e013ffdfb';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=3e013ffdfb';
+import { esc, reloadApp } from '../core/dom.js?v=d2dc3ff43e';
+import { Store } from '../core/store.js?v=d2dc3ff43e';
+import { duplicateKiln } from './piece-actions.js?v=d2dc3ff43e';
+import { Router } from '../core/router.js?v=d2dc3ff43e';
+import { Auth } from '../core/auth.js?v=d2dc3ff43e';
+import { Prefs } from '../core/prefs.js?v=d2dc3ff43e';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=d2dc3ff43e';
+import { Library } from '../data/library.js?v=d2dc3ff43e';
+import { icon } from '../ui/icons.js?v=d2dc3ff43e';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=d2dc3ff43e';
+import { segmented, bindSegmented } from '../ui/controls.js?v=d2dc3ff43e';
+import { AiConfig, aiHealth } from '../core/ai.js?v=d2dc3ff43e';
+import { Money } from '../core/money.js?v=d2dc3ff43e';
+import { openTwoFactor } from '../ui/two-factor.js?v=d2dc3ff43e';
+import { openHelpfulTips } from './helpful-tips.js?v=d2dc3ff43e';
+import { LibrarySheets } from './library-sheets.js?v=d2dc3ff43e';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=d2dc3ff43e';
+import { openFiringCosts } from './firing-cost-sheet.js?v=d2dc3ff43e';
+import { formGroups } from '../data/forms.js?v=d2dc3ff43e';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=d2dc3ff43e';
 
 const go = (hash) => Router.navigate(hash);
 

@@ -2,8 +2,8 @@
 // snapshot of that account's rows is saved (only when something really changed). Photos are not copied:
 // the rows keep pointing at them. Snapshots stay in this browser's IndexedDB, next to the data they protect,
 // so also download a file now and then.
-import { idb } from './idb.js?v=3e013ffdfb';
-import { HttpError } from './errors.js?v=3e013ffdfb';
+import { idb } from './idb.js?v=d2dc3ff43e';
+import { HttpError } from './errors.js?v=d2dc3ff43e';
 
 const INDEX_KEY = (userId) => `__hist-index:${userId}`;
 const SNAP_KEY = (userId, id) => `__hist:${userId}:${id}`;
