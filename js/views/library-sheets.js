@@ -154,7 +154,7 @@ export const LibrarySheets = {
             clay.thumbnail_path = paths.thumbnailPath;
           }
           await Store.save('clays', clay);
-          const packFields = Pack.fields(parseFloat(val(el, 'nc-cost-val')), parseFloat(val(el, 'nc-cost-pack')) || 1, state.costUnit);
+          const packFields = Pack.fields(val(el, 'nc-cost-val'), val(el, 'nc-cost-pack'), state.costUnit);
           if (state.trackCost && packFields) {
             await Store.save('material_costs', Records.materialCost({ material_name: clay.name, ...packFields, category: 'Clay' }));
           }

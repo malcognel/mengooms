@@ -8,9 +8,28 @@ export const Money = {
     try { const n = Number(localStorage.getItem(KEY)); return n > 0 ? n : DEFAULT_RATE; } catch { return DEFAULT_RATE; }
   },
   setRate(n) {
-    const v = Number(n);
+    const v = this.parse(n);
     try { if (v > 0) localStorage.setItem(KEY, String(v)); else localStorage.removeItem(KEY); } catch { /* private mode */ }
     return this.rate();
+  },
+  /**
+   * Đọc số người dùng gõ, hiểu cả kiểu Việt Nam: "500.000" và "500,000" là 500000 (dấu ngăn hàng nghìn),
+   * "1.250.000,5" và "1,250,000.5" có phần thập phân, "12,5" và "12.5" là 12.5. Bỏ qua "₫", "đ", khoảng trắng.
+   * Số đã là number thì giữ nguyên. Không đọc được thì trả NaN.
+   */
+  parse(v) {
+    if (typeof v === 'number') return v;
+    let s = String(v ?? '').replace(/[\s₫đĐ]|vnd/gi, '');
+    if (!s) return NaN;
+    const neg = s.startsWith('-');
+    s = s.replace(/[^\d.,]/g, '');
+    if (/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(s)) s = s.replace(/[.,]/g, '');
+    else if (s.includes('.') && s.includes(',')) {
+      const dec = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
+      s = s.split(dec === '.' ? ',' : '.').join('').replace(dec, '.');
+    } else s = s.replace(',', '.');
+    const n = Number(s);
+    return s && Number.isFinite(n) ? (neg ? -n : n) : NaN;
   },
   /** 120000 -> "120.000 ₫" */
   vnd(n) { return `${Math.round(Number(n) || 0).toLocaleString('vi-VN')} ₫`; },
@@ -28,8 +47,8 @@ export const Pack = {
   UNITS: ['g', 'kg', 'lb'],
   /** Returns the record fields, or null when the price or size is not above 0. */
   fields(price, size, unit) {
-    const p = Number(price);
-    const n = Number(size) || 1;
+    const p = Money.parse(price);
+    const n = Money.parse(size) || 1;
     if (!(p > 0) || !(n > 0)) return null;
     const per = unit === 'g' ? { cost_per_unit: (p / n) * 1000, unit: 'kg' } : { cost_per_unit: p / n, unit };
     return { ...per, pack_price: p, pack_size: n, pack_unit: unit };

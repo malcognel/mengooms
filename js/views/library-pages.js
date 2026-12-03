@@ -171,7 +171,7 @@ export const ClayCostsView = (() => {
       },
       async onConfirm(sh) {
         const name = sh.el.querySelector('#cc-name').value.trim();
-        const f = Pack.fields(parseFloat(sh.el.querySelector('#cc-cost').value), parseFloat(sh.el.querySelector('#cc-pack').value) || 1, st.unit);
+        const f = Pack.fields(sh.el.querySelector('#cc-cost').value, sh.el.querySelector('#cc-pack').value, st.unit);
         if (!name || !f) { toast('Enter a clay name, a price above 0 and a pack size above 0.'); return false; }
         sh.setBusy(true);
         const rec = cost

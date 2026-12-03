@@ -283,7 +283,7 @@ export const StageSheets = {
       if (st.finalColor) patch.final_color = st.finalColor;
     }
     if (type === 'sale') {
-      const price = parseFloat(st.salePrice);
+      const price = Money.parse(st.salePrice);
       if (price > 0) patch.sale_price = price;
     }
     if (Object.keys(patch).length) await Store.save('projects', { ...Store.editable(project), ...patch });
@@ -441,7 +441,7 @@ export const StageSheets = {
       else if (type === 'glazing') sections = `<div class="section"><div class="section-title">Glaze Application</div>${layerFormHtml(st.layer, libs.glazes, { coneOf: col.cone_temp })}</div>`;
       else if (type === 'completion') sections = photoPickerHtml('stage', st.photo, 'Finished Photo');
       else if (type === 'sale') {
-        const total = st.samePrice ? (parseFloat(st.price) || 0) * aff.length : aff.reduce((sum, i) => sum + (parseFloat(st.prices[i.id]) || 0), 0);
+        const total = st.samePrice ? (Money.parse(st.price) || 0) * aff.length : aff.reduce((sum, i) => sum + (Money.parse(st.prices[i.id]) || 0), 0);
         sections = `<div class="section"><div class="section-title">Sale Info</div><div class="group">
           <div class="row"><span class="grow">Same Price for All</span>${toggle('ac-same', st.samePrice)}</div>
           ${st.samePrice ? `<div class="row"><span class="unit">₫</span><input class="row-input left" id="ac-price" inputmode="decimal" placeholder="Price per piece" value="${esc(st.price)}"></div>`
@@ -497,7 +497,7 @@ export const StageSheets = {
           const patch = {};
           if (moving.has(i.id)) patch.stage = c.base_name; else if (!i.stage) patch.stage = fallback;
           if (c.stage_type === 'sale' && moving.has(i.id)) {
-            const p = parseFloat(st.samePrice ? st.price : st.prices[i.id]);
+            const p = Money.parse(st.samePrice ? st.price : st.prices[i.id]);
             if (p > 0) patch.sale_price = p;
           }
           if (Object.keys(patch).length) await Store.save('collection_items', { ...Store.editable(i), ...patch });

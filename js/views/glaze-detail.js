@@ -240,7 +240,7 @@ function bind() {
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
         ...($('gd-cost') ? (() => {
-          const f = Pack.fields(parseFloat($('gd-cost').value), parseFloat($('gd-cost-pack').value) || 1, $('gd-cost-unit').value);
+          const f = Pack.fields($('gd-cost').value, $('gd-cost-pack').value, $('gd-cost-unit').value);
           return f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
             : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
         })() : {}),

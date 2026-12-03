@@ -227,7 +227,7 @@ export async function editClay(clay) {
           }
           await Store.save('clays', rec);
           // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
-          const f = Pack.fields(parseFloat(v('ec-cost-val')), parseFloat(v('ec-cost-pack')) || 1, st.costUnit);
+          const f = Pack.fields(v('ec-cost-val'), v('ec-cost-pack'), st.costUnit);
           if (st.trackCost && f) {
             await Store.save('material_costs', cost
               ? { ...Store.editable(cost), material_name: rec.name, ...f, category: 'Clay' }
