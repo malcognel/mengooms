@@ -66,6 +66,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - Số file JS cuối phiên 2026-12-03: 62, 0 lỗi cú pháp (node --check).
 
 - (2026-12-03) Diện tích men tính theo món rỗng (bản 2, quy tắc của cậu), lượng men mặc định mới, ô độ dày thành, đế, quai ở New/Edit Piece. Xem CHANGELOG.
+- (2026-12-03) Kích thước nhập được theo sau nung (Measured: Wet / Fired), quy về ướt theo độ co của đất.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).

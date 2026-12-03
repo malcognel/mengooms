@@ -29,7 +29,7 @@ export const weightText = (p) => {
 };
 export const dimsText = (p) => {
   const v = [p.dim_length, p.dim_width, p.dim_height];
-  return v.some((x) => x > 0) ? `${v.map((x) => x || 0).join(' × ')} ${p.dim_unit || 'in'}` : '';
+  return v.some((x) => x > 0) ? `${v.map((x) => x || 0).join(' × ')} ${p.dim_unit || 'in'}${p.dim_stage === 'fired' ? ' (fired)' : ''}` : '';
 };
 const totalOz = (p) => ((p.weight_unit || 'lb') === 'kg' ? (p.weight_kg || 0) * 35.274 : (p.weight_pounds || 0) * 16 + (p.weight_ounces || 0));
 export const row = (label, value, cls = '') => (value ? `<div class="pd-row ${cls}"><span class="pd-row-k">${label}</span><span class="pd-row-v">${value}</span></div>` : '');
@@ -186,9 +186,21 @@ function heroHtml() {
   </div>`;
 }
 
+/** Độ co của đất đang chọn (%), hoặc null. Lưu vào món (fired_shrink_pct) để quy kích thước sau nung về ướt. */
+function syncShrink(d) {
+  const n = clayOf() ? Library.shrinkagePercent(clayOf()) : 0;
+  d.fired_shrink_pct = n > 0 ? n : null;
+}
+
 function firedEstimate(p) {
-  const shrink = clayOf() ? Library.shrinkagePercent(clayOf()) : 0;
   const dims = [p.dim_length, p.dim_width, p.dim_height];
+  if (p.dim_stage === 'fired') {
+    if (!dims.some((x) => x > 0)) return '';
+    const sh = GlazeUsage.firedShrink(p);
+    const wet = dims.map((v) => Math.round((v || 0) / (1 - sh / 100) * 10) / 10).filter((v) => v > 0);
+    return `<div class="fired-estimate">${icon('flame', 12)}<span>Est. wet: ${wet.join(' × ')} ${p.dim_unit || 'in'}</span><span class="muted">(${Math.round(sh)}%${p.fired_shrink_pct > 0 ? '' : ', clay has none set'})</span></div>`;
+  }
+  const shrink = clayOf() ? Library.shrinkagePercent(clayOf()) : 0;
   if (shrink <= 0 || !dims.some((x) => x > 0)) return '';
   const parts = dims.map((v) => Math.round((v || 0) * (1 - shrink / 100) * 10) / 10).filter((v) => v > 0);
   return `<div class="fired-estimate">${icon('flame', 12)}<span>Est. fired: ${parts.join(' × ')} ${p.dim_unit || 'in'}</span><span class="muted">(${Math.round(shrink)}%)</span></div>`;
@@ -231,6 +243,7 @@ function aboutHtml() {
     ? `<input class="row-input num" id="pd-lb" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_pounds)}" aria-label="Pounds"><span class="unit">lb</span><span class="vsep"></span><input class="row-input num" id="pd-oz" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_ounces)}" aria-label="Ounces"><span class="unit">oz</span>`
     : `<input class="row-input num" id="pd-kg" inputmode="decimal" placeholder="0" value="${fmtNum(p.weight_kg)}" aria-label="Kilograms"><span class="unit">kg</span>`}</span></div>
       <div class="row row-header"><span>Dimensions</span>${segmented('pd-dunit', ['in', 'cm'], p.dim_unit || 'in')}</div>
+      <div class="row"><span class="grow">Measured</span>${segmented('pd-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], p.dim_stage === 'fired' ? 'fired' : 'wet')}</div>
       <div class="row"><span class="row-value">
         <span class="unit">L</span><input class="row-input num" id="pd-l" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_length)}" aria-label="Length"><span class="vsep"></span>
         <span class="unit">W</span><input class="row-input num" id="pd-w" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_width)}" aria-label="Width"><span class="vsep"></span>
@@ -316,6 +329,7 @@ function collectEdits() {
   if (v('pd-loc')) d.location = v('pd-loc').value;
   if (v('pd-kiln-text')) d.studio_name = v('pd-kiln-text').value;
   if (v('pd-notes')) d.notes = v('pd-notes').value;
+  syncShrink(d);
   for (const [id, key, whole] of [['pd-lb', 'weight_pounds', true], ['pd-oz', 'weight_ounces', true], ['pd-kg', 'weight_kg'], ['pd-l', 'dim_length'], ['pd-w', 'dim_width'], ['pd-h', 'dim_height'], ['pd-garea', 'glaze_area_cm2']]) {
     const input = v(id);
     if (!input) continue;
@@ -438,6 +452,7 @@ function bind() {
     collectEdits();
     d.clay_body = c.name;
     Library.markClayUsed(c);
+    syncShrink(d);
     draw();
   }));
   $('pd-clay-new').onclick = async () => {
@@ -446,6 +461,7 @@ function bind() {
     collectEdits();
     st.clays.push(c);
     d.clay_body = c.name;
+    syncShrink(d);
     draw();
   };
   bindFormPicker(host, 'pd-form', () => d.form, (v) => { collectEdits(); d.form = v; draw(); });
@@ -458,6 +474,7 @@ function bind() {
     draw();
   }));
   bindSegmented(host, 'pd-wunit', (u) => { collectEdits(); convertWeight(d, u); d.weight_unit = u; draw(); });
+  bindSegmented(host, 'pd-dstage', (v) => { collectEdits(); d.dim_stage = v; draw(); });
   bindSegmented(host, 'pd-dunit', (u) => {
     collectEdits();
     if (u !== (d.dim_unit || 'in')) {

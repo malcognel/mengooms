@@ -28,6 +28,8 @@ export const Records = {
       wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null,
       handle_l_cm: f.handle_l_cm ?? null, handle_w_cm: f.handle_w_cm ?? null, handle_t_cm: f.handle_t_cm ?? null,
       handle_weight_g: f.handle_weight_g ?? null,
+      // Kích thước đo lúc nào: 'wet' (mặc định) hoặc 'fired'; độ co của đất lúc lưu, để quy về ướt (2026-12-03).
+      dim_stage: f.dim_stage === 'fired' ? 'fired' : 'wet', fired_shrink_pct: f.fired_shrink_pct ?? null,
     };
   },
 

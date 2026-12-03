@@ -80,6 +80,7 @@ Còn dở hoặc chưa kiểm:
 - **Settings > Forms (2026-12-03, đã đẩy GitHub tới a3eb775, đã kiểm trên Pages):** thêm, sửa, xóa, reset danh sách form; đổi tên form đổi luôn ở các món. Lỗi thanh "← Settings" che tiêu đề đã sửa ở c7cc8a3.
 
 - **Diện tích men theo món rỗng (2026-12-03, bản 2):** cốc 10×10×11 cm giờ 653 cm² thay vì 933 (mộc −7%, thành 0,5, đế 1, không tráng chân, quai +60). Lượng men mặc định mới (Dip 4,7 g khô/100 cm²…), hao hụt 0. New/Edit Piece có độ dày thành, đế, quai (kích thước, cân nặng; cân nặng cộng vào tiền đất). Đã kiểm trên localhost. Chưa làm: ô này ở chế độ sửa trực tiếp trang dự án và ở Collection. Trên iPhone, nếu thấy thanh "← My Pieces" lơ lửng cách mép trên thì là CSS cũ trong cache Safari: tải lại trang.
+- **Kích thước đo sau nung (2026-12-03):** hàng "Measured: Wet / Fired" ở New/Edit Piece và trang dự án; Fired thì quy về ướt theo độ co của đất (không ghi thì 12%). Cốc 8×8×9 cm sau nung ra 555 cm². Đã kiểm trên localhost. Chưa có cho Collection.
 
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.

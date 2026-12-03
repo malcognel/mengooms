@@ -51,6 +51,7 @@ function createForm(kind) {
       weightUnit: e.weight_unit || 'lb', pounds: e.weight_pounds || null, ounces: e.weight_ounces || null, kg: e.weight_kg || null,
       allWeightsSame: e.all_weights_same !== false,
       dimUnit: e.dim_unit || 'in', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
+      dimStage: e.dim_stage === 'fired' ? 'fired' : 'wet',
       wall: e.wall_cm || null, base: e.base_cm || null, hasHandle: e.has_handle ?? null,
       handleL: e.handle_l_cm || null, handleW: e.handle_w_cm || null, handleT: e.handle_t_cm || null, handleG: e.handle_weight_g || null,
       allDimsSame: e.all_dimensions_same !== false,
@@ -297,6 +298,7 @@ function createForm(kind) {
   function areaPiece() {
     return {
       form: s.form, dim_length: s.dimL, dim_width: s.dimW, dim_height: s.dimH, dim_unit: s.dimUnit,
+      dim_stage: s.dimStage, fired_shrink_pct: clayShrink(),
       wall_cm: s.wall, base_cm: s.base, has_handle: s.hasHandle,
       handle_l_cm: s.handleL, handle_w_cm: s.handleW, handle_t_cm: s.handleT,
     };
@@ -323,9 +325,23 @@ function createForm(kind) {
     box.querySelector('#pf-handle').onchange = (e) => { s.hasHandle = e.target.checked; renderShape(); hint(); };
   }
 
+  /** Độ co của đất đang chọn (%), hoặc null khi đất không ghi. */
+  function clayShrink() {
+    const n = s.clay ? Library.shrinkagePercent(s.clay) : 0;
+    return n > 0 ? n : null;
+  }
+
   function firedEstimate() {
+    const has = (s.dimL || 0) > 0 || (s.dimW || 0) > 0 || (s.dimH || 0) > 0;
+    if (!isCol && s.dimStage === 'fired' && has) {
+      // Đo sau nung: hiện kích thước ướt quy ngược, dùng cho diện tích men.
+      const shrink = GlazeUsage.firedShrink({ fired_shrink_pct: clayShrink() });
+      const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+      const parts = [s.dimL, s.dimW, s.dimH].map((v) => (v || 0) / (1 - shrink / 100)).filter((v) => v > 0).map((v) => fmt(Math.round(v * 10) / 10));
+      return `<div class="fired-estimate">${icon('flame', 12)}<span>Est. wet: ${parts.join(' × ')} ${s.dimUnit}</span><span class="muted">(${Math.round(shrink)}% shrinkage${clayShrink() ? '' : ', clay has none set'})</span></div>`;
+    }
     const shrink = s.clay ? Library.shrinkagePercent(s.clay) : 0;
-    if (isCol || shrink <= 0 || !((s.dimL || 0) > 0 || (s.dimW || 0) > 0 || (s.dimH || 0) > 0)) return '';
+    if (isCol || shrink <= 0 || !has) return '';
     const factor = 1 - shrink / 100;
     const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
     const parts = [s.dimL, s.dimW, s.dimH].map((v) => (v || 0) * factor).filter((v) => v > 0).map((v) => fmt(Math.round(v * 10) / 10));
@@ -341,6 +357,7 @@ function createForm(kind) {
     box.innerHTML = `
       <div class="row row-header"><span>Dimensions</span>${segmented('pf-dunit', ['in', 'cm'], s.dimUnit)}</div>
       ${showToggle ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('pf-dsame', s.allDimsSame)}</div>` : ''}
+      ${!isCol ? `<div class="row"><span class="grow">Measured</span>${segmented('pf-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.dimStage)}</div>` : ''}
       ${showShared ? `<div class="row"><span class="row-value">${dim('pf-l', 'L', s.dimL, 'Length')}<span class="vsep"></span>${dim('pf-w', 'W', s.dimW, 'Width')}<span class="vsep"></span>${dim('pf-h', 'H', s.dimH, 'Height')}</span></div>` : ''}
       ${!isCol ? `<div class="row"><label class="row-label" for="pf-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pf-garea" inputmode="decimal" placeholder="auto" value="${fmtNum(s.glazeArea)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
       <div class="section-footer" id="pf-garea-hint">${esc(glazeAreaHint())}</div>` : ''}
@@ -353,6 +370,7 @@ function createForm(kind) {
     });
     const same = box.querySelector('#pf-dsame');
     if (same) same.onchange = () => { s.allDimsSame = same.checked; renderDims(); renderItems(); };
+    if (!isCol) bindSegmented(box, 'pf-dstage', (v) => { s.dimStage = v; renderDims(); });
     for (const [id, key] of [['pf-l', 'dimL'], ['pf-w', 'dimW'], ['pf-h', 'dimH']]) {
       const input = box.querySelector(`#${id}`);
       if (input) input.oninput = () => { s[key] = num(input.value); q('#pf-estimate').innerHTML = firedEstimate(); const h = q('#pf-garea-hint'); if (h) h.textContent = glazeAreaHint(); };
@@ -485,6 +503,7 @@ function createForm(kind) {
       wall_cm: s.wall > 0 ? s.wall : null, base_cm: s.base > 0 ? s.base : null, has_handle: s.hasHandle,
       handle_l_cm: s.handleL > 0 ? s.handleL : null, handle_w_cm: s.handleW > 0 ? s.handleW : null,
       handle_t_cm: s.handleT > 0 ? s.handleT : null, handle_weight_g: s.handleG > 0 ? s.handleG : null,
+      dim_stage: s.dimStage, fired_shrink_pct: clayShrink(),
     }),
     studio_name: s.kiln ? s.kiln.name : '', cone_temp: s.kiln ? s.kiln.firing_cone_temp || '' : '',
   });

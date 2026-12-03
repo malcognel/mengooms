@@ -35,6 +35,7 @@ export const GEOMETRY = {
   base: 1.0,       // độ dày đế mặc định
   foot: 0.5,       // phần chân không tráng ở thành ngoài
   handleArea: 60,  // cm² cho một quai khi không nhập kích thước quai
+  firedShrink: 12, // % co ướt → sau nung khi đất chưa ghi độ co (giả định, theo món mẫu của chủ dự án)
 };
 
 export const DEFAULT_RULES = {
@@ -87,7 +88,7 @@ export const GlazeUsage = {
    * Diện tích tráng men (cm²) của món, hoặc 0 khi thiếu số.
    * Ô "Glaze area" (glaze_area_cm2) nếu có thì dùng luôn. Không thì tính theo nhóm hình dáng của FORM (js/data/forms.js),
    * theo quy tắc của chủ dự án (2026-12-03):
-   *   Kích thước mộc = kích thước ướt × (1 − 7%). D = trung bình dài và rộng (mộc), H = cao (mộc).
+   *   Kích thước mộc = kích thước ướt × (1 − 7%). Món đo sau nung: ướt = sau nung ÷ (1 − độ co của đất, mặc định 12%). D = trung bình dài và rộng (mộc), H = cao (mộc).
    *   t = độ dày thành (mặc định 0,5), b = độ dày đế (1,0), f = chân không tráng (0,5); D_in = D − 2t, H_in = H − b.
    *   rim  = π/4·(D² − D_in²);  out = π·D·(H − f);  in = π·D_in·H_in + π/4·D_in²
    *   cup     out + in + rim                      cốc, ly
@@ -101,10 +102,18 @@ export const GlazeUsage = {
    *   Có quai: cộng 2·(rộng + dày)·dài quai (mộc) nếu nhập kích thước quai, không thì 60 cm².
    *   Form tự gõ trước đây hoặc chưa chọn: tính như cup.
    */
+  /** Độ co ướt → sau nung (%) dùng để quy kích thước đo sau nung về ướt. */
+  firedShrink(piece) {
+    const n = Number(piece?.fired_shrink_pct);
+    return n > 0 && n < 50 ? n : GEOMETRY.firedShrink;
+  },
+
   area(piece) {
     const manual = Number(piece?.glaze_area_cm2);
     if (manual > 0) return manual;
-    const toCm = (piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54;
+    // Kích thước đo sau nung (dim_stage 'fired'): chia cho (1 − độ co) để ra kích thước ướt (2026-12-03).
+    const wet = piece?.dim_stage === 'fired' ? 1 / (1 - this.firedShrink(piece) / 100) : 1;
+    const toCm = ((piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54) * wet;
     const k = 1 - GEOMETRY.bisqueShrink / 100;
     let L = (Number(piece?.dim_length) || 0) * toCm * k, W = (Number(piece?.dim_width) || 0) * toCm * k;
     const H = (Number(piece?.dim_height) || 0) * toCm * k;
