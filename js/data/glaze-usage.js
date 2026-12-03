@@ -119,64 +119,73 @@ export const GlazeUsage = {
    *   Có quai: cộng 2·(rộng + dày)·dài quai (mộc) nếu nhập kích thước quai, không thì 60 cm².
    *   Form tự gõ trước đây hoặc chưa chọn: tính như cup.
    */
-  /** Số hình học đang dùng (mặc định hoặc đã sửa trong Settings). */
-  geometry() { return this.rules().geometry; },
+  /** Số hình học đang dùng (mặc định hoặc đã sửa trong Settings). rules: bộ quy tắc khác (ví dụ bản nháp trong Settings). */
+  geometry(rules) { return (rules || this.rules()).geometry; },
 
   /** Độ co ướt → sau nung (%) dùng để quy kích thước đo sau nung về ướt. */
-  firedShrink(piece) {
+  firedShrink(piece, rules) {
     const n = Number(piece?.fired_shrink_pct);
-    return n > 0 && n < 50 ? n : this.geometry().firedShrink;
+    return n > 0 && n < 50 ? n : this.geometry(rules).firedShrink;
   },
 
   /**
    * Hệ số đổi cân nặng đã nhập ra cân ướt: 1 khi cân ướt; 1 / (1 − hao hụt) khi cân sau nung (weight_stage 'fired');
    * null khi cân sau nung mà chưa điền hao hụt trong Settings.
    */
-  wetWeightFactor(piece) {
+  wetWeightFactor(piece, rules) {
     if (piece?.weight_stage !== 'fired') return 1;
-    const loss = this.geometry().weightLoss;
+    const loss = this.geometry(rules).weightLoss;
     return loss > 0 ? 1 / (1 - loss / 100) : null;
   },
 
-  area(piece) {
+  /**
+   * Từng phần của diện tích (cm², mộc), để hiện cách tính (Settings > Glaze Usage Rules, 2026-12-03).
+   * { manual, D, H, Din, Hin, L, W, rim, out, inner, shape, body, handle, total } ; null khi thiếu kích thước.
+   */
+  areaParts(piece, rules) {
     const manual = Number(piece?.glaze_area_cm2);
-    if (manual > 0) return manual;
+    if (manual > 0) return { manual: true, total: manual };
+    const G = this.geometry(rules);
     // Kích thước đo sau nung (dim_stage 'fired'): chia cho (1 − độ co) để ra kích thước ướt (2026-12-03).
-    const wet = piece?.dim_stage === 'fired' ? 1 / (1 - this.firedShrink(piece) / 100) : 1;
+    const wet = piece?.dim_stage === 'fired' ? 1 / (1 - this.firedShrink(piece, rules) / 100) : 1;
     const toCm = ((piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54) * wet;
-    const G = this.geometry();
     const k = 1 - G.bisqueShrink / 100;
     let L = (Number(piece?.dim_length) || 0) * toCm * k, W = (Number(piece?.dim_width) || 0) * toCm * k;
     const H = (Number(piece?.dim_height) || 0) * toCm * k;
     if (!(L > 0)) L = W;
     if (!(W > 0)) W = L;
     const D = (L + W) / 2;
-    if (!(D > 0)) return 0;
+    if (!(D > 0)) return null;
     const pos = (v, d) => (Number(v) > 0 ? Number(v) : d);
     const t = pos(piece?.wall_cm, G.wall), b = pos(piece?.base_cm, G.base);
     const Din = Math.max(0, D - 2 * t), Hin = Math.max(0, H - b);
     const rim = (Math.PI / 4) * (D * D - Din * Din);
     const out = Math.PI * D * Math.max(0, H - G.foot);
     const inner = Math.PI * Din * Hin + (Math.PI / 4) * Din * Din;
-    const f = formInfo(piece?.form);
-    let s;
-    switch (f?.shape) {
-      case 'bowl': s = (out + inner + rim) * G.bowlFactor; break;
-      case 'vase': s = out + (G.linerShare / 100) * inner + rim; break;
-      case 'teapot': s = (out + (G.linerShare / 100) * inner + rim) * G.teapotFactor; break;
-      case 'planter': s = out + Math.PI * Din * Math.min(G.planterBand, Hin) + rim; break;
-      case 'flat': s = (Math.PI / 4) * D * D + Math.PI * D * H; break;
-      case 'tile': s = L * W; break;
-      case 'sculpt': s = 2 * (L * W + L * H + W * H) * G.sculptFactor; break;
-      default: s = out + inner + rim; // cup, form cũ hoặc chưa chọn
+    const shape = formInfo(piece?.form)?.shape || 'cup';
+    let body;
+    switch (shape) {
+      case 'bowl': body = (out + inner + rim) * G.bowlFactor; break;
+      case 'vase': body = out + (G.linerShare / 100) * inner + rim; break;
+      case 'teapot': body = (out + (G.linerShare / 100) * inner + rim) * G.teapotFactor; break;
+      case 'planter': body = out + Math.PI * Din * Math.min(G.planterBand, Hin) + rim; break;
+      case 'flat': body = (Math.PI / 4) * D * D + Math.PI * D * H; break;
+      case 'tile': body = L * W; break;
+      case 'sculpt': body = 2 * (L * W + L * H + W * H) * G.sculptFactor; break;
+      default: body = out + inner + rim; // cup, form cũ hoặc chưa chọn
     }
-    return this.hasHandle(piece) ? s + this.handleArea(piece) : s;
+    const handle = this.hasHandle(piece) ? this.handleArea(piece, rules) : 0;
+    return { manual: false, D, H, Din, Hin, L, W, rim, out, inner, shape, body, handle, total: body + handle };
   },
 
-  /** Diện tích một quai (cm², mộc): 2·(rộng + dày)·dài khi có đủ kích thước quai (cm, ướt), không thì 60. */
-  handleArea(piece) {
+  area(piece, rules) {
+    return this.areaParts(piece, rules)?.total || 0;
+  },
+
+  /** Diện tích một quai (cm², mộc): 2·(rộng + dày)·dài khi có đủ kích thước quai (cm, ướt), không thì số trong Settings. */
+  handleArea(piece, rules) {
     const l = Number(piece?.handle_l_cm), w = Number(piece?.handle_w_cm), th = Number(piece?.handle_t_cm);
-    const G = this.geometry();
+    const G = this.geometry(rules);
     if (!(l > 0 && w > 0 && th > 0)) return G.handleArea;
     const k = 1 - G.bisqueShrink / 100;
     return 2 * (w + th) * l * k * k;
@@ -187,7 +196,7 @@ export const GlazeUsage = {
    * { dryG, wetG, ml, cost } ; cost là null khi men chưa có giá.
    */
   estimate(app, piece, glaze, rules = this.rules()) {
-    const cm2 = this.area(piece);
+    const cm2 = this.area(piece, rules);
     if (!(cm2 > 0)) return null;
     const method = rules.methods[app.method] || rules.methods.Brush;
     const loc = rules.locations[app.glaze_location] ?? rules.locations.Other;

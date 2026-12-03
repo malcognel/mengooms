@@ -30,6 +30,56 @@ const ALL_GEO = [...GEO_FIELDS, ...SHAPE_FIELDS];
 
 const input = (id, value, label) => `<input class="row-input num gr-num" id="${id}" inputmode="decimal" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}">`;
 
+// Ví dụ tính từng bước (2026-12-03, chủ dự án yêu cầu, viết tiếng Việt cho dễ hiểu): cốc Mug 10 × 10 × 11 cm ướt,
+// tráng All Over, Brush 3 lớp. Tính lại theo số đang gõ trong sheet (chưa cần Save), bằng chính GlazeUsage.
+const EX = { form: 'Mug', dim_length: 10, dim_width: 10, dim_height: 11, dim_unit: 'cm' };
+const EX_COATS = { Brush: 3 };
+const vn = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('vi-VN');
+
+/** Bộ quy tắc từ các ô đang gõ; ô không đọc được thì giữ số của base. */
+function draftRules(el, base) {
+  const r = structuredClone(base);
+  const n = (id, d) => { const i = el.querySelector(`#${id}`); const v = i ? Money.parse(i.value) : NaN; return Number.isFinite(v) && v >= 0 ? v : d; };
+  GLAZE_METHODS.forEach((m, i) => { r.methods[m] = { g100: n(`gr-g-${i}`, r.methods[m].g100), waste: n(`gr-w-${i}`, r.methods[m].waste) }; });
+  Object.keys(r.locations).forEach((k, i) => { r.locations[k] = n(`gr-l-${i}`, r.locations[k]); });
+  r.sg = n('gr-sg', r.sg) || base.sg;
+  r.solids = Math.min(100, n('gr-solids', r.solids)) || base.solids;
+  for (const [k] of ALL_GEO) {
+    const g = n(`gr-geo-${k}`, r.geometry[k]);
+    if (k !== 'weightLoss' || g > 0) r.geometry[k] = g;
+  }
+  return r;
+}
+
+function exampleHtml(rules) {
+  const G = rules.geometry;
+  const a = GlazeUsage.areaParts(EX, rules);
+  if (!a) return '';
+  const k = 1 - G.bisqueShrink / 100;
+  const tr = (label, how, v) => `<div class="row"><span class="grow"><span>${label}</span>${how ? `<span class="caption">${how}</span>` : ''}</span><span class="row-value">${v}</span></div>`;
+  const methods = GLAZE_METHODS.map((m) => {
+    const coats = EX_COATS[m] || 1;
+    const e = GlazeUsage.estimate({ method: m, coats, glaze_location: 'All Over' }, EX, null, rules);
+    const rm = rules.methods[m];
+    const how = `${vn(a.total, 0)} ÷ 100 × ${vn(rm.g100, 2)} g${coats > 1 ? ` × ${coats} lớp` : ''}${rm.waste ? ` × (1 + ${vn(rm.waste)}% hao hụt)` : ''}`;
+    return tr(`${m}${coats > 1 ? ` (${coats} lớp)` : ''}`, how, `${vn(e.dryG)} g khô · ${vn(e.ml)} ml`);
+  }).join('');
+  return `<div class="section"><div class="section-title">Ví dụ tính từng bước</div>
+    <div class="section-footer">Cốc Mug 10 × 10 × 11 cm (đo lúc ướt), có quai, tráng All Over. Số dưới đây tính theo các ô ở trên, đổi số là thấy ngay, bấm Save mới lưu.</div>
+    <div class="group">
+      ${tr('Bước 1. Kích thước mộc', `ướt × (100% − ${vn(G.bisqueShrink)}% co mộc)`, `${vn(a.D)} × ${vn(a.H)} cm`)}
+      ${tr('Lòng trong', `đường kính − 2 × thành ${vn(G.wall)} cm; cao − đế ${vn(G.base)} cm`, `${vn(a.Din)} × ${vn(a.Hin)} cm`)}
+      ${tr('Bước 2. Thành ngoài', `π × ${vn(a.D)} × (${vn(a.H)} − ${vn(G.foot)} cm chân không tráng)`, `${vn(a.out)} cm²`)}
+      ${tr('Lòng trong (thành + đáy)', `π × ${vn(a.Din)} × ${vn(a.Hin)} + π × ${vn(a.Din)}² ÷ 4`, `${vn(a.inner)} cm²`)}
+      ${tr('Miệng cốc', `π ÷ 4 × (${vn(a.D)}² − ${vn(a.Din)}²)`, `${vn(a.rim)} cm²`)}
+      ${tr('Quai', 'số "Handle area" ở trên', `${vn(a.handle)} cm²`)}
+      ${tr('<strong>Diện tích tráng</strong>', '', `<strong>${vn(a.total)} cm²</strong>`)}
+    </div>
+    <div class="section-footer">Bước 3. Men khô (g) = diện tích ÷ 100 × số g/100 cm² của cách tráng × số lớp × % vùng tráng (All Over ${vn(rules.locations['All Over'])}%) × (1 + % hao hụt). Bước 4. Men ướt (g) = men khô ÷ ${vn(rules.solids)}% chất rắn; ml = men ướt ÷ SG ${vn(rules.sg, 2)}.</div>
+    <div class="group">${methods}</div>
+    <div class="section-footer">Tự đo số g/100 cm²: cân một miếng mộc 5 × 5 cm (25 cm²) trước khi tráng và khi men đã khô, lấy phần tăng × 4. Ví dụ tăng 1,2 g thì nhập 4,8.</div></div>`;
+}
+
 export function openGlazeRules() {
   return new Promise((resolve) => {
     const r = GlazeUsage.rules();
@@ -57,6 +107,7 @@ export function openGlazeRules() {
         <div class="row"><span class="grow"><span>Plate, platter, saucer, lid</span><span class="caption">top (π·D²/4) + rim (π·D·H); bottom unglazed</span></span></div>
         <div class="row"><span class="grow"><span>Tile</span><span class="caption">L × W</span></span></div>
       </div><div class="section-footer">All sizes are bisque sizes, in cm. Outside = π·D·(H − foot); inside = π·D_in·H_in + π·D_in²/4 with D_in = D − 2·wall, H_in = H − base; rim = π/4·(D² − D_in²). Handle = 2·(W + T)·L of the handle, or the handle area above. Which formula a form uses is set in Settings › Forms.</div></div>
+      <div id="gr-example">${exampleHtml(rules)}</div>
       <button type="button" class="link-btn" id="gr-reset">Reset to defaults</button>
       <div class="section-footer">Defaults per 100 cm² of bisque surface (1 ml wet = 0.725 g dry): Dip 4.7 g (6.5 ml), Pour 5.4 g (7.5 ml), Brush 1.9 g (2.6 ml) per coat, Spray 8 g (11 ml, overspray included), Top Coat 2.2 g, Bottom Coat 2.5 g, SG 1.45. These are amounts used, so waste starts at 0. The glaze area uses bisque size (wet size − 7%), the wall and base thickness and no glaze on the foot. To measure your own: weigh a 5 × 5 cm bisque tile before and after glazing, let it dry, and multiply the gain by 4. Solids and location shares are starting guesses: change them to match your studio. Example cost: a 10 cm mug glazed all over by dipping uses about ${Math.round(GlazeUsage.estimate({ method: 'Dip', glaze_location: 'All Over' }, { dim_length: 10, dim_width: 10, dim_height: 10, dim_unit: 'cm' }, null, rules).dryG)} g of dry glaze with these rules.</div>`;
 
@@ -65,6 +116,9 @@ export function openGlazeRules() {
       body: body(r),
       onMount(el) {
         bindSegmented(el, 'gr-weight', (v) => { st.weightPriceIs = v; });
+        const ex = el.querySelector('#gr-example');
+        const redo = () => { ex.innerHTML = exampleHtml(draftRules(el, GlazeUsage.rules())); };
+        el.addEventListener('input', (e) => { if (e.target.closest?.('.gr-num')) redo(); });
         el.querySelector('#gr-reset').onclick = async () => {
           await GlazeUsage.reset();
           const d = GlazeUsage.rules();
@@ -74,6 +128,7 @@ export function openGlazeRules() {
           el.querySelector('#gr-solids').value = d.solids;
           el.querySelector(`.segmented[data-name="gr-weight"] [data-value="${d.weightPriceIs}"]`)?.click();
           ALL_GEO.forEach(([k]) => { el.querySelector(`#gr-geo-${k}`).value = d.geometry[k] ?? ''; });
+          redo();
           toast('Glaze usage rules reset to the defaults.');
         };
       },
