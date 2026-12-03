@@ -278,8 +278,9 @@ label.row { cursor: pointer; }
 
 /* Xóa ảnh (nút X) và kéo thả thứ tự (js/ui/photo-tools.js), 2026-12-03. */
 .ph-x {
-  position: absolute; top: 3px; right: 3px; z-index: 2; display: inline-flex; border-radius: 50%; cursor: pointer;
-  background: rgba(0, 0, 0, 0.35); color: #fff; line-height: 0;
+  position: absolute; top: 4px; right: 4px; z-index: 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%; cursor: pointer; line-height: 0;
+  background: rgba(0, 0, 0, 0.62); color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 }
 .ph-x:hover, .ph-x:focus-visible { background: var(--danger); outline: none; }
 .is-sortable > [data-sort] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

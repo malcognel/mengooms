@@ -3,10 +3,10 @@
 //   - xóa ảnh luôn hỏi xác nhận và có thanh "Undo" vài giây;
 //   - nút X nhỏ ở góc ô ảnh.
 // sort_order là mili giây kiểu thời gian. Ảnh chưa có sort_order dùng thời gian chụp, nên ảnh mới thêm luôn nằm cuối.
-import { Store } from '../core/store.js?v=8a3530fa19';
-import { photoKey, byPhotoOrder } from '../data/derive.js?v=8a3530fa19';
-import { icon } from './icons.js?v=8a3530fa19';
-import { confirmDialog, toast } from './overlay.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=01df74404a';
+import { photoKey, byPhotoOrder } from '../data/derive.js?v=01df74404a';
+import { icon } from './icons.js?v=01df74404a';
+import { confirmDialog, toast } from './overlay.js?v=01df74404a';
 
 export { photoKey, byPhotoOrder };
 
@@ -85,7 +85,7 @@ export async function removePhotoWithUndo(photo, { after, label = 'Photo deleted
 }
 
 /** Nút X nhỏ góc phải trên của ô ảnh. Là span để đặt được trong ô là <button>. */
-export const photoXHtml = (label = 'Delete photo') => `<span class="ph-x" role="button" tabindex="0" data-ph-x aria-label="${label}">${icon('xCircle', 18)}</span>`;
+export const photoXHtml = (label = 'Delete photo') => `<span class="ph-x" role="button" tabindex="0" data-ph-x aria-label="${label}">${icon('close', 12)}</span>`;
 
 /** Gắn xử lý cho mọi nút X trong `root`: bấm hoặc Enter/Space thì gọi onRemove(ô ảnh). Không để sự kiện lan ra ô. */
 export function bindPhotoX(root, onRemove) {
