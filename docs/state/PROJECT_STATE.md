@@ -70,6 +70,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Collection có MATERIAL COST; cân nặng Wet/Fired; số hình học sửa trong Settings. Cần cậu điền "Weight lost wet → fired" nếu cân sau nung.
 - (2026-12-03) Hệ số công thức diện tích theo hình dáng sửa được trong Settings > Glaze Usage Rules (mục Glaze area formulas). Có mục "Ví dụ tính từng bước" (tiếng Việt), tính lại theo số đang gõ.
 - (2026-12-03) Test Tile và sheet Add Glaze Layer có nút bút chì sửa từng lớp men đã thêm.
+- (2026-12-03) Giá men hiện theo ₫/ml hoặc ₫/g; badge giá trên thẻ Glaze Library; bấm thẻ men mở popup Edit Glaze. Chưa thử Save thật khi đăng nhập.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
