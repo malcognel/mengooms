@@ -63,6 +63,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **Giá men và lượng men (2026-12-03, đã đẩy GitHub tới cd67ac2, đã kiểm trên Pages):** New Glaze có COST (g, kg, lb, ml, L); trang dự án ước lượng g/ml/₫ cho từng lớp men và cộng vào EST. COST; quy tắc sửa ở Settings > Glaze Usage Rules (đơn vị g men khô / 100 cm², từ commit f15466f). Cần kích thước món. Chưa làm cho Collection. Số mặc định là điểm khởi đầu: nên cân thử một món trước và sau khi tráng để chỉnh.
 
+- **Material Cost tách dòng (2026-12-03, đã đẩy GitHub tới ef6802c, đã test luồng thật trên Pages):** trang dự án hiện Clay, từng lớp men, TOTAL, SALE PRICE, PROFIT. Ô cân nặng, kích thước nhận "0,8". Chưa làm cho Collection.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
