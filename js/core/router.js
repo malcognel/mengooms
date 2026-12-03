@@ -1,5 +1,5 @@
 // Hash router. A view is { render(param), cleanup?() }; routes are registered by their first segment.
-import { Auth } from './auth.js?v=f3d1248c7e';
+import { Auth } from './auth.js?v=8f4f4132fc';
 
 /** Where a signed-in user lands. The original uses #community; that screen is multi-user and comes later. */
 export const LANDING = '#projects';

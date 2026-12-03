@@ -1,6 +1,6 @@
 // Session handling against the (mock) auth service. The session survives reloads via localStorage.
 // Sign-in is by login id and password only. The role is read from the server again whenever it matters.
-import { server } from '../mock/server.js?v=f3d1248c7e';
+import { server } from '../mock/server.js?v=8f4f4132fc';
 
 const KEY = 'pp_session';
 const listeners = new Set();

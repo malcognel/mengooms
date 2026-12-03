@@ -1,6 +1,6 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=f3d1248c7e';
-import { icon } from './icons.js?v=f3d1248c7e';
+import { esc } from '../core/dom.js?v=8f4f4132fc';
+import { icon } from './icons.js?v=8f4f4132fc';
 
 const sheets = [];
 let activeMenu = null;
@@ -18,7 +18,7 @@ export function openSheet({
   const backdrop = document.createElement('div');
   backdrop.className = 'sheet-backdrop';
   backdrop.innerHTML = `
-    <div class="sheet ${size === 'large' ? 'sheet--large' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="sheet ${size === 'large' ? 'sheet--large' : ''}${size === 'compact' ? ' sheet--compact' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-header">
         <button type="button" class="sheet-btn sheet-cancel">${esc(cancelLabel)}</button>
         <div class="sheet-title">${esc(title)}</div>

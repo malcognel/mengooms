@@ -3,13 +3,13 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=f3d1248c7e';
-import { Store } from '../core/store.js?v=f3d1248c7e';
-import { Images } from '../core/images.js?v=f3d1248c7e';
-import { Records } from '../data/records.js?v=f3d1248c7e';
-import { icon } from './icons.js?v=f3d1248c7e';
-import { openMenu, toast } from './overlay.js?v=f3d1248c7e';
-import { openLightbox } from './lightbox.js?v=f3d1248c7e';
+import { esc } from '../core/dom.js?v=8f4f4132fc';
+import { Store } from '../core/store.js?v=8f4f4132fc';
+import { Images } from '../core/images.js?v=8f4f4132fc';
+import { Records } from '../data/records.js?v=8f4f4132fc';
+import { icon } from './icons.js?v=8f4f4132fc';
+import { openMenu, toast } from './overlay.js?v=8f4f4132fc';
+import { openLightbox } from './lightbox.js?v=8f4f4132fc';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },

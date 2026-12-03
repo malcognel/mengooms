@@ -1,23 +1,23 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=f3d1248c7e';
-import { Store } from '../core/store.js?v=f3d1248c7e';
-import { Router } from '../core/router.js?v=f3d1248c7e';
-import { Images } from '../core/images.js?v=f3d1248c7e';
-import { Records } from '../data/records.js?v=f3d1248c7e';
-import { Library } from '../data/library.js?v=f3d1248c7e';
+import { esc, fmtDate } from '../core/dom.js?v=8f4f4132fc';
+import { Store } from '../core/store.js?v=8f4f4132fc';
+import { Router } from '../core/router.js?v=8f4f4132fc';
+import { Images } from '../core/images.js?v=8f4f4132fc';
+import { Records } from '../data/records.js?v=8f4f4132fc';
+import { Library } from '../data/library.js?v=8f4f4132fc';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=f3d1248c7e';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=f3d1248c7e';
-import { icon } from '../ui/icons.js?v=f3d1248c7e';
-import { Money, Pack } from '../core/money.js?v=f3d1248c7e';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=f3d1248c7e';
-import { openLightbox } from '../ui/lightbox.js?v=f3d1248c7e';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=f3d1248c7e';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=f3d1248c7e';
-import { openTileDetail } from './test-tiles.js?v=f3d1248c7e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=f3d1248c7e';
+} from '../data/derive.js?v=8f4f4132fc';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=8f4f4132fc';
+import { icon } from '../ui/icons.js?v=8f4f4132fc';
+import { Money, Pack } from '../core/money.js?v=8f4f4132fc';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=8f4f4132fc';
+import { openLightbox } from '../ui/lightbox.js?v=8f4f4132fc';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=8f4f4132fc';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=8f4f4132fc';
+import { openTileDetail } from './test-tiles.js?v=8f4f4132fc';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=8f4f4132fc';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
