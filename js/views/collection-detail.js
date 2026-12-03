@@ -9,6 +9,7 @@ import { Records } from '../data/records.js';
 import { Library } from '../data/library.js';
 import { GlazeUsage } from '../data/glaze-usage.js';
 import { pieceCostLines, costTableHtml } from '../data/piece-cost.js';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js';
 import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js';
 import {
   glazeContext, time, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
@@ -120,28 +121,36 @@ function costHtml() {
   if (!list.length) return '';
   const rules = GlazeUsage.rules();
   const groups = new Map();
+  const add = (l, nums) => {
+    const key = `${l.label}|${l.detail}|${l.hint || ''}`;
+    const g = groups.get(key) || { ...l, amount: 0, items: [], missing: false };
+    g.items.push(...nums);
+    if (l.amount == null) g.missing = true; else g.amount += Math.round(l.amount);
+    groups.set(key, g);
+  };
   list.forEach((i) => {
-    for (const l of pieceCostLines(itemPiece(i), effectiveApps(i), { glazesById: st.ctx.glazesById, costs: st.costs, rules })) {
-      const key = `${l.label}|${l.detail}|${l.hint || ''}`;
-      const g = groups.get(key) || { ...l, amount: 0, items: [], missing: false };
-      g.items.push(i.item_index + 1);
-      if (l.amount == null) g.missing = true; else g.amount += Math.round(l.amount);
-      groups.set(key, g);
-    }
+    for (const l of pieceCostLines(itemPiece(i), effectiveApps(i), { glazesById: st.ctx.glazesById, costs: st.costs, rules, firing: false })) add(l, [i.item_index + 1]);
   });
+  // Phí nung tính cho cả bộ theo cách nung đã chọn (2026-12-03): nung lẻ, đủ vỉ, nguyên lò.
+  const mode = st.c.firing_mode || 'piece';
+  for (const l of FiringCost.collection(list.map((i) => ({ piece: itemPiece(i), n: i.item_index + 1 })), mode, !!st.c.firing_self_load)) add(l, l.items);
   // Dòng Clay trước, rồi Glaze theo số thứ tự, rồi phí nung; giữ thứ tự item trong mỗi nhóm.
   const order = (l) => (l.label === 'Clay' ? 0 : / firing$/.test(l.label) ? 2 : 1);
   const lines = [...groups.values()].sort((a, b) => order(a) - order(b) || a.label.localeCompare(b.label, undefined, { numeric: true })).map((g) => ({
     label: g.label,
-    detail: `${g.detail}${g.items.length > 1 ? ` · × ${g.items.length}` : ''}${g.items.length < list.length ? ` (item${g.items.length > 1 ? 's' : ''} ${g.items.join(', ')})` : ''}`,
+    detail: `${g.detail}${g.items.length > 1 && !g.whole ? ` · × ${g.items.length}` : ''}${g.items.length < list.length ? ` (item${g.items.length > 1 ? 's' : ''} ${g.items.join(', ')})` : ''}`,
     hint: g.hint, amount: g.missing ? null : g.amount,
   }));
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
   const sold = list.reduce((sum, i) => sum + (Number(i.sale_price) || 0), 0);
   const per = list.length > 1 && total > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">PER ITEM</span><span class="pd-row-v"><span class="caption">average of ${list.length} items</span></span><span class="cost-amt">${Money.both(total / list.length)}</span></div>` : '';
   const area = GlazeUsage.area(itemPiece(list[0]));
+  const kiln = mode.startsWith('kiln-');
+  const firingRow = `<div class="pd-row cost-row cd-firing"><span class="pd-row-k">FIRING</span><span class="pd-row-v">
+      <select class="field" id="cd-firing-mode" aria-label="How this collection is fired">${FIRING_MODES.map((o) => `<option value="${o.value}" ${o.value === mode ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+      ${kiln ? `<span class="cd-self-load"><span class="caption">I load the kiln myself</span>${toggle('cd-self-load', !!st.c.firing_self_load)}</span>` : ''}</span><span class="cost-amt"></span></div>`;
   return costTableHtml(lines, {
-    esc, sale: sold, saleLabel: 'TOTAL SOLD', extra: per,
+    esc, sale: sold, saleLabel: 'TOTAL SOLD', extra: per, top: firingRow,
     caption: `Each item is costed like a piece${area > 0 ? ` (item 1 surface ≈ ${Math.round(area)} cm²)` : ''}, using Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price. Firing is the rented-kiln price from Settings › Firing Costs.`,
   });
 }
@@ -421,6 +430,17 @@ function bind() {
   const d = st.draft;
   const done = () => refresh(st.editing);
   $('cd-back').onclick = () => Router.navigate('#projects');
+  // Cách nung của collection (2026-12-03): lưu ngay, không cần bấm Edit.
+  const saveFiring = async (patch) => {
+    Object.assign(st.c, patch);
+    Object.assign(d, patch);
+    await Store.save('collections', Store.editable({ ...st.c }));
+    draw();
+  };
+  const fm = $('cd-firing-mode');
+  if (fm) fm.onchange = () => saveFiring({ firing_mode: fm.value }).catch((e) => toast(`Could not save: ${e.message}`));
+  const sl = $('cd-self-load');
+  if (sl) sl.onchange = () => saveFiring({ firing_self_load: sl.checked }).catch((e) => toast(`Could not save: ${e.message}`));
   $('cd-edit').onclick = async () => {
     if (st.editing) {
       try { await saveEdits(); } catch (e) { toast(`Could not save: ${e.message}`); return; }

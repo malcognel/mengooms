@@ -72,6 +72,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Test Tile và sheet Add Glaze Layer có nút bút chì sửa từng lớp men đã thêm.
 - (2026-12-03) Giá men hiện theo ₫/ml hoặc ₫/g; badge giá trên thẻ Glaze Library; bấm thẻ men mở popup Edit Glaze. Chưa thử Save thật khi đăng nhập.
 - (2026-12-03) Ngày dd/mm/yyyy; mặc định cm, kg; xếp lại Location và Method (mặc định All Over, Brush); Settings > Firing Costs (giá nung thuê theo D × R × C × hệ số, cộng vào MATERIAL COST). Số file JS: 66, 0 lỗi cú pháp.
+- (2026-12-03) Giá nung thuê đủ theo bảng của tiệm: Collection chọn cách nung (lẻ, đủ vỉ cao không đều hoặc đều, nguyên lò nhỏ/lớn), charm theo số lượng, cảnh báo 35 cm và 4 kg; mọi số và bảng giá vỉ sửa ở Settings > Firing Costs. Chưa xem ô FIRING trên Collection thật.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).

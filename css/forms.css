@@ -77,3 +77,8 @@
 
 /* Settings > Glaze Usage Rules: ô số hẹp để hai ô vừa một hàng trên điện thoại. */
 .row-input.gr-num { max-width: 60px; }
+/* Settings > Firing Costs (2026-12-03): ô tiền rộng hơn, bảng giá vỉ có nhãn từng ô. */
+.row-input.gr-num.fc-money { max-width: 110px; width: 110px; flex: none; }
+.fc-shelf-h { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.fc-shelf-row .gr-num:not(.fc-money) { width: 40px; flex: none; }
+.fc-shelf-row .unit { white-space: nowrap; }

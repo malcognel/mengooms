@@ -1,70 +1,130 @@
-// Settings > Firing Costs (2026-12-03): giá nung thuê theo kích thước, chủ dự án tự cài số (js/data/firing-cost.js).
+// Settings > Firing Costs (2026-12-03): giá nung thuê, chủ dự án tự cài số (js/data/firing-cost.js).
+// Gồm nung lẻ theo kích thước, giới hạn lò, charm theo số lượng, giá theo vỉ, thuê nguyên lò.
 import { esc } from '../core/dom.js';
 import { Money } from '../core/money.js';
-import { FiringCost, DEFAULT_FIRING } from '../data/firing-cost.js';
+import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js';
 import { openSheet, toast } from '../ui/overlay.js';
 import { toggle } from '../ui/controls.js';
 
-// [khóa, nhãn, đơn vị]
-const FIELDS = [
-  ['bisque', 'Bisque firing factor', '₫ per cm³'],
-  ['glaze', 'Glaze firing factor', '₫ per cm³'],
-  ['minPerPiece', 'Minimum per piece', '₫'],
-  ['minHeight', 'Pieces lower than', 'cm'],
-  ['shortHeight', '… count as height', 'cm'],
-  ['smallMax', 'Small piece (charm, pendant) up to', 'cm'],
-  ['smallPrice', 'Small piece price', '₫'],
-  ['outsidePct', 'Extra for materials bought elsewhere', '%'],
-  ['roundTo', 'Round to', '₫'],
-  ['maxSize', 'Largest size the kiln takes', 'cm'],
+// Nhóm ô số: [tiêu đề, [[khóa, nhãn, đơn vị]], chú thích]
+const SECTIONS = [
+  ['Price per piece', [
+    ['bisque', 'Bisque firing factor', '₫ per cm³'],
+    ['glaze', 'Glaze firing factor', '₫ per cm³'],
+    ['minPerPiece', 'Minimum per piece', '₫'],
+    ['minHeight', 'Pieces lower than', 'cm'],
+    ['shortHeight', '… count as height', 'cm'],
+    ['smallMax', 'Small piece (charm, pendant) up to', 'cm'],
+    ['smallPrice', 'Small piece price', '₫'],
+    ['outsidePct', 'Extra for materials bought elsewhere', '%'],
+    ['roundTo', 'Round to', '₫'],
+  ], 'Each firing of a piece costs length × width × height (cm, the size you entered) × the factor. Set a factor to 0 to leave that firing out, for example if you bisque fire at home. Pieces lower than the height above are charged at the lower height. Small pieces get the fixed price. Anything below the minimum is charged the minimum.'],
+  ['Kiln limits', [
+    ['maxSize', 'Largest length, width or height', 'cm'],
+    ['maxWeight', 'Heaviest piece', 'kg'],
+  ], 'Pieces over these limits show a warning in MATERIAL COST. Set 0 to turn a warning off.'],
+  ['Small pieces in a collection', [
+    ['bulkMin', 'From this many small pieces', 'pcs'],
+    ['bulkPrice', '… each costs', '₫'],
+    ['bulkMax', 'Up to', 'pcs'],
+    ['bulkSurcharge', 'More than that: lowest shelf price plus', '₫'],
+  ], 'Used when a collection is fired Per piece. Fewer small pieces than the first number are charged the small piece price above.'],
+  ['Full shelf', [
+    ['shelfFactor', 'Mixed heights factor', '₫ per cm³'],
+    ['shelfL', 'Shelf length', 'cm'],
+    ['shelfW', 'Shelf width', 'cm'],
+  ], 'For a collection that fills a shelf, with the shop\'s materials only. Mixed heights: each piece is length × width × height × this factor instead of the per piece factor. Same height: the price of a shelf from the table below, picked by the tallest piece; the number of shelves is the total base area (length × width of every piece) divided by the shelf area, rounded up.'],
 ];
+const KILN = [
+  ['Small', [['kilnSmallPrice', 'Price', '₫'], ['kilnSmallSelf', 'Off if you load it yourself', '%'], ['kilnSmallL', 'Length', 'cm'], ['kilnSmallW', 'Width', 'cm'], ['kilnSmallH', 'Height', 'cm']]],
+  ['Large', [['kilnLargePrice', 'Price', '₫'], ['kilnLargeSelf', 'Off if you load it yourself', '%'], ['kilnLargeL', 'Length', 'cm'], ['kilnLargeW', 'Width', 'cm'], ['kilnLargeH', 'Height', 'cm']]],
+];
+const FIELDS = [...SECTIONS.flatMap((s) => s[1]), ...KILN.flatMap((k) => k[1])];
+const SHELF_COLS = [['maxH', 'Pieces up to', 'cm'], ['post', 'Post', 'cm'], ['price', 'Shelf price', '₫']];
 
 // Ví dụ của tiệm: ly đường kính 7 cm, cao 9 cm.
 const EX = { dim_length: 7, dim_width: 7, dim_height: 9, dim_unit: 'cm' };
 const EX_SMALL = { dim_length: 3, dim_width: 3, dim_height: 4, dim_unit: 'cm' };
 
-const input = (id, value, label) => `<input class="row-input num gr-num" id="${id}" inputmode="decimal" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}">`;
+// Ô tiền (₫) hiện số có dấu chấm ngăn nghìn (320.000) và rộng hơn; Money.parse đọc lại được.
+const input = (id, value, label, money = false) => `<input class="row-input num gr-num${money ? ' fc-money' : ''}" id="${id}" inputmode="decimal" autocomplete="off" aria-label="${esc(label)}" value="${esc(money && Number.isFinite(value) ? Math.round(value).toLocaleString('vi-VN') : value)}">`;
+const num = (el, id) => Money.parse(el.querySelector(`#${id}`).value);
 
-function draft(el, st) {
+/** Bộ quy tắc từ các ô đang gõ; ô không đọc được thì giữ số đã lưu. strict: trả null khi có ô sai. */
+function read(el, st, strict = false) {
   const r = { ...FiringCost.rules(), outsideMaterials: st.outside };
   for (const [k] of FIELDS) {
-    const v = Money.parse(el.querySelector(`#fc-${k}`).value);
-    if (Number.isFinite(v) && v >= 0) r[k] = v;
+    const v = num(el, `fc-${k}`);
+    if (Number.isFinite(v) && v >= 0) r[k] = v; else if (strict) return null;
   }
+  const shelves = [];
+  for (let i = 0; i < st.rows; i += 1) {
+    const row = {};
+    for (const [k] of SHELF_COLS) {
+      const v = num(el, `fc-s-${i}-${k}`);
+      if (Number.isFinite(v) && v >= 0) row[k] = v; else if (strict) return null;
+    }
+    if (Object.keys(row).length === SHELF_COLS.length) shelves.push(row);
+  }
+  r.shelves = shelves.sort((a, b) => a.maxH - b.maxH);
   return r;
 }
 
 function exampleHtml(r) {
-  const tr = (label, q) => `<div class="row"><span class="grow"><span>${label}</span>${q?.how ? `<span class="caption">${esc(q.how)}</span>` : ''}</span><span class="row-value">${q ? Money.vnd(q.amount) : 'not charged'}</span></div>`;
+  const tr = (label, how, amount) => `<div class="row"><span class="grow"><span>${label}</span>${how ? `<span class="caption">${esc(how)}</span>` : ''}</span><span class="row-value">${amount == null ? 'not charged' : Money.vnd(amount)}</span></div>`;
+  const q = (p, w) => FiringCost.quote(p, w, r);
+  const cupB = q(EX, 'bisque'), cupG = q(EX, 'glaze'), charm = q(EX_SMALL, 'glaze');
+  const cups = Array.from({ length: 40 }, (_, i) => ({ piece: EX, n: i + 1 }));
+  const shelf = FiringCost.collection(cups, 'shelf-same', false, r).find((l) => l.label === 'Glaze firing');
+  const kiln = FiringCost.collection(cups, 'kiln-small', true, r).find((l) => l.label === 'Glaze firing');
   return `<div class="section"><div class="section-title">Example</div><div class="group">
-    ${tr('Cup 7 × 7 × 9 cm, bisque firing', FiringCost.quote(EX, 'bisque', r))}
-    ${tr('Cup 7 × 7 × 9 cm, glaze firing', FiringCost.quote(EX, 'glaze', r))}
-    ${tr('Charm 3 × 3 × 4 cm, glaze firing', FiringCost.quote(EX_SMALL, 'glaze', r))}
+    ${tr('Cup 7 × 7 × 9 cm, bisque firing', cupB?.how, cupB?.amount)}
+    ${tr('Cup 7 × 7 × 9 cm, glaze firing', cupG?.how, cupG?.amount)}
+    ${tr('Charm 3 × 3 × 4 cm, glaze firing', charm?.how, charm?.amount)}
+    ${tr('40 cups, full shelf same height', shelf?.detail || shelf?.hint, shelf?.amount)}
+    ${tr('40 cups, whole small kiln, self-loaded', kiln?.detail, kiln?.amount)}
   </div><div class="section-footer">Changes show here as you type. Press Save to keep them.</div></div>`;
+}
+
+const rowHtml = ([k, label, unit], r) => `<div class="row"><span class="grow">${esc(label)}</span><span class="row-value">${input(`fc-${k}`, r[k], label, unit === '₫')}<span class="unit">${esc(unit)}</span></span></div>`;
+
+function shelfRowsHtml(shelves) {
+  const cell = (i, s, [k, label, unit]) => input(`fc-s-${i}-${k}`, s[k], `Row ${i + 1} ${label}`, unit === '₫');
+  return shelves.map((s, i) => `<div class="row fc-shelf-row">
+    <span class="fc-shelf-h"><span class="unit">up to</span>${cell(i, s, SHELF_COLS[0])}<span class="unit">cm, post</span>${cell(i, s, SHELF_COLS[1])}<span class="unit">cm</span></span>
+    <span class="row-value">${cell(i, s, SHELF_COLS[2])}<span class="unit">₫</span></span></div>`).join('');
 }
 
 export function openFiringCosts() {
   return new Promise((resolve) => {
     const r = FiringCost.rules();
-    const st = { outside: r.outsideMaterials };
+    const st = { outside: r.outsideMaterials, rows: r.shelves.length };
     openSheet({
       title: 'Firing Costs', confirmLabel: 'Save', size: 'large',
-      body: `<div class="section"><div class="section-title">Price per piece</div><div class="group">
-          ${FIELDS.map(([k, label, unit]) => `<div class="row"><span class="grow">${esc(label)}</span><span class="row-value">${input(`fc-${k}`, r[k], label)}<span class="unit">${esc(unit)}</span></span></div>`).join('')}
-          <div class="row"><span class="grow"><span>I use materials bought elsewhere</span><span class="caption">Adds the extra % above to every firing</span></span>${toggle('fc-outside', st.outside)}</div>
-        </div><div class="section-footer">Each firing of a piece costs length × width × height (cm, the size you entered) × the factor. Set a factor to 0 to leave that firing out, for example if you bisque fire at home. Pieces lower than the height above are charged at the lower height. Small pieces get the fixed price. Anything below the minimum is charged the minimum. The cost shows in MATERIAL COST on each piece and collection.</div></div>
+      body: `${SECTIONS.map(([title, fields, foot], n) => `<div class="section"><div class="section-title">${esc(title)}</div><div class="group">
+          ${fields.map((f) => rowHtml(f, r)).join('')}
+          ${n === 0 ? `<div class="row"><span class="grow"><span>I use materials bought elsewhere</span><span class="caption">Adds the extra % above to every firing; shelf prices are then not used</span></span>${toggle('fc-outside', st.outside)}</div>` : ''}
+        </div><div class="section-footer">${esc(foot)}</div></div>`).join('')}
+        <div class="section"><div class="section-title">Shelf prices (same height)</div>
+          <div class="group" id="fc-shelves">${shelfRowsHtml(r.shelves)}</div>
+          <div class="section-footer">Each row: pieces up to this height (cm) use a post of this height and cost this much per shelf. Leave a row's numbers empty to drop it.</div></div>
+        ${KILN.map(([size, fields]) => `<div class="section"><div class="section-title">Whole ${size.toLowerCase()} kiln</div><div class="group">${fields.map((f) => rowHtml(f, r)).join('')}</div></div>`).join('')}
+        <div class="section-footer">A collection picks how it is fired in its MATERIAL COST: per piece, full shelf (mixed or same height) or a whole kiln. Single pieces are always per piece.</div>
         <div id="fc-example">${exampleHtml(r)}</div>
         <button type="button" class="link-btn" id="fc-reset">Reset to defaults</button>
-        <div class="section-footer">Defaults: factor 65 for each firing, minimum 20.000 ₫, under 5 cm counts as 4 cm, charms up to 5 cm 7.000 ₫, +15% for materials bought elsewhere, rounded to 1.000 ₫, kiln limit 35 cm. Not included yet: renting a whole shelf or a whole kiln.</div>`,
+        <div class="section-footer">Defaults come from the shop's price list: factor 65 per firing, minimum 20.000 ₫, under 5 cm counts as 4 cm, charms up to 5 cm 7.000 ₫ (20–50 pieces 6.000 ₫, more: lowest shelf + 70.000 ₫), +15% for materials bought elsewhere, rounded to 1.000 ₫, limits 35 cm and 4 kg, full shelf factor 55, shelf 49 × 52 cm, small kiln 1.500.000 ₫ (−5% self-loaded), large kiln 4.800.000 ₫ (−10%).</div>`,
       onMount(el) {
         const ex = el.querySelector('#fc-example');
-        const redo = () => { ex.innerHTML = exampleHtml(draft(el, st)); };
+        const redo = () => { ex.innerHTML = exampleHtml(read(el, st)); };
         el.addEventListener('input', (e) => { if (e.target.closest?.('.gr-num')) redo(); });
         el.querySelector('#fc-outside').onchange = (e) => { st.outside = e.target.checked; redo(); };
         el.querySelector('#fc-reset').onclick = () => {
-          for (const [k] of FIELDS) el.querySelector(`#fc-${k}`).value = DEFAULT_FIRING[k];
+          for (const [k, , unit] of FIELDS) el.querySelector(`#fc-${k}`).value = unit === '₫' ? DEFAULT_FIRING[k].toLocaleString('vi-VN') : DEFAULT_FIRING[k];
+          st.rows = DEFAULT_SHELVES.length;
+          el.querySelector('#fc-shelves').innerHTML = shelfRowsHtml(DEFAULT_SHELVES);
           const t = el.querySelector('#fc-outside');
-          if (t.checked !== DEFAULT_FIRING.outsideMaterials) { t.checked = DEFAULT_FIRING.outsideMaterials; st.outside = t.checked; }
+          t.checked = DEFAULT_FIRING.outsideMaterials;
+          st.outside = t.checked;
           redo();
           toast('Defaults filled in. Press Save to keep them.');
         };
@@ -72,12 +132,9 @@ export function openFiringCosts() {
       onCancel: () => resolve(false),
       async onConfirm(sheet) {
         const el = sheet.el;
-        const next = { outsideMaterials: st.outside };
-        for (const [k] of FIELDS) {
-          const v = Money.parse(el.querySelector(`#fc-${k}`).value);
-          if (!Number.isFinite(v) || v < 0) { toast('Please enter numbers of 0 or more.', 4000); return false; }
-          next[k] = v;
-        }
+        const next = read(el, st, false);
+        const badField = FIELDS.some(([k]) => { const v = num(el, `fc-${k}`); return !Number.isFinite(v) || v < 0; });
+        if (badField) { toast('Please enter numbers of 0 or more.', 4000); return false; }
         const ok = await FiringCost.save(next);
         if (!ok) toast('Saved on this device. Could not reach your account.');
         resolve(true);

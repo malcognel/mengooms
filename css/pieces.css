@@ -246,3 +246,8 @@ label.row { cursor: pointer; }
 .pd-card > .cost-total { border-top: 2px solid var(--border); }
 .cost-row.sage .cost-amt { color: color-mix(in srgb, var(--sage) 70%, var(--text)); font-weight: 600; }
 .cost-row.danger .cost-amt { color: var(--danger); font-weight: 600; }
+/* Chọn cách nung trong MATERIAL COST của Collection (2026-12-03). */
+.cost-row.cd-firing { align-items: center; }
+.cd-firing .pd-row-v { gap: 8px; }
+.cd-firing select.field { max-width: 280px; }
+.cd-self-load { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 280px; }

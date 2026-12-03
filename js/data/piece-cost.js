@@ -33,7 +33,7 @@ export function clayPerKg(p, costs) {
 }
 
 /** Dòng đất và dòng men của một món. prefix đặt trước nhãn (ví dụ "Item 2 · "). */
-export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = GlazeUsage.rules(), prefix = '' } = {}) {
+export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = GlazeUsage.rules(), prefix = '', firing = true } = {}) {
   const lines = [];
   const raw = enteredKg(p);
   const kg = wetClayKg(p);
@@ -58,19 +58,21 @@ export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = G
     else lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)} × ${Pack.glazeUnitText(g)}`, amount: e.cost });
   }
   // Giá nung thuê (2026-12-03): một dòng cho nung mộc, một dòng cho nung men; hệ số 0 trong Settings thì bỏ dòng đó.
+  // Collection tự tính phí nung cho cả bộ (firing: false), theo cách nung đã chọn.
+  if (!firing) return lines;
   const fr = FiringCost.rules();
   for (const [which, name] of [['bisque', 'Bisque firing'], ['glaze', 'Glaze firing']]) {
     const q = FiringCost.quote(p, which, fr);
     if (!q) continue;
     const fl = `${prefix}${name}`;
     if (q.amount == null) lines.push({ label: fl, detail: 'Rented kiln', amount: null, hint: 'Add the dimensions' });
-    else lines.push({ label: fl, detail: q.how, amount: q.amount, hint: q.over ? `Over the kiln limit of ${fr.maxSize} cm` : '' });
+    else lines.push({ label: fl, detail: q.how, amount: q.amount, hint: q.warn });
   }
   return lines;
 }
 
 /** Bảng MATERIAL COST (HTML). lines đã có; sale là giá bán (hoặc tổng đã bán), saleLabel là nhãn của nó. */
-export function costTableHtml(lines, { esc, sale = 0, saleLabel = 'SALE PRICE', caption = '', extra = '' }) {
+export function costTableHtml(lines, { esc, sale = 0, saleLabel = 'SALE PRICE', caption = '', extra = '', top = '' }) {
   // Làm tròn từng dòng về đồng trước khi cộng, để tổng khớp với các dòng hiện ra.
   const rows = lines.map((l) => (l.amount == null ? l : { ...l, amount: Math.round(l.amount) }));
   if (!rows.length) return '';
@@ -79,7 +81,7 @@ export function costTableHtml(lines, { esc, sale = 0, saleLabel = 'SALE PRICE', 
   const profit = sale > 0 && total > 0 ? sale - total : null;
   const line = (l) => `<div class="pd-row cost-row"><span class="pd-row-k">${esc(l.label)}</span><span class="pd-row-v"><span>${esc(l.detail)}</span>${l.hint ? `<span class="caption">${esc(l.hint)}</span>` : ''}</span><span class="cost-amt ${l.amount == null ? 'muted' : ''}">${l.amount == null ? '—' : Money.vnd(l.amount)}</span></div>`;
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">MATERIAL COST</span></div><div class="pd-card">
-    ${rows.map(line).join('')}
+    ${top}${rows.map(line).join('')}
     <div class="pd-row cost-row cost-total"><span class="pd-row-k">TOTAL</span><span class="pd-row-v">${missing ? `<span class="caption">${missing} item${missing === 1 ? '' : 's'} without a cost</span>` : ''}</span><span class="cost-amt">${Money.both(total)}</span></div>
     ${extra}
     ${sale > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">${esc(saleLabel)}</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(sale)}</span></div>` : ''}
