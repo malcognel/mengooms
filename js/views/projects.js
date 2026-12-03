@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=57e69b73c9';
-import { Store } from '../core/store.js?v=57e69b73c9';
-import { Router } from '../core/router.js?v=57e69b73c9';
-import { Images } from '../core/images.js?v=57e69b73c9';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=57e69b73c9';
-import { Library } from '../data/library.js?v=57e69b73c9';
+import { esc, debounce } from '../core/dom.js?v=343e9394da';
+import { Store } from '../core/store.js?v=343e9394da';
+import { Router } from '../core/router.js?v=343e9394da';
+import { Images } from '../core/images.js?v=343e9394da';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=343e9394da';
+import { Library } from '../data/library.js?v=343e9394da';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=57e69b73c9';
-import { icon } from '../ui/icons.js?v=57e69b73c9';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=57e69b73c9';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=57e69b73c9';
-import { deleteRecord } from './piece-actions.js?v=57e69b73c9';
-import { StageSheets } from './stage-sheets.js?v=57e69b73c9';
-import { openCombineSheet } from './combine-sheet.js?v=57e69b73c9';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=57e69b73c9';
+} from '../data/derive.js?v=343e9394da';
+import { icon } from '../ui/icons.js?v=343e9394da';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=343e9394da';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=343e9394da';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=343e9394da';
+import { StageSheets } from './stage-sheets.js?v=343e9394da';
+import { openCombineSheet } from './combine-sheet.js?v=343e9394da';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=343e9394da';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -292,6 +292,7 @@ function rowMenu(anchor, kind, id) {
     }
     items.push({ label: 'Next Step', onSelect: () => advance(kind, id) });
   }
+  items.push({ label: 'Duplicate', onSelect: () => attempt(async () => { await duplicateRecord(kind, rec); toast('Duplicated'); return true; }) });
   items.push({ label: 'Delete', destructive: true, onSelect: () => attempt(() => deleteRecord(kind, rec)) });
   openMenu(anchor, [{ items }]);
 }

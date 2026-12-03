@@ -1,24 +1,25 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc, reloadApp } from '../core/dom.js?v=57e69b73c9';
-import { Store } from '../core/store.js?v=57e69b73c9';
-import { Router } from '../core/router.js?v=57e69b73c9';
-import { Auth } from '../core/auth.js?v=57e69b73c9';
-import { Prefs } from '../core/prefs.js?v=57e69b73c9';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=57e69b73c9';
-import { Library } from '../data/library.js?v=57e69b73c9';
-import { icon } from '../ui/icons.js?v=57e69b73c9';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=57e69b73c9';
-import { segmented, bindSegmented } from '../ui/controls.js?v=57e69b73c9';
-import { AiConfig, aiHealth } from '../core/ai.js?v=57e69b73c9';
-import { Money } from '../core/money.js?v=57e69b73c9';
-import { openTwoFactor } from '../ui/two-factor.js?v=57e69b73c9';
-import { openHelpfulTips } from './helpful-tips.js?v=57e69b73c9';
-import { LibrarySheets } from './library-sheets.js?v=57e69b73c9';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=57e69b73c9';
-import { openFiringCosts } from './firing-cost-sheet.js?v=57e69b73c9';
-import { formGroups } from '../data/forms.js?v=57e69b73c9';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=57e69b73c9';
+import { esc, reloadApp } from '../core/dom.js?v=343e9394da';
+import { Store } from '../core/store.js?v=343e9394da';
+import { duplicateKiln } from './piece-actions.js?v=343e9394da';
+import { Router } from '../core/router.js?v=343e9394da';
+import { Auth } from '../core/auth.js?v=343e9394da';
+import { Prefs } from '../core/prefs.js?v=343e9394da';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=343e9394da';
+import { Library } from '../data/library.js?v=343e9394da';
+import { icon } from '../ui/icons.js?v=343e9394da';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=343e9394da';
+import { segmented, bindSegmented } from '../ui/controls.js?v=343e9394da';
+import { AiConfig, aiHealth } from '../core/ai.js?v=343e9394da';
+import { Money } from '../core/money.js?v=343e9394da';
+import { openTwoFactor } from '../ui/two-factor.js?v=343e9394da';
+import { openHelpfulTips } from './helpful-tips.js?v=343e9394da';
+import { LibrarySheets } from './library-sheets.js?v=343e9394da';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=343e9394da';
+import { openFiringCosts } from './firing-cost-sheet.js?v=343e9394da';
+import { formGroups } from '../data/forms.js?v=343e9394da';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=343e9394da';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -172,6 +173,7 @@ function drawKilns() {
       const k = kilns.find((x) => x.id === b.dataset.more);
       openMenu(b, [{ items: [
         ...(k.is_selected ? [] : [{ label: 'Select', onSelect: async () => { try { await selectKiln(k); } catch (e) { toast(`Could not select: ${e.message}`, 5000); } reload(); } }]),
+        { label: 'Duplicate', onSelect: async () => { try { await duplicateKiln(k); toast('Kiln duplicated'); } catch (e) { toast(`Could not duplicate: ${e.message}`, 5000); } reload(); } },
         { label: 'Delete', destructive: true, onSelect: async () => {
           if (!(await confirmDialog(`Delete "${k.name}"?`, '', 'Delete', true))) return;
           try { await Store.remove('studios', k.id); } catch (e) { toast(`Could not delete: ${e.message}`, 5000); }

@@ -1,26 +1,27 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=57e69b73c9';
-import { Pack } from '../core/money.js?v=57e69b73c9';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=57e69b73c9';
-import { Store } from '../core/store.js?v=57e69b73c9';
-import { Router } from '../core/router.js?v=57e69b73c9';
-import { Images } from '../core/images.js?v=57e69b73c9';
-import { CONES } from '../data/constants.js?v=57e69b73c9';
-import { Records } from '../data/records.js?v=57e69b73c9';
+import { esc } from '../core/dom.js?v=343e9394da';
+import { Pack } from '../core/money.js?v=343e9394da';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=343e9394da';
+import { Store } from '../core/store.js?v=343e9394da';
+import { duplicateGlaze } from './piece-actions.js?v=343e9394da';
+import { Router } from '../core/router.js?v=343e9394da';
+import { Images } from '../core/images.js?v=343e9394da';
+import { CONES } from '../data/constants.js?v=343e9394da';
+import { Records } from '../data/records.js?v=343e9394da';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=57e69b73c9';
-import { icon } from '../ui/icons.js?v=57e69b73c9';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=57e69b73c9';
-import { toggle } from '../ui/controls.js?v=57e69b73c9';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=57e69b73c9';
-import { LibrarySheets } from './library-sheets.js?v=57e69b73c9';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=57e69b73c9';
+} from '../data/derive.js?v=343e9394da';
+import { icon } from '../ui/icons.js?v=343e9394da';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=343e9394da';
+import { toggle } from '../ui/controls.js?v=343e9394da';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=343e9394da';
+import { LibrarySheets } from './library-sheets.js?v=343e9394da';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=343e9394da';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=57e69b73c9';
+} from './test-tiles.js?v=343e9394da';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -284,6 +285,7 @@ function bindList(box) {
       openMenu(b, [{ items: [
         { label: 'Edit', onSelect: async () => { if (await LibrarySheets.editGlaze(g)) GlazesView.render(); } },
         { label: 'Open', onSelect: () => Router.navigate(`#glaze/${g.id}`) },
+        { label: 'Duplicate', onSelect: async () => { try { await duplicateGlaze(g); toast('Glaze duplicated'); GlazesView.render(); } catch (e) { toast(`Could not duplicate: ${e.message}`, 5000); } } },
         { label: 'Delete', destructive: true, onSelect: () => deleteGlaze(g) },
       ] }]);
     };

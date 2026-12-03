@@ -1,33 +1,33 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=57e69b73c9';
-import { esc } from '../core/dom.js?v=57e69b73c9';
-import { Store } from '../core/store.js?v=57e69b73c9';
-import { Router } from '../core/router.js?v=57e69b73c9';
-import { Images } from '../core/images.js?v=57e69b73c9';
-import { FORMING_METHODS } from '../data/constants.js?v=57e69b73c9';
-import { Records } from '../data/records.js?v=57e69b73c9';
-import { Library } from '../data/library.js?v=57e69b73c9';
-import { GlazeUsage } from '../data/glaze-usage.js?v=57e69b73c9';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=57e69b73c9';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=57e69b73c9';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=57e69b73c9';
+import { Money } from '../core/money.js?v=343e9394da';
+import { esc } from '../core/dom.js?v=343e9394da';
+import { Store } from '../core/store.js?v=343e9394da';
+import { Router } from '../core/router.js?v=343e9394da';
+import { Images } from '../core/images.js?v=343e9394da';
+import { FORMING_METHODS } from '../data/constants.js?v=343e9394da';
+import { Records } from '../data/records.js?v=343e9394da';
+import { Library } from '../data/library.js?v=343e9394da';
+import { GlazeUsage } from '../data/glaze-usage.js?v=343e9394da';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=343e9394da';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=343e9394da';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=343e9394da';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
-} from '../data/derive.js?v=57e69b73c9';
-import { icon } from '../ui/icons.js?v=57e69b73c9';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=57e69b73c9';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=57e69b73c9';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=57e69b73c9';
-import { openLightbox } from '../ui/lightbox.js?v=57e69b73c9';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit } from '../ui/album.js?v=57e69b73c9';
-import { Crop } from '../ui/crop.js?v=57e69b73c9';
-import { mount, loadingHtml, errorHtml } from './support.js?v=57e69b73c9';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=57e69b73c9';
-import { LibrarySheets } from './library-sheets.js?v=57e69b73c9';
-import { deleteRecord } from './piece-actions.js?v=57e69b73c9';
+} from '../data/derive.js?v=343e9394da';
+import { icon } from '../ui/icons.js?v=343e9394da';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=343e9394da';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=343e9394da';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=343e9394da';
+import { openLightbox } from '../ui/lightbox.js?v=343e9394da';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=343e9394da';
+import { Crop } from '../ui/crop.js?v=343e9394da';
+import { mount, loadingHtml, errorHtml } from './support.js?v=343e9394da';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=343e9394da';
+import { LibrarySheets } from './library-sheets.js?v=343e9394da';
+import { deleteRecord } from './piece-actions.js?v=343e9394da';
 import {
   timelineHtml, firingHtml, glazeCard, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=57e69b73c9';
+} from './project-detail.js?v=343e9394da';
 
 let host = null;
 let st = null;
@@ -363,8 +363,10 @@ async function saveEdits() {
   }
 }
 
-async function addPhoto(capture) {
-  const f = await Images.pick({ capture });
+bindPiecePaste(() => host, () => !!st?.editing && !!st?.c, (f) => addPhoto(false, f));
+
+async function addPhoto(capture, given) {
+  const f = given || await Images.pick({ capture });
   if (!f) return;
   try {
     if (st.editing) collectEdits();
@@ -372,7 +374,8 @@ async function addPhoto(capture) {
     st.draft.display_photo_item_index = null;
     await Store.save('collections', Store.editable(st.draft));
     await refresh(true);
-  } catch (e) { toast(e.message); }
+    return true;
+  } catch (e) { toast(e.message); return false; }
 }
 
 async function itemPhoto(itemId, capture) {

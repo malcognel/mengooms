@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=57e69b73c9';
-import { Store } from '../core/store.js?v=57e69b73c9';
-import { Images } from '../core/images.js?v=57e69b73c9';
-import { Records } from '../data/records.js?v=57e69b73c9';
-import { icon } from './icons.js?v=57e69b73c9';
-import { openMenu, toast } from './overlay.js?v=57e69b73c9';
-import { openLightbox } from './lightbox.js?v=57e69b73c9';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=57e69b73c9';
+import { esc } from '../core/dom.js?v=343e9394da';
+import { Store } from '../core/store.js?v=343e9394da';
+import { Images } from '../core/images.js?v=343e9394da';
+import { Records } from '../data/records.js?v=343e9394da';
+import { icon } from './icons.js?v=343e9394da';
+import { openMenu, toast } from './overlay.js?v=343e9394da';
+import { openLightbox } from './lightbox.js?v=343e9394da';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=343e9394da';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -251,6 +251,28 @@ export function pieceGalleryMenu(anchor, list, owner, onChange) {
       : { label: 'Set as hover photo', onSelect: () => { owner.hover_photo_id = id; onChange(); } }]),
     { label: 'View', onSelect: () => openLightbox(list.map((ph) => ph.image_path || ph.thumbnail_path), Math.max(0, list.findIndex((p) => p.id === id))) },
   ] }]);
+}
+
+/**
+ * Dán ảnh (Ctrl+V) vào trang món khi đang sửa (2026-12-03). Đăng ký một lần cho cả vòng đời trang.
+ * getHost(): phần tử trang; canPaste(): đang ở chế độ sửa; onImage(file): thêm một ảnh.
+ */
+export function bindPiecePaste(getHost, canPaste, onImage) {
+  let busy = false; // hai lần dán liền nhau không chạy song song (mỗi lần lưu rồi vẽ lại trang)
+  document.addEventListener('paste', async (e) => {
+    const h = getHost();
+    if (!h || !h.isConnected || !h.getClientRects().length || !canPaste()) return; // trang không hiện hoặc chưa ở chế độ sửa
+    if (document.querySelector('.sheet, .sheet-backdrop, .lightbox, .menu')) return; // popup, xem ảnh hoặc menu đang mở ở trên
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return; // dán chữ vào ô nhập: để yên
+    if (!e.clipboardData.getData('text/plain')) e.preventDefault(); // có cả chữ (copy từ web, Word): để ô nhập nhận chữ, không thêm ảnh
+    else return;
+    if (busy) { toast('Still saving the previous photo.'); return; }
+    busy = true;
+    let n = 0;
+    try { for (const f of files) if (await onImage(f)) n += 1; } finally { busy = false; }
+    if (n) toast(`${n} photo${n === 1 ? '' : 's'} pasted`);
+  });
 }
 
 /**
