@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=e26f55796f';
-import { Store } from '../core/store.js?v=e26f55796f';
-import { Router } from '../core/router.js?v=e26f55796f';
-import { Images } from '../core/images.js?v=e26f55796f';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=e26f55796f';
-import { Library } from '../data/library.js?v=e26f55796f';
+import { esc, debounce } from '../core/dom.js?v=81ee31da96';
+import { Store } from '../core/store.js?v=81ee31da96';
+import { Router } from '../core/router.js?v=81ee31da96';
+import { Images } from '../core/images.js?v=81ee31da96';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=81ee31da96';
+import { Library } from '../data/library.js?v=81ee31da96';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=e26f55796f';
-import { icon } from '../ui/icons.js?v=e26f55796f';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=e26f55796f';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e26f55796f';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=e26f55796f';
-import { StageSheets } from './stage-sheets.js?v=e26f55796f';
-import { openCombineSheet } from './combine-sheet.js?v=e26f55796f';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=e26f55796f';
+} from '../data/derive.js?v=81ee31da96';
+import { icon } from '../ui/icons.js?v=81ee31da96';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=81ee31da96';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=81ee31da96';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=81ee31da96';
+import { StageSheets } from './stage-sheets.js?v=81ee31da96';
+import { openCombineSheet } from './combine-sheet.js?v=81ee31da96';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=81ee31da96';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -210,8 +210,8 @@ function draw() {
     <div class="page-header">
       <h1 class="page-title">My Pieces</h1>
       <span class="head-actions">
-        <button type="button" class="icon-btn" id="pj-layout" aria-label="Change view" title="Change view" aria-haspopup="menu">${icon('grid', 17)}</button>
-        <button type="button" class="btn btn-primary btn-sm" id="pj-add" aria-haspopup="menu">${icon('plus', 14)} Add</button>
+        <button type="button" class="icon-btn" id="pj-layout" aria-label="Change view" title="Change view" aria-haspopup="menu">${icon(state.layout === 'list' ? 'list' : 'cards', 17)}</button>
+        <button type="button" class="gz-add-btn" id="pj-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button>
       </span>
     </div>
     <div class="search-row">

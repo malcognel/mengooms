@@ -1,20 +1,20 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=e26f55796f';
-import { esc } from '../core/dom.js?v=e26f55796f';
-import { Store } from '../core/store.js?v=e26f55796f';
-import { Images } from '../core/images.js?v=e26f55796f';
-import { Records, uuid } from '../data/records.js?v=e26f55796f';
-import { Library } from '../data/library.js?v=e26f55796f';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=e26f55796f';
+import { Money } from '../core/money.js?v=81ee31da96';
+import { esc } from '../core/dom.js?v=81ee31da96';
+import { Store } from '../core/store.js?v=81ee31da96';
+import { Images } from '../core/images.js?v=81ee31da96';
+import { Records, uuid } from '../data/records.js?v=81ee31da96';
+import { Library } from '../data/library.js?v=81ee31da96';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=81ee31da96';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=e26f55796f';
-import { icon } from '../ui/icons.js?v=e26f55796f';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=e26f55796f';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=e26f55796f';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=e26f55796f';
-import { LibrarySheets } from './library-sheets.js?v=e26f55796f';
+} from '../data/constants.js?v=81ee31da96';
+import { icon } from '../ui/icons.js?v=81ee31da96';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=81ee31da96';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=81ee31da96';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=81ee31da96';
+import { LibrarySheets } from './library-sheets.js?v=81ee31da96';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {

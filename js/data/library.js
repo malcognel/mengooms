@@ -1,9 +1,9 @@
 // Libraries the forms pick from: clays, kilns, glazes, stages and glaze materials.
-import { Store } from '../core/store.js?v=e26f55796f';
-import { Prefs } from '../core/prefs.js?v=e26f55796f';
-import { byName } from '../core/dom.js?v=e26f55796f';
-import { DEFAULT_STAGES, DEFAULT_MATERIALS, MATERIAL_CATEGORIES } from './constants.js?v=e26f55796f';
-import { Records } from './records.js?v=e26f55796f';
+import { Store } from '../core/store.js?v=81ee31da96';
+import { Prefs } from '../core/prefs.js?v=81ee31da96';
+import { byName } from '../core/dom.js?v=81ee31da96';
+import { DEFAULT_STAGES, DEFAULT_MATERIALS, MATERIAL_CATEGORIES } from './constants.js?v=81ee31da96';
+import { Records } from './records.js?v=81ee31da96';
 
 export const Library = {
   async clays() { return (await Store.list('clays')).sort(byName); },

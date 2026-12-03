@@ -1,7 +1,7 @@
 // Photos: pick a file, resize to JPEG, store full + thumbnail in object storage, render by path.
-import { server } from '../mock/server.js?v=e26f55796f';
-import { Auth } from './auth.js?v=e26f55796f';
-import { esc } from './dom.js?v=e26f55796f';
+import { server } from '../mock/server.js?v=81ee31da96';
+import { Auth } from './auth.js?v=81ee31da96';
+import { esc } from './dom.js?v=81ee31da96';
 
 const BUCKET = 'user-photos';
 const cache = new Map(); // path → object URL
