@@ -1,21 +1,21 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=78b1433c1b';
-import { Store } from '../core/store.js?v=78b1433c1b';
-import { Images } from '../core/images.js?v=78b1433c1b';
-import { Records } from '../data/records.js?v=78b1433c1b';
-import { Library } from '../data/library.js?v=78b1433c1b';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=78b1433c1b';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=78b1433c1b';
-import { icon } from '../ui/icons.js?v=78b1433c1b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=78b1433c1b';
-import { segmented, bindSegmented } from '../ui/controls.js?v=78b1433c1b';
-import { openLightbox } from '../ui/lightbox.js?v=78b1433c1b';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem } from '../ui/photo-tools.js?v=78b1433c1b';
-import { emptyHtml } from './support.js?v=78b1433c1b';
-import { LibrarySheets } from './library-sheets.js?v=78b1433c1b';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=78b1433c1b';
-import { oneOf, text } from '../core/ai.js?v=78b1433c1b';
+import { esc, fmtDate } from '../core/dom.js?v=57e69b73c9';
+import { Store } from '../core/store.js?v=57e69b73c9';
+import { Images } from '../core/images.js?v=57e69b73c9';
+import { Records } from '../data/records.js?v=57e69b73c9';
+import { Library } from '../data/library.js?v=57e69b73c9';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=57e69b73c9';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=57e69b73c9';
+import { icon } from '../ui/icons.js?v=57e69b73c9';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=57e69b73c9';
+import { segmented, bindSegmented } from '../ui/controls.js?v=57e69b73c9';
+import { openLightbox } from '../ui/lightbox.js?v=57e69b73c9';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem } from '../ui/photo-tools.js?v=57e69b73c9';
+import { emptyHtml } from './support.js?v=57e69b73c9';
+import { LibrarySheets } from './library-sheets.js?v=57e69b73c9';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=57e69b73c9';
+import { oneOf, text } from '../core/ai.js?v=57e69b73c9';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
