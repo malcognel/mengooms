@@ -88,6 +88,9 @@ export const MENU_SEARCH_MIN = 7;
 /** Chữ thường, bỏ dấu tiếng Việt, để "men" khớp "Mén", "do" khớp "Đỏ". */
 const fold = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
+/** Chuỗi để tìm: các từ cách nhau một dấu cách, có dấu cách ở đầu để so khớp phần đầu từ. */
+const wordText = (t) => ` ${fold(t).replace(/[^a-z0-9]+/g, ' ').trim()}`;
+
 /**
  * Popover menu anchored to `anchor`.
  * sections: [{ title?, items: [{ label, sublabel?, icon?, selected?, destructive?, onSelect }] }]
@@ -105,7 +108,7 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
     ${shown.map((s, si) => `<div class="menu-group" data-s="${si}">
     ${s.title ? `<div class="menu-section">${esc(s.title)}</div>` : si > 0 ? '<div class="menu-divider"></div>' : ''}
     ${s.items.map((it, ii) => `
-      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-l="${esc(fold(`${it.label} ${it.sublabel || ''}`))}" data-q="${esc(fold(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
+      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-l="${esc(wordText(`${it.label} ${it.sublabel || ''}`))}" data-q="${esc(wordText(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
         <span class="menu-check">${it.selected ? '&#10003;' : ''}</span>
         ${it.icon ? `<span class="menu-icon">${icon(it.icon, 16)}</span>` : ''}
         <span class="menu-label">${esc(it.label)}${it.sublabel ? `<span class="menu-sub">${esc(it.sublabel)}</span>` : ''}</span>
@@ -142,11 +145,12 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
     menu.style.width = `${width}px`; // giữ bề rộng khi lọc bớt mục
     const visible = () => [...menu.querySelectorAll('.menu-item')].filter((b) => !b.hidden);
     input.addEventListener('input', () => {
-      const q = fold(input.value).trim();
-      const words = q.split(/\s+/).filter(Boolean);
+      const q = wordText(input.value).trim();
+      const terms = q.split(' ').filter(Boolean);
       // Ưu tiên khớp tên mục; chỉ khi không mục nào khớp mới tính cả tên nhóm (ví dụ "drinkware cup").
+      // Mỗi từ gõ vào khớp phần đầu một từ trong mục: "am" khớp "Ấm trà", không khớp "Ramen".
       const items = [...menu.querySelectorAll('.menu-item')];
-      const hit = (b, key) => words.every((w) => b.dataset[key].includes(w));
+      const hit = (b, key) => terms.every((w) => b.dataset[key].includes(` ${w}`));
       const key = items.some((b) => hit(b, 'l')) ? 'l' : 'q';
       items.forEach((b) => { b.hidden = !hit(b, key); });
       menu.querySelectorAll('.menu-group').forEach((g) => { g.hidden = !g.querySelector('.menu-item:not([hidden])'); });
