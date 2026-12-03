@@ -3,10 +3,10 @@
 //   - xóa ảnh luôn hỏi xác nhận và có thanh "Undo" vài giây;
 //   - nút X nhỏ ở góc ô ảnh.
 // sort_order là mili giây kiểu thời gian. Ảnh chưa có sort_order dùng thời gian chụp, nên ảnh mới thêm luôn nằm cuối.
-import { Store } from '../core/store.js?v=d5a6eaf55c';
-import { photoKey, byPhotoOrder } from '../data/derive.js?v=d5a6eaf55c';
-import { icon } from './icons.js?v=d5a6eaf55c';
-import { confirmDialog, toast } from './overlay.js?v=d5a6eaf55c';
+import { Store } from '../core/store.js?v=cf0d2ff76f';
+import { photoKey, byPhotoOrder } from '../data/derive.js?v=cf0d2ff76f';
+import { icon } from './icons.js?v=cf0d2ff76f';
+import { confirmDialog, toast } from './overlay.js?v=cf0d2ff76f';
 
 export { photoKey, byPhotoOrder };
 
@@ -182,6 +182,7 @@ export function bindPasteImages(scope, onFiles, { enabled = () => true } = {}) {
   const off = () => { document.removeEventListener('paste', fn); if (scope._pasteOff === off) scope._pasteOff = null; };
   async function fn(e) {
     if (!scope.isConnected) { off(); return; }
+    if (e.defaultPrevented) return; // đã có nơi khác nhận ảnh dán này
     if (!enabled() || !scope.getClientRects().length) return;
     const sheets = document.querySelectorAll('.sheet');
     if (sheets.length && !sheets[sheets.length - 1].contains(scope)) return;

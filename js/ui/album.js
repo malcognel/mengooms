@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=d5a6eaf55c';
-import { Store } from '../core/store.js?v=d5a6eaf55c';
-import { Images } from '../core/images.js?v=d5a6eaf55c';
-import { Records } from '../data/records.js?v=d5a6eaf55c';
-import { icon } from './icons.js?v=d5a6eaf55c';
-import { openMenu, toast } from './overlay.js?v=d5a6eaf55c';
-import { openLightbox } from './lightbox.js?v=d5a6eaf55c';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=d5a6eaf55c';
+import { esc } from '../core/dom.js?v=cf0d2ff76f';
+import { Store } from '../core/store.js?v=cf0d2ff76f';
+import { Images } from '../core/images.js?v=cf0d2ff76f';
+import { Records } from '../data/records.js?v=cf0d2ff76f';
+import { icon } from './icons.js?v=cf0d2ff76f';
+import { openMenu, toast } from './overlay.js?v=cf0d2ff76f';
+import { openLightbox } from './lightbox.js?v=cf0d2ff76f';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=cf0d2ff76f';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -164,6 +164,7 @@ export function bindAlbum(el, id, st) {
   // Dán ảnh (Ctrl+V / Cmd+V) thì tự thêm vào album (2026-12-03). Chỉ khung trên cùng nhận; tự gỡ khi khung đã bị vẽ lại.
   const onPaste = async (e) => {
     if (!box.isConnected) { document.removeEventListener('paste', onPaste); return; }
+    if (e.defaultPrevented) return; // đã có nơi khác nhận ảnh dán này
     const sheets = document.querySelectorAll('.sheet');
     if (sheets.length && !sheets[sheets.length - 1].contains(box)) return; // đang mở popup khác ở trên
     const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
@@ -260,6 +261,7 @@ export function pieceGalleryMenu(anchor, list, owner, onChange) {
 export function bindPiecePaste(getHost, canPaste, onImage) {
   let busy = false; // hai lần dán liền nhau không chạy song song (mỗi lần lưu rồi vẽ lại trang)
   document.addEventListener('paste', async (e) => {
+    if (e.defaultPrevented) return; // đã có nơi khác nhận ảnh dán này
     const h = getHost();
     if (!h || !h.isConnected || !h.getClientRects().length || !canPaste()) return; // trang không hiện hoặc chưa ở chế độ sửa
     if (document.querySelector('.sheet, .sheet-backdrop, .lightbox, .menu')) return; // popup, xem ảnh hoặc menu đang mở ở trên

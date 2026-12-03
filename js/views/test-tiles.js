@@ -1,21 +1,21 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=d5a6eaf55c';
-import { Store } from '../core/store.js?v=d5a6eaf55c';
-import { Images } from '../core/images.js?v=d5a6eaf55c';
-import { Records } from '../data/records.js?v=d5a6eaf55c';
-import { Library } from '../data/library.js?v=d5a6eaf55c';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=d5a6eaf55c';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=d5a6eaf55c';
-import { icon } from '../ui/icons.js?v=d5a6eaf55c';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=d5a6eaf55c';
-import { segmented, bindSegmented } from '../ui/controls.js?v=d5a6eaf55c';
-import { openLightbox } from '../ui/lightbox.js?v=d5a6eaf55c';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=d5a6eaf55c';
-import { emptyHtml } from './support.js?v=d5a6eaf55c';
-import { LibrarySheets } from './library-sheets.js?v=d5a6eaf55c';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=d5a6eaf55c';
-import { oneOf, text } from '../core/ai.js?v=d5a6eaf55c';
+import { esc, fmtDate } from '../core/dom.js?v=cf0d2ff76f';
+import { Store } from '../core/store.js?v=cf0d2ff76f';
+import { Images } from '../core/images.js?v=cf0d2ff76f';
+import { Records } from '../data/records.js?v=cf0d2ff76f';
+import { Library } from '../data/library.js?v=cf0d2ff76f';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=cf0d2ff76f';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=cf0d2ff76f';
+import { icon } from '../ui/icons.js?v=cf0d2ff76f';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=cf0d2ff76f';
+import { segmented, bindSegmented } from '../ui/controls.js?v=cf0d2ff76f';
+import { openLightbox } from '../ui/lightbox.js?v=cf0d2ff76f';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=cf0d2ff76f';
+import { emptyHtml } from './support.js?v=cf0d2ff76f';
+import { LibrarySheets } from './library-sheets.js?v=cf0d2ff76f';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=cf0d2ff76f';
+import { oneOf, text } from '../core/ai.js?v=cf0d2ff76f';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -426,6 +426,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
   const origTested = st.tested;
   let sheet;
   let offPaste = () => {};
+  let saving = false;
 
   const picker = (id, label, value) => `<div class="row"><span class="row-label">${label}</span><span class="row-value"><button type="button" class="picker" id="${id}"><span class="picker-text">${esc(value || 'Not set')}</span>${icon('chevrons', 11)}</button></span></div>`;
 
@@ -591,13 +592,16 @@ async function openTileForm({ ctx, tile, onSaved }) {
     async onConfirm(h) {
       if (!st.photos.length) { toast('Add at least one photo.'); return false; }
       h.setBusy(true);
+      saving = true;
       try {
         await saveTile(tile, st, origTested);
         toast(editing ? 'Saved' : 'Test tile added');
         onSaved?.();
+        offPaste();
         return true;
       } catch (e) {
         toast(`Could not save: ${e.message}`, 5000);
+        saving = false;
         h.setBusy(false);
         return false;
       }
@@ -614,7 +618,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
       }
     } finally { paint(); }
     toast(n < files.length ? `Added ${n} of ${files.length} (a test tile holds up to ${MAX_PHOTOS} photos).` : `${n} photo${n === 1 ? '' : 's'} pasted`);
-  });
+  }, { enabled: () => !saving });
   paint();
 }
 

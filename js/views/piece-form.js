@@ -1,25 +1,25 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=d5a6eaf55c';
-import { Store } from '../core/store.js?v=d5a6eaf55c';
-import { Router } from '../core/router.js?v=d5a6eaf55c';
-import { Images } from '../core/images.js?v=d5a6eaf55c';
-import { Prefs } from '../core/prefs.js?v=d5a6eaf55c';
-import { Records, uuid } from '../data/records.js?v=d5a6eaf55c';
-import { Library } from '../data/library.js?v=d5a6eaf55c';
-import { sortIndex } from '../data/derive.js?v=d5a6eaf55c';
+import { esc } from '../core/dom.js?v=cf0d2ff76f';
+import { Store } from '../core/store.js?v=cf0d2ff76f';
+import { Router } from '../core/router.js?v=cf0d2ff76f';
+import { Images } from '../core/images.js?v=cf0d2ff76f';
+import { Prefs } from '../core/prefs.js?v=cf0d2ff76f';
+import { Records, uuid } from '../data/records.js?v=cf0d2ff76f';
+import { Library } from '../data/library.js?v=cf0d2ff76f';
+import { sortIndex } from '../data/derive.js?v=cf0d2ff76f';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=d5a6eaf55c';
-import { icon } from '../ui/icons.js?v=d5a6eaf55c';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=d5a6eaf55c';
-import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=d5a6eaf55c';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=d5a6eaf55c';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=d5a6eaf55c';
-import { GlazeUsage } from '../data/glaze-usage.js?v=d5a6eaf55c';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=d5a6eaf55c';
-import { mount, loadingHtml, errorHtml } from './support.js?v=d5a6eaf55c';
-import { LibrarySheets } from './library-sheets.js?v=d5a6eaf55c';
+} from '../data/constants.js?v=cf0d2ff76f';
+import { icon } from '../ui/icons.js?v=cf0d2ff76f';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=cf0d2ff76f';
+import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=cf0d2ff76f';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=cf0d2ff76f';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=cf0d2ff76f';
+import { GlazeUsage } from '../data/glaze-usage.js?v=cf0d2ff76f';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=cf0d2ff76f';
+import { mount, loadingHtml, errorHtml } from './support.js?v=cf0d2ff76f';
+import { LibrarySheets } from './library-sheets.js?v=cf0d2ff76f';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
@@ -128,7 +128,7 @@ function createForm(kind) {
             <button type="button" id="pf-cam">${icon('camera', 16)}<span>Camera</span></button>
           </div><span class="caption">or drop a photo here</span></div>`;
     const choose = async (capture) => { const f = await Images.pick({ capture }); if (f) await setPhoto(f); };
-    bindPasteImages(host, (files) => setPhoto(files[0])); // dán ảnh Ctrl+V (2026-12-03)
+    bindPasteImages(host, (files) => setPhoto(files[0]), { enabled: () => !s.saving }); // dán ảnh Ctrl+V (2026-12-03)
     const lib = box.querySelector('#pf-lib');
     if (lib) lib.onclick = () => choose(false);
     const cam = box.querySelector('#pf-cam');
