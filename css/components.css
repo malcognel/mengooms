@@ -164,13 +164,17 @@
 .chips { display: flex; gap: 8px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chips--wrap { flex-wrap: wrap; overflow: visible; }
+/* Chip theo Moon (moon-core-tw lib/chip, cỡ sm): cao 32px, đệm 4/8px, cách 4px, bo 8px, chữ 14/24, nền goku (ở app là --surface).
+   Hover: chữ piccolo, nền jiren. Disabled 0.6. Chip đang chọn giữ nền màu gán inline (màu stage, cobalt) và chữ trắng. */
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 32px; padding: 4px 12px; white-space: nowrap;
-  border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 20px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; min-height: 32px; padding: 4px 8px; white-space: nowrap;
+  border: none; border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 24px; cursor: pointer;
+  transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
-.chip:hover { background: var(--moon-heles); }
-.chip:disabled { opacity: 0.32; cursor: not-allowed; }
-.chip.active { border-color: transparent; color: var(--on-accent); font-weight: 600; }
+.group .chip { background: var(--fill); }
+.chip:hover { color: var(--accent); background: var(--accent-soft); }
+.chip:disabled { opacity: 0.6; cursor: not-allowed; color: var(--text); background: var(--surface); }
+.chip.active, .chip.active:hover { color: var(--on-accent); font-weight: 600; }
 
 .stepper { display: inline-flex; align-items: center; gap: 12px; }
 .stepper-value { min-width: 30px; font-size: 18px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
