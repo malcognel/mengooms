@@ -80,10 +80,13 @@ const apps = () => [...(st.ctx.appsByProject[st.p.id] || [])].sort((a, b) => (a.
 const clayOf = () => st.clays.find((c) => c.name === st.draft.clay_body) || null;
 const kilnOf = () => st.kilns.find((k) => k.name === st.draft.studio_name) || null;
 
+/** Cân nặng quai (kg ướt) khi món có quai và đã nhập; cộng vào tiền đất (2026-12-03). */
+const handleKg = (p) => (GlazeUsage.hasHandle(p) && p.handle_weight_g > 0 ? p.handle_weight_g / 1000 : 0);
+
 function clayCost(p) {
   const c = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
   if (!c) return 0;
-  const lbs = totalOz(p) / 16;
+  const lbs = totalOz(p) / 16 + handleKg(p) / 0.453592;
   return c.unit === 'kg' ? c.cost_per_unit * lbs * 0.453592 : c.cost_per_unit * lbs;
 }
 
@@ -94,10 +97,10 @@ function clayCost(p) {
  */
 function costLines(p) {
   const lines = [];
-  const kg = totalOz(p) / 35.274;
+  const kg = totalOz(p) / 35.274 + handleKg(p);
   const clayRec = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
   if (p.clay_body || kg > 0) {
-    const w = kg > 0 ? `${Math.round(kg * 1000) / 1000} kg` : '';
+    const w = kg > 0 ? `${Math.round(kg * 1000) / 1000} kg${handleKg(p) > 0 ? ` (incl. handle ${Math.round(p.handle_weight_g)} g)` : ''}` : '';
     if (!p.clay_body) lines.push({ label: 'Clay', detail: w, amount: null, hint: 'Choose a clay body' });
     else if (!(kg > 0)) lines.push({ label: 'Clay', detail: p.clay_body, amount: null, hint: 'Add the wet weight' });
     else if (!clayRec) lines.push({ label: 'Clay', detail: `${p.clay_body} · ${w}`, amount: null, hint: 'No price: add it in Edit Clay or Clay Costs' });
@@ -133,7 +136,7 @@ function costHtml() {
     <div class="pd-row cost-row cost-total"><span class="pd-row-k">TOTAL</span><span class="pd-row-v">${missing ? `<span class="caption">${missing} item${missing === 1 ? '' : 's'} without a cost</span>` : ''}</span><span class="cost-amt">${Money.both(total)}</span></div>
     ${p.sale_price > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">SALE PRICE</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(p.sale_price)}</span></div>` : ''}
     ${profit !== null ? `<div class="pd-row cost-row ${profit >= 0 ? 'sage' : 'danger'}"><span class="pd-row-k">PROFIT</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(profit)}</span></div>` : ''}
-  </div><div class="caption">Glaze amounts are estimates from the piece size${GlazeUsage.area(p) > 0 ? ` (surface ≈ ${Math.round(GlazeUsage.area(p))} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight × the clay price.</div></section>`;
+  </div><div class="caption">Glaze amounts are estimates from the piece size${GlazeUsage.area(p) > 0 ? ` (surface ≈ ${Math.round(GlazeUsage.area(p))} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.</div></section>`;
 }
 
 // ---------- Markup ----------

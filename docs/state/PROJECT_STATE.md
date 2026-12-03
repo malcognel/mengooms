@@ -65,12 +65,14 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Settings > Forms sửa được danh sách form. Lỗi thanh quay lại che tiêu đề trang con trên điện thoại đã sửa (c7cc8a3).
 - Số file JS cuối phiên 2026-12-03: 62, 0 lỗi cú pháp (node --check).
 
+- (2026-12-03) Diện tích men tính theo món rỗng (bản 2, quy tắc của cậu), lượng men mặc định mới, ô độ dày thành, đế, quai ở New/Edit Piece. Xem CHANGELOG.
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
 2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Đã kiểm 7 trang con thật trên localhost ở 375px. Chưa xem trên iPhone thật.
 3. (Mới) Làm MATERIAL COST và ước lượng men cho Collection (hiện chỉ có ở trang dự án).
-4. (Mới) Chỉnh số mặc định Glaze Usage Rules nếu cậu cân thử (bảng cậu dán cho Dip khoảng 5,5 g/100 cm², app đang 8).
+4. (Xong 2026-12-03) Số mặc định Glaze Usage Rules đã đổi theo bảng của cậu (Dip 4,7 g khô/100 cm²). Còn: thêm ô độ dày và quai vào chế độ sửa trực tiếp trang dự án và Collection nếu cậu muốn.
 5. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
 6. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
 7. Làm thật Studio và Community khi cậu quyết định thêm người dùng.

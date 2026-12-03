@@ -24,6 +24,10 @@ export const Records = {
       display_photo_id: f.display_photo_id || null, final_color: f.final_color || null,
       sale_price: f.sale_price ?? null, studio_name: f.studio_name || '', cone_temp: f.cone_temp || '',
       glaze_area_cm2: f.glaze_area_cm2 ?? null,
+      // Hình học món cho diện tích men và tiền đất (2026-12-03), đơn vị cm và g; null = dùng mặc định / theo Form.
+      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null,
+      handle_l_cm: f.handle_l_cm ?? null, handle_w_cm: f.handle_w_cm ?? null, handle_t_cm: f.handle_t_cm ?? null,
+      handle_weight_g: f.handle_weight_g ?? null,
     };
   },
 

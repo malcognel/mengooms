@@ -1,13 +1,17 @@
 // Ước lượng lượng men và tiền men cho một lần tráng (glaze application) trên một món.
 //
 // Công thức:
-//   diện tích (cm²) = 2·π·D·H + π·D²/2   (thành trong + thành ngoài + đáy trong + đáy ngoài; D là trung bình dài/rộng, H là cao)
+//   diện tích (cm²) = GlazeUsage.area: món rỗng có thành dày, đo ở kích thước mộc (bisque), không tính chân đế (2026-12-03)
 //   men khô (g)    = diện tích ÷ 100 × tỉ lệ vùng tráng × g/100 cm² của cách tráng × số lớp × (1 + hao hụt)
 // Quy tắc lưu theo g men khô trên 100 cm² (2026-12-03, cậu chọn tính trên cm²; 1 g/100 cm² = 100 g/m²).
 //   men ướt (g)    = men khô ÷ tỉ lệ chất rắn;  ml = men ướt ÷ tỉ trọng (SG)
 // Dip và Pour tính 1 lần nhúng/rót (thời gian giữ không đổi kết quả); Brush, Spray, Top Coat, Bottom Coat nhân số lớp.
 //
-// Nguồn của số mặc định (đọc ngày 2026-12-03):
+// Số mặc định từ 2026-12-03 (bản 2) do chủ dự án đưa, tính theo 100 cm² mặt mộc, SG 1,45, chất rắn 50%
+// (1 ml men ướt = 1,45 g ướt = 0,725 g khô): Dip 6,5 ml (4,7 g khô), Pour 7,5 ml (5,4 g), Brush 2,6 ml (1,9 g) mỗi lớp,
+// Spray 11 ml (8 g, đã gồm khoảng 35% phun bay), Top Coat 3 ml (2,2 g), Bottom Coat 3,5 ml (2,5 g). Các số này đã là lượng
+// dùng thực tế nên hao hụt mặc định là 0. Quy tắc đã lưu trước bản 2 bỏ phần số cách tráng, giữ phần còn lại.
+// Nguồn của số mặc định cũ (bản 1, đọc ngày 2026-12-03, không còn dùng):
 //   - G = khối lượng men khô trên m²; "G450 is moderately thin, whereas anything over G1000 would be considered thick",
 //     ví dụ G800 là "moderate" (crystallineceramics.co.uk, Quantifying glaze application thickness). → Dip/Pour 8 g/100 cm².
 //   - 100 g men khô phủ khoảng 1 ft² khi nhúng; quét cần thêm khoảng 50% vì phải nhiều lớp (completecalculators.com).
@@ -22,15 +26,25 @@ import { GLAZE_METHODS, TIMED_METHODS } from './constants.js';
 import { formInfo } from './forms.js';
 
 const KEY = 'glazeUsageRules';
+const RULES_VERSION = 2;
+
+// Hình học món (cm), theo quy tắc của chủ dự án (2026-12-03). Món có ô riêng thì dùng số của món.
+export const GEOMETRY = {
+  bisqueShrink: 7, // % co từ kích thước ướt về mộc; tráng men ở giai đoạn mộc
+  wall: 0.5,       // độ dày thành mặc định
+  base: 1.0,       // độ dày đế mặc định
+  foot: 0.5,       // phần chân không tráng ở thành ngoài
+  handleArea: 60,  // cm² cho một quai khi không nhập kích thước quai
+};
 
 export const DEFAULT_RULES = {
   methods: {
-    Dip: { g100: 8, waste: 15 },
-    Pour: { g100: 8, waste: 15 },
-    Brush: { g100: 4, waste: 5 },
-    Spray: { g100: 4, waste: 30 },
-    'Top Coat': { g100: 4, waste: 5 },
-    'Bottom Coat': { g100: 4, waste: 5 },
+    Dip: { g100: 4.7, waste: 0 },
+    Pour: { g100: 5.4, waste: 0 },
+    Brush: { g100: 1.9, waste: 0 },
+    Spray: { g100: 8, waste: 0 },
+    'Top Coat': { g100: 2.2, waste: 0 },
+    'Bottom Coat': { g100: 2.5, waste: 0 },
   },
   // Phần trăm của toàn bộ diện tích (trong + ngoài). Vùng lạ dùng "Other".
   locations: { 'All Over': 100, Inside: 50, Outside: 50, 'Top Half': 25, 'Bottom Half': 25, Rim: 5, Foot: 5, Other: 50 },
@@ -46,8 +60,10 @@ export const GlazeUsage = {
   rules() {
     const saved = Prefs.get(KEY) || {};
     const r = structuredClone(DEFAULT_RULES);
+    // Quy tắc lưu trước bản 2 dùng số cách tráng cũ (8 g/100 cm²…): bỏ, dùng số mới.
+    const oldMethods = (saved.v || 1) < RULES_VERSION;
     for (const m of GLAZE_METHODS) {
-      const s = saved.methods?.[m] || {};
+      const s = oldMethods ? {} : saved.methods?.[m] || {};
       // Bản trước lưu g/m² (gsm): đổi sang g/100 cm².
       const saved100 = s.g100 ?? (s.gsm != null ? Number(s.gsm) / 100 : undefined);
       r.methods[m] = { g100: num(saved100, r.methods[m].g100), waste: num(s.waste, r.methods[m].waste) };
@@ -58,42 +74,71 @@ export const GlazeUsage = {
     r.weightPriceIs = saved.weightPriceIs === 'wet' ? 'wet' : 'dry';
     return r;
   },
-  save(rules) { return Prefs.set({ [KEY]: rules }); },
+  save(rules) { return Prefs.set({ [KEY]: { ...rules, v: RULES_VERSION } }); },
   reset() { return Prefs.set({ [KEY]: null }); },
+
+  /** Món có quai không: ô của món nếu đã chọn, không thì theo Form. */
+  hasHandle(piece) {
+    if (piece?.has_handle === true || piece?.has_handle === false) return piece.has_handle;
+    return !!formInfo(piece?.form)?.handle;
+  },
 
   /**
    * Diện tích tráng men (cm²) của món, hoặc 0 khi thiếu số.
    * Ô "Glaze area" (glaze_area_cm2) nếu có thì dùng luôn. Không thì tính theo nhóm hình dáng của FORM (js/data/forms.js),
-   * công thức theo tài liệu của chủ dự án (2026-12-03), D = trung bình dài và rộng, H = cao:
-   *   open    2 × (π·D·H + π·D²/4)              trong + ngoài
-   *   narrow  1,5 × (π·D·H + π·D²/4)            ngoài đủ, trong láng mỏng (+50%)
-   *   flat    π·L·W/4 × 1,15                    mặt trên + vành mép (đĩa tròn: π·D²/4)
-   *   tile    L × W × 1,15                      thẻ, gạch chữ nhật
-   *   sculpt  (π·D·H + 2·π·D²/4) × 1,25         hình bao, men đọng rãnh
-   *   có quai × 1,1. Form tự gõ trước đây hoặc chưa chọn: 2·π·D·H + π·D²/2 (cách tính cũ).
+   * theo quy tắc của chủ dự án (2026-12-03):
+   *   Kích thước mộc = kích thước ướt × (1 − 7%). D = trung bình dài và rộng (mộc), H = cao (mộc).
+   *   t = độ dày thành (mặc định 0,5), b = độ dày đế (1,0), f = chân không tráng (0,5); D_in = D − 2t, H_in = H − b.
+   *   rim  = π/4·(D² − D_in²);  out = π·D·(H − f);  in = π·D_in·H_in + π/4·D_in²
+   *   cup     out + in + rim                      cốc, ly
+   *   bowl    (out + in + rim) × 0,85             bát, tô (thành cong)
+   *   vase    out + 0,5·in + rim                  bình, hũ (trong láng mỏng)
+   *   teapot  (out + 0,5·in + rim) × 1,25         ấm (nắp, vòi, quai)
+   *   planter out + π·D_in·3 + rim                chậu (trong chỉ 3 cm dưới miệng)
+   *   flat    π/4·D² + π·D·H                      đĩa, khay, nắp (mặt trên + vành, đáy không tráng)
+   *   tile    L × W (mộc)
+   *   sculpt  2·(L·W + L·H + W·H) × 0,65          tượng, thìa
+   *   Có quai: cộng 2·(rộng + dày)·dài quai (mộc) nếu nhập kích thước quai, không thì 60 cm².
+   *   Form tự gõ trước đây hoặc chưa chọn: tính như cup.
    */
   area(piece) {
     const manual = Number(piece?.glaze_area_cm2);
     if (manual > 0) return manual;
     const toCm = (piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54;
-    let L = (Number(piece?.dim_length) || 0) * toCm, W = (Number(piece?.dim_width) || 0) * toCm;
-    const h = (Number(piece?.dim_height) || 0) * toCm;
+    const k = 1 - GEOMETRY.bisqueShrink / 100;
+    let L = (Number(piece?.dim_length) || 0) * toCm * k, W = (Number(piece?.dim_width) || 0) * toCm * k;
+    const H = (Number(piece?.dim_height) || 0) * toCm * k;
     if (!(L > 0)) L = W;
     if (!(W > 0)) W = L;
     const D = (L + W) / 2;
     if (!(D > 0)) return 0;
+    const pos = (v, d) => (Number(v) > 0 ? Number(v) : d);
+    const t = pos(piece?.wall_cm, GEOMETRY.wall), b = pos(piece?.base_cm, GEOMETRY.base);
+    const Din = Math.max(0, D - 2 * t), Hin = Math.max(0, H - b);
+    const rim = (Math.PI / 4) * (D * D - Din * Din);
+    const out = Math.PI * D * Math.max(0, H - GEOMETRY.foot);
+    const inner = Math.PI * Din * Hin + (Math.PI / 4) * Din * Din;
     const f = formInfo(piece?.form);
-    const shell = Math.PI * D * h + (Math.PI * D * D) / 4;
     let s;
     switch (f?.shape) {
-      case 'open': s = 2 * shell; break;
-      case 'narrow': s = 1.5 * shell; break;
-      case 'flat': s = (Math.PI * L * W / 4) * 1.15; break;
-      case 'tile': s = L * W * 1.15; break;
-      case 'sculpt': s = (Math.PI * D * h + (2 * Math.PI * D * D) / 4) * 1.25; break;
-      default: s = 2 * Math.PI * D * h + (Math.PI * D * D) / 2;
+      case 'bowl': s = (out + inner + rim) * 0.85; break;
+      case 'vase': s = out + 0.5 * inner + rim; break;
+      case 'teapot': s = (out + 0.5 * inner + rim) * 1.25; break;
+      case 'planter': s = out + Math.PI * Din * 3 + rim; break;
+      case 'flat': s = (Math.PI / 4) * D * D + Math.PI * D * H; break;
+      case 'tile': s = L * W; break;
+      case 'sculpt': s = 2 * (L * W + L * H + W * H) * 0.65; break;
+      default: s = out + inner + rim; // cup, form cũ hoặc chưa chọn
     }
-    return f?.handle ? s * 1.1 : s;
+    return this.hasHandle(piece) ? s + this.handleArea(piece) : s;
+  },
+
+  /** Diện tích một quai (cm², mộc): 2·(rộng + dày)·dài khi có đủ kích thước quai (cm, ướt), không thì 60. */
+  handleArea(piece) {
+    const l = Number(piece?.handle_l_cm), w = Number(piece?.handle_w_cm), th = Number(piece?.handle_t_cm);
+    if (!(l > 0 && w > 0 && th > 0)) return GEOMETRY.handleArea;
+    const k = 1 - GEOMETRY.bisqueShrink / 100;
+    return 2 * (w + th) * l * k * k;
   },
 
   /**
