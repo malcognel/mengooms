@@ -1,11 +1,11 @@
 // Sheet "Fill with AI": nhập link, ảnh hoặc ghi chú, bấm Extract mới gửi đi.
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
-import { esc } from '../core/dom.js?v=6284ea95a2';
-import { Images } from '../core/images.js?v=6284ea95a2';
-import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=6284ea95a2';
-import { icon } from './icons.js?v=6284ea95a2';
-import { openSheet, openMenu, toast } from './overlay.js?v=6284ea95a2';
-import { confirmRemove } from './photo-tools.js?v=6284ea95a2';
+import { esc } from '../core/dom.js?v=b031fc0b30';
+import { Images } from '../core/images.js?v=b031fc0b30';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=b031fc0b30';
+import { icon } from './icons.js?v=b031fc0b30';
+import { openSheet, openMenu, toast } from './overlay.js?v=b031fc0b30';
+import { confirmRemove } from './photo-tools.js?v=b031fc0b30';
 
 const HELP = {
   clay: 'a link to the clay page, or a photo of the bag or label',
@@ -66,7 +66,7 @@ export function openAiImport(kind) {
           if (sheets.length && !sheets[sheets.length - 1].contains(el)) return;
           if (document.querySelector('.alert-backdrop, .menu, .lightbox')) return; // hộp thoại, menu hoặc xem ảnh đang mở
           const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
-          if (!f || e.clipboardData.getData('text/plain')) return; // dán chữ vào ô nhập: để yên
+          if (!f || (e.clipboardData.getData('text/plain') && /^(INPUT|TEXTAREA)$/.test(e.target?.tagName))) return; // đang gõ trong ô nhập và có chữ: để yên (ảnh copy từ web, chat thường kèm chữ)
           e.preventDefault();
           setFile(f);
           toast('Photo pasted');

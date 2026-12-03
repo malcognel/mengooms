@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=6284ea95a2';
-import { Store } from '../core/store.js?v=6284ea95a2';
-import { Images } from '../core/images.js?v=6284ea95a2';
-import { Records } from '../data/records.js?v=6284ea95a2';
-import { icon } from './icons.js?v=6284ea95a2';
-import { openMenu, toast } from './overlay.js?v=6284ea95a2';
-import { openLightbox } from './lightbox.js?v=6284ea95a2';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=6284ea95a2';
+import { esc } from '../core/dom.js?v=b031fc0b30';
+import { Store } from '../core/store.js?v=b031fc0b30';
+import { Images } from '../core/images.js?v=b031fc0b30';
+import { Records } from '../data/records.js?v=b031fc0b30';
+import { icon } from './icons.js?v=b031fc0b30';
+import { openMenu, toast } from './overlay.js?v=b031fc0b30';
+import { openLightbox } from './lightbox.js?v=b031fc0b30';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=b031fc0b30';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -265,8 +265,8 @@ export function bindPiecePaste(getHost, canPaste, onImage) {
     if (document.querySelector('.sheet, .sheet-backdrop, .lightbox, .menu')) return; // popup, xem ảnh hoặc menu đang mở ở trên
     const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
     if (!files.length) return; // dán chữ vào ô nhập: để yên
-    if (!e.clipboardData.getData('text/plain')) e.preventDefault(); // có cả chữ (copy từ web, Word): để ô nhập nhận chữ, không thêm ảnh
-    else return;
+    if (e.clipboardData.getData('text/plain') && /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return; // đang gõ trong ô nhập và có chữ: để yên
+    e.preventDefault();
     if (busy) { toast('Still saving the previous photo.'); return; }
     busy = true;
     let n = 0;
