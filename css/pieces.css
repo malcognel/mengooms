@@ -298,3 +298,15 @@ label.row { cursor: pointer; }
 .pj-count { margin: 0 0 8px; }
 /* Nút ba chấm nằm góc trên phải thẻ (không giữa cạnh phải) */
 .pj-card > [data-more] { align-self: flex-start; margin: -4px -4px 0 0; }
+
+/* Kiểu xem Cards lớn của My Pieces (2026-12-03): ảnh vuông trên, chữ dưới, như thẻ Test Tile. */
+.pj-grid--big { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.pj-grid--big .pj-card { position: relative; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+.pj-grid--big .pj-thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.pj-grid--big .pj-main { flex: none; padding: 12px 14px 4px; }
+.pj-grid--big .pj-next { align-self: flex-start; margin: 4px 14px 14px; }
+.pj-grid--big .pj-card > [data-more] {
+  position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; padding: 4px; border-radius: 50%;
+  background: rgb(255 255 255 / .9); color: #333;
+}
+.pj-grid--big .pj-check { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px; border-radius: 50%; background: rgb(255 255 255 / .9); }
