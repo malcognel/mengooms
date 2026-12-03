@@ -353,7 +353,7 @@ export const LibrarySheets = {
                 <span class="unit">for</span><input class="field" id="eg-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(glaze.cost_pack ?? 1) : 473}" aria-label="Pack size">
                 ${selectField('eg-cost-unit', Pack.GLAZE_UNITS, glaze.cost_pack_unit || glaze.cost_unit || 'ml')}
               </div>
-              <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze))}` : ''}</div>
+              <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze, 50))}` : ''}</div>
             </div>
           </div>
           <div><label class="field-label" for="eg-notes">NOTES</label><textarea class="textarea" id="eg-notes">${esc(glaze.notes)}</textarea></div>
@@ -371,7 +371,7 @@ export const LibrarySheets = {
           // Hiện ngay giá mỗi g hoặc ml khi gõ giá và cỡ gói.
           const per = () => {
             const f = Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
-            el.querySelector('#eg-cost-per').textContent = f ? `= ${Pack.glazeUnitText({ cost_per_unit: f.cost_per_unit, cost_unit: f.unit })}` : '';
+            el.querySelector('#eg-cost-per').textContent = f ? `= ${Pack.glazeUnitText({ cost_per_unit: f.cost_per_unit, cost_unit: f.unit }, 50)}` : '';
           };
           ['eg-cost-val', 'eg-cost-pack'].forEach((id) => { el.querySelector(`#${id}`).oninput = per; });
           el.querySelector('#eg-cost-unit').addEventListener('change', per);
