@@ -1,21 +1,21 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=a650431618';
-import { Store } from '../core/store.js?v=a650431618';
-import { Images } from '../core/images.js?v=a650431618';
-import { Records } from '../data/records.js?v=a650431618';
-import { Library } from '../data/library.js?v=a650431618';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=a650431618';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=a650431618';
-import { icon } from '../ui/icons.js?v=a650431618';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a650431618';
-import { segmented, bindSegmented } from '../ui/controls.js?v=a650431618';
-import { openLightbox } from '../ui/lightbox.js?v=a650431618';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem } from '../ui/photo-tools.js?v=a650431618';
-import { emptyHtml } from './support.js?v=a650431618';
-import { LibrarySheets } from './library-sheets.js?v=a650431618';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=a650431618';
-import { oneOf, text } from '../core/ai.js?v=a650431618';
+import { esc, fmtDate } from '../core/dom.js?v=88f0c31587';
+import { Store } from '../core/store.js?v=88f0c31587';
+import { Images } from '../core/images.js?v=88f0c31587';
+import { Records } from '../data/records.js?v=88f0c31587';
+import { Library } from '../data/library.js?v=88f0c31587';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=88f0c31587';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=88f0c31587';
+import { icon } from '../ui/icons.js?v=88f0c31587';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=88f0c31587';
+import { segmented, bindSegmented } from '../ui/controls.js?v=88f0c31587';
+import { openLightbox } from '../ui/lightbox.js?v=88f0c31587';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem } from '../ui/photo-tools.js?v=88f0c31587';
+import { emptyHtml } from './support.js?v=88f0c31587';
+import { LibrarySheets } from './library-sheets.js?v=88f0c31587';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=88f0c31587';
+import { oneOf, text } from '../core/ai.js?v=88f0c31587';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -27,7 +27,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
 };
 
-export const TileState = { view: null, layout: null, filters: {} };
+export const TileState = { view: null, layout: null, filters: {}, sort: 'newest' };
+export const TILE_SORTS = [
+  { v: 'newest', l: 'Newest first' },
+  { v: 'oldest', l: 'Oldest first' },
+  { v: 'name-asc', l: 'Name (A–Z)' },
+  { v: 'name-desc', l: 'Name (Z–A)' },
+  { v: 'rating', l: 'Rating: high to low' },
+];
 
 const tileView = () => {
   if (!TileState.view) { const v = store.get(KEYS.view); TileState.view = VIEWS.includes(v) ? v : 'feed'; }
@@ -64,6 +71,17 @@ const chipValues = (t) => {
 };
 const dateLabel = (t) => fmtDate(t.tested_at || t.created_at);
 const newestFirst = (tiles) => [...tiles].sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'));
+const tileName = (t) => String(t.name || tileTitle(t) || '');
+/** Sắp tile theo TileState.sort (mặc định mới nhất trước). */
+function sortTiles(tiles) {
+  const by = {
+    oldest: (a, b) => time(a, 'tested_at') - time(b, 'tested_at'),
+    'name-asc': (a, b) => tileName(a).localeCompare(tileName(b), undefined, { sensitivity: 'base' }),
+    'name-desc': (a, b) => tileName(b).localeCompare(tileName(a), undefined, { sensitivity: 'base' }),
+    rating: (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || time(b, 'tested_at') - time(a, 'tested_at'),
+  }[TileState.sort];
+  return by ? [...tiles].sort(by) : newestFirst(tiles);
+}
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 function clayGroups(tiles) {
@@ -82,7 +100,7 @@ export const tileFilterCount = () => ['clayBody', 'glaze', 'cone', 'atmosphere',
 function filtered(ctx, search) {
   const f = TileState.filters;
   const q = (search || '').trim().toLowerCase();
-  return newestFirst(ctx.test_tiles || []).filter((t) => {
+  return sortTiles(ctx.test_tiles || []).filter((t) => {
     const layers = tileLayers(t);
     if (q) {
       const hay = [t.name, t.clay_body, t.notes, ...layers.map((l) => l.glaze_name), ...layers.map((l) => l.brand)].map((x) => (x || '').toLowerCase());

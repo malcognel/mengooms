@@ -1,29 +1,80 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=a650431618';
-import { Pack } from '../core/money.js?v=a650431618';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=a650431618';
-import { Store } from '../core/store.js?v=a650431618';
-import { Router } from '../core/router.js?v=a650431618';
-import { Images } from '../core/images.js?v=a650431618';
-import { CONES } from '../data/constants.js?v=a650431618';
-import { Records } from '../data/records.js?v=a650431618';
+import { esc } from '../core/dom.js?v=88f0c31587';
+import { Pack } from '../core/money.js?v=88f0c31587';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=88f0c31587';
+import { Store } from '../core/store.js?v=88f0c31587';
+import { Router } from '../core/router.js?v=88f0c31587';
+import { Images } from '../core/images.js?v=88f0c31587';
+import { CONES } from '../data/constants.js?v=88f0c31587';
+import { Records } from '../data/records.js?v=88f0c31587';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=a650431618';
-import { icon } from '../ui/icons.js?v=a650431618';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=a650431618';
-import { toggle } from '../ui/controls.js?v=a650431618';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a650431618';
-import { LibrarySheets } from './library-sheets.js?v=a650431618';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=a650431618';
+} from '../data/derive.js?v=88f0c31587';
+import { icon } from '../ui/icons.js?v=88f0c31587';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=88f0c31587';
+import { toggle } from '../ui/controls.js?v=88f0c31587';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=88f0c31587';
+import { LibrarySheets } from './library-sheets.js?v=88f0c31587';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=88f0c31587';
 import {
-  TileState, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=a650431618';
+  TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
+} from './test-tiles.js?v=88f0c31587';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
-const state = { tab: 'individual', search: '', filters: {} };
+const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
+const GLAZE_SORTS = [
+  { v: 'name', l: 'Name (A–Z)' },
+  { v: 'name-desc', l: 'Name (Z–A)' },
+  { v: 'brand', l: 'Brand (A–Z)' },
+  { v: 'cone', l: 'Firing temperature: low to high' },
+  { v: 'used', l: 'Most used' },
+  { v: 'price-asc', l: 'Price: low to high' },
+  { v: 'price-desc', l: 'Price: high to low' },
+];
+const COMBO_SORTS = [
+  { v: 'default', l: 'Default order' },
+  { v: 'used', l: 'Most used' },
+  { v: 'name', l: 'Name (A–Z)' },
+  { v: 'name-desc', l: 'Name (Z–A)' },
+];
+const sortsOf = () => (state.tab === 'tiles' ? TILE_SORTS : state.tab === 'combinations' ? COMBO_SORTS : GLAZE_SORTS);
+const sortOf = () => (state.tab === 'tiles' ? TileState.sort : state.sort[state.tab]);
+const setSort = (v) => { if (state.tab === 'tiles') TileState.sort = v; else state.sort[state.tab] = v; };
+const sortIsDefault = () => sortOf() === sortsOf()[0].v;
+const cmpText = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { sensitivity: 'base' });
+/** Giá mỗi gram (ml tính như g; L như kg); null khi chưa có giá, các men này xếp cuối. */
+function glazePricePerG(g) {
+  const per = Number(g.cost_per_unit);
+  if (!(per > 0)) return null;
+  return per / ({ kg: 1000, L: 1000, lb: 453.59237 }[g.cost_unit || 'kg'] || 1);
+}
+const coneRank = (g) => { const i = CONES.indexOf(g.cone_temp); return i < 0 ? 1e6 : i; };
+function sortGlazes(list) {
+  const uses = (g) => (ctx.appsByGlaze[g.id] || []).length;
+  const price = (dir) => (a, b) => {
+    const pa = glazePricePerG(a); const pb = glazePricePerG(b);
+    if (pa == null || pb == null) return (pa == null) - (pb == null) || cmpText(a.name, b.name);
+    return (pa - pb) * dir || cmpText(a.name, b.name);
+  };
+  const cmp = {
+    name: (a, b) => cmpText(a.name, b.name),
+    'name-desc': (a, b) => cmpText(b.name, a.name),
+    brand: (a, b) => (!a.brand - !b.brand) || cmpText(a.brand, b.brand) || cmpText(a.name, b.name),
+    cone: (a, b) => (!a.cone_temp - !b.cone_temp) || (coneRank(a) - coneRank(b)) || cmpText(a.name, b.name),
+    used: (a, b) => uses(b) - uses(a) || cmpText(a.name, b.name),
+    'price-asc': price(1),
+    'price-desc': price(-1),
+  }[state.sort.individual] || ((a, b) => cmpText(a.name, b.name));
+  return [...list].sort(cmp);
+}
+function sortCombos(list) {
+  const key = (c) => c.name || c.names.join(' + ');
+  const used = (c) => c.projects.length + c.tiles.length + (c.items?.length || 0);
+  const cmp = { used: (a, b) => used(b) - used(a) || cmpText(key(a), key(b)), name: (a, b) => cmpText(key(a), key(b)), 'name-desc': (a, b) => cmpText(key(b), key(a)) }[state.sort.combinations];
+  return cmp ? [...list].sort(cmp) : list;
+}
 let host = null;
 let ctx = null;
 
@@ -45,7 +96,7 @@ function activeCount() {
 function filteredGlazes() {
   const q = state.search.trim().toLowerCase();
   const f = state.filters;
-  return [...ctx.glazes].sort((a, b) => (a.name || '').localeCompare(b.name || '')).filter((g) => {
+  return sortGlazes(ctx.glazes).filter((g) => {
     if (q && ![g.name, g.brand, g.firing_range, ...glazeTags(g)].some((v) => has(v, q))) return false;
     if (f.brand && g.brand !== f.brand) return false;
     if (f.firingRange && g.firing_range !== f.firingRange) return false;
@@ -67,7 +118,7 @@ function filteredCombos() {
   const brand = (state.filters.brand || '').toLowerCase();
   const all = combinations(ctx);
   const visible = all.filter((c) => !hidden.has(c.key));
-  const list = visible.filter((c) => {
+  const list = sortCombos(visible).filter((c) => {
     if (q) {
       const hay = [...c.names, ...c.projects.map((p) => p.name), ...c.collections.map((x) => x.name), ...c.tiles.map(tileTitle), c.name];
       if (!hay.some((h) => has(h, q))) return false;
@@ -145,10 +196,11 @@ function draw() {
     <div class="page-header"><h1 class="page-title">Glaze Library</h1>
       <span class="head-actions">${state.tab === 'tiles' ? `<button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(tileLayout() === 'list' ? 'list' : 'cards', 17)}</button>` : ''}
       <button type="button" class="gz-add-btn" id="gz-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button></span></div>
-    <div class="search-row"><div class="search">${icon('search', 16)}
+    <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="gz-q" placeholder="${placeholder}" value="${esc(state.search)}" aria-label="Search">
       <button type="button" class="search-clear" id="gz-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>
-      <button type="button" class="filter-btn ${n ? 'is-active' : ''}" id="gz-filter" aria-label="Filters">${icon('filter', 18)}</button>
+      <button type="button" class="filter-btn filter-btn--2 ${n ? 'is-active' : ''}" id="gz-filter" aria-label="Filters" title="Filters">${icon('filter', 18)}</button>
+      <button type="button" class="filter-btn ${sortIsDefault() ? '' : 'is-active'}" id="gz-sort" aria-label="Sort: ${esc(sortsOf().find((s) => s.v === sortOf())?.l || '')}" title="Sort">${icon('list', 18)}</button>
     </div></div>
     ${filterChips()}
     <div class="tabs" role="tablist">${tab('individual', 'Individual')}${tab('combinations', 'Combinations')}${tab('tiles', 'Test Tiles')}</div>
@@ -188,6 +240,8 @@ function bind() {
   const clear = host.querySelector('#gz-q-clear');
   input.oninput = () => { state.search = input.value; clear.hidden = !input.value; drawList(); };
   clear.onclick = () => { state.search = ''; input.value = ''; clear.hidden = true; drawList(); input.focus(); };
+  const sortBtn = host.querySelector('#gz-sort');
+  sortBtn.onclick = () => openMenu(sortBtn, [{ title: 'Sort by', items: sortsOf().map((s) => ({ label: s.l, selected: sortOf() === s.v, onSelect: () => { setSort(s.v); draw(); } })) }]);
   host.querySelector('#gz-filter').onclick = () => (state.tab === 'tiles' ? openTileFilter(ctx, draw) : filterSheet());
   host.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { state.tab = b.dataset.tab; draw(); }; });
   const filters = () => (state.tab === 'tiles' ? TileState.filters : state.filters);

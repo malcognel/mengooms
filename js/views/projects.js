@@ -1,24 +1,31 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=a650431618';
-import { Store } from '../core/store.js?v=a650431618';
-import { Router } from '../core/router.js?v=a650431618';
-import { Images } from '../core/images.js?v=a650431618';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=a650431618';
-import { Library } from '../data/library.js?v=a650431618';
+import { esc, debounce } from '../core/dom.js?v=88f0c31587';
+import { Store } from '../core/store.js?v=88f0c31587';
+import { Router } from '../core/router.js?v=88f0c31587';
+import { Images } from '../core/images.js?v=88f0c31587';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=88f0c31587';
+import { Library } from '../data/library.js?v=88f0c31587';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=a650431618';
-import { icon } from '../ui/icons.js?v=a650431618';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=a650431618';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a650431618';
-import { deleteRecord } from './piece-actions.js?v=a650431618';
-import { StageSheets } from './stage-sheets.js?v=a650431618';
-import { openCombineSheet } from './combine-sheet.js?v=a650431618';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=a650431618';
+} from '../data/derive.js?v=88f0c31587';
+import { icon } from '../ui/icons.js?v=88f0c31587';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=88f0c31587';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=88f0c31587';
+import { deleteRecord } from './piece-actions.js?v=88f0c31587';
+import { StageSheets } from './stage-sheets.js?v=88f0c31587';
+import { openCombineSheet } from './combine-sheet.js?v=88f0c31587';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=88f0c31587';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set() };
+const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
+const SORTS = [
+  { v: 'newest', l: 'Newest first' },
+  { v: 'oldest', l: 'Oldest first' },
+  { v: 'updated', l: 'Recently updated' },
+  { v: 'name', l: 'Name (A–Z)' },
+  { v: 'name-desc', l: 'Name (Z–A)' },
+];
 let host = null;
 let ctx = null;
 let stages = [];
@@ -43,7 +50,14 @@ function entries() {
     ...ctx.projects.map((rec) => ({ kind: 'project', rec })),
     ...(state.combine ? [] : ctx.collections.map((rec) => ({ kind: 'collection', rec }))),
   ];
-  return rows.sort((a, b) => time(b.rec, 'created_at') - time(a.rec, 'created_at'));
+  const nm = (e) => String(e.rec.name || '');
+  const cmp = {
+    oldest: (a, b) => time(a.rec, 'created_at') - time(b.rec, 'created_at'),
+    updated: (a, b) => (time(b.rec, 'updated_at') || time(b.rec, 'created_at')) - (time(a.rec, 'updated_at') || time(a.rec, 'created_at')),
+    name: (a, b) => nm(a).localeCompare(nm(b), undefined, { sensitivity: 'base' }),
+    'name-desc': (a, b) => nm(b).localeCompare(nm(a), undefined, { sensitivity: 'base' }),
+  }[state.sort] || ((a, b) => time(b.rec, 'created_at') - time(a.rec, 'created_at'));
+  return rows.sort(cmp);
 }
 
 function matchesChip({ kind, rec }) {
@@ -193,11 +207,12 @@ function draw() {
       <button type="button" class="btn btn-primary btn-sm" id="pj-add" aria-haspopup="menu">${icon('plus', 14)} Add</button>
     </div>
     <div class="search-row">
-      <div class="search">
+      <div class="search search--2">
         ${icon('search', 16)}
         <input type="text" id="pj-q" placeholder="Search by name, glaze, clay, studio..." value="${esc(state.search)}" aria-label="Search pieces">
         <button type="button" class="search-clear" id="pj-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>
-        <button type="button" class="filter-btn ${n ? 'is-active' : ''}" id="pj-filter" aria-label="Filters">${icon('filter', 18)}</button>
+        <button type="button" class="filter-btn filter-btn--2 ${n ? 'is-active' : ''}" id="pj-filter" aria-label="Filters" title="Filters">${icon('filter', 18)}</button>
+        <button type="button" class="filter-btn ${state.sort !== 'newest' ? 'is-active' : ''}" id="pj-sort" aria-label="Sort: ${esc(SORTS.find((s) => s.v === state.sort)?.l || '')}" title="Sort">${icon('list', 18)}</button>
       </div>
     </div>
     ${filterChipsHtml()}
@@ -300,6 +315,8 @@ function bind() {
   ]);
   drawCombineBar();
   host.querySelector('#pj-filter').onclick = filterSheet;
+  const sortBtn = host.querySelector('#pj-sort');
+  sortBtn.onclick = () => openMenu(sortBtn, [{ title: 'Sort by', items: SORTS.map((s) => ({ label: s.l, selected: state.sort === s.v, onSelect: () => { state.sort = s.v; draw(); } })) }]);
   host.querySelectorAll('[data-rmf]').forEach((b) => { b.onclick = () => { delete state.filters[b.dataset.rmf]; draw(); }; });
   const all = host.querySelector('[data-clearf]');
   if (all) all.onclick = () => { state.filters = {}; draw(); };
