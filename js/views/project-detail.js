@@ -180,7 +180,7 @@ function aboutHtml() {
     const gt = glazeTotals(p);
     if (!gt) return '';
     const note = gt.unpriced ? ` <span class="muted">(${gt.unpriced} without price)</span>` : '';
-    return row('GLAZE (EST.)', `${esc(GlazeUsage.describe(gt))}${gt.cost > 0 ? ` · ${Money.both(gt.cost)}` : ''}${note}`);
+    return row('GLAZE (EST.)', `${esc(GlazeUsage.describe(gt))} <span class="muted">on ${Math.round(GlazeUsage.area(p))} cm²</span>${gt.cost > 0 ? ` · ${Money.both(gt.cost)}` : ''}${note}`);
   })()}
       ${cost > 0 ? row('EST. COST', Money.both(cost), 'terracotta') : ''}
       ${p.sale_price > 0 ? row('SALE PRICE', Money.both(p.sale_price), 'sage') : ''}

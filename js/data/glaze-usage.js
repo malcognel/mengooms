@@ -1,18 +1,19 @@
 // Ước lượng lượng men và tiền men cho một lần tráng (glaze application) trên một món.
 //
 // Công thức:
-//   diện tích (m²) = 2·π·D·H + π·D²/2   (thành trong + thành ngoài + đáy trong + đáy ngoài; D là trung bình dài/rộng, H là cao)
-//   men khô (g)    = diện tích × tỉ lệ vùng tráng × g/m² của cách tráng × số lớp × (1 + hao hụt)
+//   diện tích (cm²) = 2·π·D·H + π·D²/2   (thành trong + thành ngoài + đáy trong + đáy ngoài; D là trung bình dài/rộng, H là cao)
+//   men khô (g)    = diện tích ÷ 100 × tỉ lệ vùng tráng × g/100 cm² của cách tráng × số lớp × (1 + hao hụt)
+// Quy tắc lưu theo g men khô trên 100 cm² (2026-12-03, cậu chọn tính trên cm²; 1 g/100 cm² = 100 g/m²).
 //   men ướt (g)    = men khô ÷ tỉ lệ chất rắn;  ml = men ướt ÷ tỉ trọng (SG)
 // Dip và Pour tính 1 lần nhúng/rót (thời gian giữ không đổi kết quả); Brush, Spray, Top Coat, Bottom Coat nhân số lớp.
 //
 // Nguồn của số mặc định (đọc ngày 2026-12-03):
 //   - G = khối lượng men khô trên m²; "G450 is moderately thin, whereas anything over G1000 would be considered thick",
-//     ví dụ G800 là "moderate" (crystallineceramics.co.uk, Quantifying glaze application thickness). → Dip/Pour 800 g/m².
+//     ví dụ G800 là "moderate" (crystallineceramics.co.uk, Quantifying glaze application thickness). → Dip/Pour 8 g/100 cm².
 //   - 100 g men khô phủ khoảng 1 ft² khi nhúng; quét cần thêm khoảng 50% vì phải nhiều lớp (completecalculators.com).
-//     Mayco, Amaco khuyên quét 3 lớp. → Brush 1,5 × 800 ÷ 3 = 400 g/m² mỗi lớp.
+//     Mayco, Amaco khuyên quét 3 lớp. → Brush 1,5 × 8 ÷ 3 = 4 g/100 cm² mỗi lớp.
 //   - Hao hụt nhúng khoảng 15%, quét khoảng 5% (completecalculators.com, ước tính của trang đó).
-//   - Phun: diễn đàn cho 0,15 / 0,25 / 0,40 g/in² (nhẹ, vừa, dày) ≈ 230 / 390 / 620 g/m² → 400 g/m² mỗi lớp.
+//   - Phun: diễn đàn cho 0,15 / 0,25 / 0,40 g/in² (nhẹ, vừa, dày) ≈ 2,3 / 3,9 / 6,2 g/100 cm² → 4 g/100 cm² mỗi lớp.
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
@@ -23,12 +24,12 @@ const KEY = 'glazeUsageRules';
 
 export const DEFAULT_RULES = {
   methods: {
-    Dip: { gsm: 800, waste: 15 },
-    Pour: { gsm: 800, waste: 15 },
-    Brush: { gsm: 400, waste: 5 },
-    Spray: { gsm: 400, waste: 30 },
-    'Top Coat': { gsm: 400, waste: 5 },
-    'Bottom Coat': { gsm: 400, waste: 5 },
+    Dip: { g100: 8, waste: 15 },
+    Pour: { g100: 8, waste: 15 },
+    Brush: { g100: 4, waste: 5 },
+    Spray: { g100: 4, waste: 30 },
+    'Top Coat': { g100: 4, waste: 5 },
+    'Bottom Coat': { g100: 4, waste: 5 },
   },
   // Phần trăm của toàn bộ diện tích (trong + ngoài). Vùng lạ dùng "Other".
   locations: { 'All Over': 100, Inside: 50, Outside: 50, 'Top Half': 25, 'Bottom Half': 25, Rim: 5, Foot: 5, Other: 50 },
@@ -46,7 +47,9 @@ export const GlazeUsage = {
     const r = structuredClone(DEFAULT_RULES);
     for (const m of GLAZE_METHODS) {
       const s = saved.methods?.[m] || {};
-      r.methods[m] = { gsm: num(s.gsm, r.methods[m].gsm), waste: num(s.waste, r.methods[m].waste) };
+      // Bản trước lưu g/m² (gsm): đổi sang g/100 cm².
+      const saved100 = s.g100 ?? (s.gsm != null ? Number(s.gsm) / 100 : undefined);
+      r.methods[m] = { g100: num(saved100, r.methods[m].g100), waste: num(s.waste, r.methods[m].waste) };
     }
     for (const k of Object.keys(r.locations)) r.locations[k] = num(saved.locations?.[k], r.locations[k]);
     r.sg = num(saved.sg, r.sg) || DEFAULT_RULES.sg;
@@ -57,7 +60,7 @@ export const GlazeUsage = {
   save(rules) { return Prefs.set({ [KEY]: rules }); },
   reset() { return Prefs.set({ [KEY]: null }); },
 
-  /** Diện tích bề mặt (m²) từ kích thước món, hoặc 0 khi thiếu số. */
+  /** Diện tích bề mặt (cm²) từ kích thước món, hoặc 0 khi thiếu số. */
   area(piece) {
     const toCm = (piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54;
     const L = Number(piece?.dim_length) || 0, W = Number(piece?.dim_width) || 0, H = Number(piece?.dim_height) || 0;
@@ -65,7 +68,7 @@ export const GlazeUsage = {
     const D = (sides.length ? sides.reduce((a, b) => a + b, 0) / sides.length : 0) * toCm;
     const h = H * toCm;
     if (!(D > 0)) return 0;
-    return (2 * Math.PI * D * h + (Math.PI * D * D) / 2) / 10000;
+    return 2 * Math.PI * D * h + (Math.PI * D * D) / 2;
   },
 
   /**
@@ -73,12 +76,12 @@ export const GlazeUsage = {
    * { dryG, wetG, ml, cost } ; cost là null khi men chưa có giá.
    */
   estimate(app, piece, glaze, rules = this.rules()) {
-    const m2 = this.area(piece);
-    if (!(m2 > 0)) return null;
+    const cm2 = this.area(piece);
+    if (!(cm2 > 0)) return null;
     const method = rules.methods[app.method] || rules.methods.Brush;
     const loc = rules.locations[app.glaze_location] ?? rules.locations.Other;
     const times = TIMED_METHODS.includes(app.method) ? 1 : Math.max(1, Number(app.coats) || 1);
-    const dryG = m2 * (loc / 100) * method.gsm * times * (1 + method.waste / 100);
+    const dryG = (cm2 / 100) * (loc / 100) * method.g100 * times * (1 + method.waste / 100);
     const wetG = dryG / (rules.solids / 100);
     const ml = wetG / rules.sg;
     return { dryG, wetG, ml, cost: this.cost(glaze, { dryG, wetG, ml }, rules) };
