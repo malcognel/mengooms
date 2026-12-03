@@ -26,7 +26,7 @@ export function bindFormPicker(root, id, getValue, onPick) {
     openMenu(btn, [
       { items: [{ label: 'None', selected: !cur, onSelect: () => choose('') }] },
       ...(legacy ? [{ title: 'Current', items: [{ label: cur, sublabel: 'Typed before the list existed', selected: true, onSelect: () => choose(cur) }] }] : []),
-      ...FORM_GROUPS.map((g) => ({ title: g.title, items: g.items.map((f) => ({ label: f.name, selected: cur === f.name, onSelect: () => choose(f.name) })) })),
+      ...FORM_GROUPS.map((g) => ({ title: g.title, items: g.items.map((f) => ({ label: f.name, sublabel: f.vi, selected: cur === f.name, onSelect: () => choose(f.name) })) })),
     ]);
   };
 }

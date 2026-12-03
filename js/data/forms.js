@@ -6,43 +6,43 @@
 //   flat   Flatware (đĩa, khay): mặt trên + vành mép
 //   tile   Tile / Test Tile: như flat nhưng hình chữ nhật (dài × rộng)
 //   sculpt Sculptural (tượng): hình bao tương đương, men đọng rãnh
-// handle: món có quai, diện tích × 1,1.
+// handle: món có quai, diện tích × 1,1. vi: tên tiếng Việt trong tài liệu, hiện dưới tên và dùng để tìm.
 // Phân Shallow Bowl, Cylinder Vase, Jar, Pitcher, Spoon, Lid vào nhóm là tớ chọn theo hình dáng; tài liệu không ghi rõ.
 
 export const FORM_GROUPS = [
   { title: 'Drinkware', items: [
-    { name: 'Mug', shape: 'open', handle: true },
-    { name: 'Cup / Tumbler', shape: 'open' },
-    { name: 'Teacup / Espresso Cup', shape: 'open', handle: true },
-    { name: 'Goblet / Wine Cup', shape: 'open' },
-    { name: 'Pitcher / Carafe', shape: 'narrow', handle: true },
-    { name: 'Teapot', shape: 'narrow', handle: true },
+    { name: 'Mug', vi: 'Cốc có quai', shape: 'open', handle: true },
+    { name: 'Cup / Tumbler', vi: 'Ly không quai', shape: 'open' },
+    { name: 'Teacup / Espresso Cup', vi: 'Chén trà / Cà phê nhỏ', shape: 'open', handle: true },
+    { name: 'Goblet / Wine Cup', vi: 'Ly chân cao', shape: 'open' },
+    { name: 'Pitcher / Carafe', vi: 'Bình rót nước / Sữa', shape: 'narrow', handle: true },
+    { name: 'Teapot', vi: 'Ấm trà', shape: 'narrow', handle: true },
   ] },
   { title: 'Tableware — Flat', items: [
-    { name: 'Plate (Dinner / Salad)', shape: 'flat' },
-    { name: 'Platter / Tray', shape: 'flat' },
-    { name: 'Saucer', shape: 'flat' },
-    { name: 'Shallow Bowl / Pasta Bowl', shape: 'flat' },
+    { name: 'Plate (Dinner / Salad)', vi: 'Đĩa phẳng', shape: 'flat' },
+    { name: 'Platter / Tray', vi: 'Đĩa bầu dục / Khay', shape: 'flat' },
+    { name: 'Saucer', vi: 'Đĩa lót tách', shape: 'flat' },
+    { name: 'Shallow Bowl / Pasta Bowl', vi: 'Tô nông / Đĩa sâu lòng', shape: 'flat' },
   ] },
   { title: 'Tableware — Hollow', items: [
-    { name: 'Bowl (Rice / Soup)', shape: 'open' },
-    { name: 'Ramen / Noodle Bowl', shape: 'open' },
-    { name: 'Serving Bowl', shape: 'open' },
-    { name: 'Ramekin / Dip Dish', shape: 'open' },
+    { name: 'Bowl (Rice / Soup)', vi: 'Bát cơm / Bát canh', shape: 'open' },
+    { name: 'Ramen / Noodle Bowl', vi: 'Tô lớn', shape: 'open' },
+    { name: 'Serving Bowl', vi: 'Tô chiết yêu / Tô trộn lớn', shape: 'open' },
+    { name: 'Ramekin / Dip Dish', vi: 'Chén chấm / Khuôn nướng nhỏ', shape: 'open' },
   ] },
   { title: 'Vases & Containers', items: [
-    { name: 'Cylinder Vase', shape: 'open' },
-    { name: 'Bud Vase', shape: 'narrow' },
-    { name: 'Bottle / Amphora', shape: 'narrow' },
-    { name: 'Jar / Canister', shape: 'open' },
-    { name: 'Planter / Pot', shape: 'open' },
+    { name: 'Cylinder Vase', vi: 'Bình trụ đứng', shape: 'open' },
+    { name: 'Bud Vase', vi: 'Bình cắm 1 cành / Cổ hẹp', shape: 'narrow' },
+    { name: 'Bottle / Amphora', vi: 'Bình dáng chai / Cổ thắt', shape: 'narrow' },
+    { name: 'Jar / Canister', vi: 'Hũ có nắp', shape: 'open' },
+    { name: 'Planter / Pot', vi: 'Chậu cây', shape: 'open' },
   ] },
   { title: 'Specialty & Test', items: [
-    { name: 'Tile / Test Tile', shape: 'tile' },
-    { name: 'Spoon / Utensil', shape: 'flat' },
-    { name: 'Sculpture / Figurine', shape: 'sculpt' },
-    { name: 'Lid / Knob', shape: 'flat' },
-    { name: 'Custom Form', shape: 'custom' },
+    { name: 'Tile / Test Tile', vi: 'Gạch phẳng / Thẻ thử men', shape: 'tile' },
+    { name: 'Spoon / Utensil', vi: 'Thìa / Muôi / Gác đũa', shape: 'flat' },
+    { name: 'Sculpture / Figurine', vi: 'Tượng / Đồ trang trí', shape: 'sculpt' },
+    { name: 'Lid / Knob', vi: 'Nắp rời', shape: 'flat' },
+    { name: 'Custom Form', vi: 'Tự nhập diện tích', shape: 'custom' },
   ] },
 ];
 
