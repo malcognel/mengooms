@@ -239,3 +239,7 @@
 .ti-bar { position: sticky; bottom: -16px; margin: auto -16px -16px; padding: 10px 20px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); border-top: 0.5px solid var(--border); }
 .ti-go { width: 100%; border: none; border-radius: var(--radius); padding: 15px; font: inherit; font-size: 18px; font-weight: 600; color: #fff; background: var(--terracotta); cursor: pointer; }
 .ti-go:disabled { background: var(--fill-strong); cursor: default; }
+
+/* Clay Library: nhãn nhóm nung (js/data/firing.js). High fire màu raditz (nóng), Low fire màu hit. */
+.badge--fire-high { background: color-mix(in srgb, var(--moon-raditz) 16%, transparent); color: color-mix(in srgb, var(--moon-raditz) 80%, var(--text)); }
+.badge--fire-low { background: color-mix(in srgb, var(--moon-hit) 16%, transparent); color: color-mix(in srgb, var(--moon-hit) 70%, var(--text)); }

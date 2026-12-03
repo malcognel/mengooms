@@ -6,12 +6,40 @@ import { Images } from '../core/images.js';
 import { CONES, CLAY_TYPES } from '../data/constants.js';
 import { Library } from '../data/library.js';
 import { icon } from '../ui/icons.js';
-import { openSheet, confirmDialog, toast } from '../ui/overlay.js';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js';
 import { toggle, selectField } from '../ui/controls.js';
+import { Firing } from '../data/firing.js';
 import { LibrarySheets } from './library-sheets.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 
-const state = { search: '' };
+// fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
+const state = { search: '', fire: 'all', sort: 'name' };
+const SORTS = [
+  { v: 'name', l: 'Name (A–Z)' },
+  { v: 'temp-asc', l: 'Firing temperature: low to high' },
+  { v: 'temp-desc', l: 'Firing temperature: high to low' },
+];
+
+/** Nhãn nhóm nung, kèm nhiệt độ cao nhất đọc được (ví dụ "High fire · 1300 ºC"). */
+function fireBadge(c) {
+  const k = Firing.klass(c);
+  if (!k) return '';
+  const t = Firing.maxTemp(c);
+  const title = t != null ? `Up to ${t} ºC` : `Guessed from clay type (${c.clay_type})`;
+  return `<span class="badge badge--fire-${k}" title="${esc(title)}">${Firing.label(k)}${t != null ? ` · ${t} ºC` : ''}</span>`;
+}
+
+function sorted(list) {
+  const name = (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
+  if (state.sort === 'name') return [...list].sort(name);
+  const dir = state.sort === 'temp-desc' ? -1 : 1;
+  // Đất chưa rõ nhiệt độ luôn nằm cuối.
+  return [...list].sort((a, b) => {
+    const ta = Firing.maxTemp(a), tb = Firing.maxTemp(b);
+    if (ta == null || tb == null) return (ta == null) - (tb == null) || name(a, b);
+    return (ta - tb) * dir || name(a, b);
+  });
+}
 let host = null;
 let clays = [];
 let costs = [];
@@ -25,6 +53,7 @@ function card(c) {
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
       <span class="pj-badges">
+        ${fireBadge(c)}
         ${c.cone_temp ? `<span class="badge badge--terracotta">${esc(c.cone_temp)}</span>` : ''}
         ${c.color_fired ? `<span class="badge badge--muted">${esc(c.color_fired)}</span>` : ''}
         ${cost ? `<span class="badge badge--cobalt">${Money.both(cost.cost_per_unit)}/${esc(cost.unit)}</span>` : ''}
@@ -34,18 +63,38 @@ function card(c) {
 
 function draw() {
   const q = state.search.trim().toLowerCase();
-  const list = clays.filter((c) => !q || [c.name, c.brand, c.clay_type].some((v) => (v || '').toLowerCase().includes(q)));
+  const found = clays.filter((c) => !q || [c.name, c.brand, c.clay_type].some((v) => (v || '').toLowerCase().includes(q)));
+  const kinds = new Map(found.map((c) => [c.id, Firing.klass(c) || 'none']));
+  const count = (k) => found.filter((c) => kinds.get(c.id) === k).length;
+  const fires = [
+    { v: 'all', l: `All ${found.length}` },
+    { v: 'high', l: `High fire ${count('high')}` },
+    { v: 'low', l: `Low fire ${count('low')}` },
+    ...(count('none') || state.fire === 'none' ? [{ v: 'none', l: `Unclassified ${count('none')}` }] : []),
+  ];
+  const list = sorted(found.filter((c) => state.fire === 'all' || kinds.get(c.id) === state.fire));
+  const sortLabel = SORTS.find((s) => s.v === state.sort)?.l;
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Clay Library</h1>
       <button type="button" class="btn btn-primary btn-sm" id="cl-new">${icon('plus', 14)} Clay</button></div>
     <div class="search-row"><div class="search">${icon('search', 16)}
       <input type="text" id="cl-q" placeholder="Search clays…" value="${esc(state.search)}" aria-label="Search clays">
-      <button type="button" class="search-clear" id="cl-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button></div></div>
+      <button type="button" class="search-clear" id="cl-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>
+      <button type="button" class="filter-btn ${state.sort !== 'name' ? 'is-active' : ''}" id="cl-sort" aria-label="Sort: ${esc(sortLabel)}" title="Sort: ${esc(sortLabel)}">${icon('list', 18)}</button></div></div>
+    <div class="chips pj-chips cl-fire" role="radiogroup" aria-label="Firing filter">
+      ${fires.map((f) => `<button type="button" class="pj-chip ${state.fire === f.v ? 'is-on' : ''}" role="radio" aria-checked="${state.fire === f.v}" data-fire="${f.v}">${esc(f.l)}</button>`).join('')}
+    </div>
     <div class="lb-list">${list.length
     ? `<div class="pj-grid">${list.map(card).join('')}</div>`
-    : emptyHtml(q
-      ? { icon: 'search', title: 'No matches', text: `Nothing matches "${state.search.trim()}".` }
+    : emptyHtml(q || state.fire !== 'all'
+      ? { icon: 'search', title: 'No matches', text: q ? `Nothing matches "${state.search.trim()}".` : `No ${Firing.label(state.fire === 'none' ? '' : state.fire).toLowerCase()} clays yet.` }
       : { icon: 'stack', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
+  host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
+  const sortBtn = host.querySelector('#cl-sort');
+  sortBtn.onclick = (e) => {
+    e.stopPropagation();
+    openMenu(sortBtn, [{ title: 'Sort by', items: SORTS.map((s) => ({ label: s.l, selected: state.sort === s.v, onSelect: () => { state.sort = s.v; draw(); } })) }]);
+  };
   Images.hydrate(host);
   const input = host.querySelector('#cl-q');
   input.oninput = () => {
