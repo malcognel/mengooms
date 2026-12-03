@@ -1,11 +1,11 @@
 // Settings > Glaze Usage Rules: sửa số g/100 cm², hao hụt, tỉ lệ vùng tráng, SG, chất rắn, số hình học,
 // hệ số công thức diện tích theo hình dáng (js/data/glaze-usage.js). Mọi quy tắc tính men và đất nằm ở đây (2026-12-03).
-import { esc } from '../core/dom.js?v=d7d879ada8';
-import { Money } from '../core/money.js?v=d7d879ada8';
-import { GLAZE_METHODS } from '../data/constants.js?v=d7d879ada8';
-import { GlazeUsage, DEFAULT_RULES } from '../data/glaze-usage.js?v=d7d879ada8';
-import { openSheet, toast } from '../ui/overlay.js?v=d7d879ada8';
-import { segmented, bindSegmented } from '../ui/controls.js?v=d7d879ada8';
+import { esc } from '../core/dom.js?v=bb8823e937';
+import { Money } from '../core/money.js?v=bb8823e937';
+import { GLAZE_METHODS } from '../data/constants.js?v=bb8823e937';
+import { GlazeUsage, DEFAULT_RULES } from '../data/glaze-usage.js?v=bb8823e937';
+import { openSheet, toast } from '../ui/overlay.js?v=bb8823e937';
+import { segmented, bindSegmented } from '../ui/controls.js?v=bb8823e937';
 
 // Số hình học và hao hụt cân (2026-12-03): [khóa, nhãn, đơn vị].
 const GEO_FIELDS = [
@@ -89,7 +89,7 @@ export function openGlazeRules() {
         ${GLAZE_METHODS.map((m, i) => `<div class="row"><span class="row-label">${esc(m)}</span><span class="row-value">
           ${input(`gr-g-${i}`, rules.methods[m].g100, `${m} grams of dry glaze per 100 square centimetres`)}<span class="unit">g/100 cm²</span>
           ${input(`gr-w-${i}`, rules.methods[m].waste, `${m} waste percent`)}<span class="unit">% lost</span></span></div>`).join('')}
-      </div><div class="section-footer">Grams of dry glaze per 100 cm² for one dip or pour, or for one coat. Brush, Spray, Top Coat and Bottom Coat are multiplied by the number of coats. Waste covers drips, the bucket and overspray.</div></div>
+      </div><div class="section-footer">Grams of dry glaze per 100 cm² for one dip or pour, or for one coat. Every other method (Brush, Sponge, Splatter, Stipple, Trail, Spray, Bubble, Top Coat, Bottom Coat) is multiplied by the number of coats. Waste covers drips, the bucket and overspray.</div></div>
       <div class="section"><div class="section-title">Area by glaze location</div><div class="group">
         ${Object.keys(rules.locations).map((k, i) => `<div class="row"><span class="grow">${esc(k)}</span><span class="row-value">${input(`gr-l-${i}`, rules.locations[k], `${k} percent of area`)}<span class="unit">%</span></span></div>`).join('')}
       </div><div class="section-footer">Share of the whole surface (inside and outside) that the location covers. "Other" is used for locations you typed yourself.</div></div>
@@ -109,7 +109,7 @@ export function openGlazeRules() {
       </div><div class="section-footer">All sizes are bisque sizes, in cm. Outside = π·D·(H − foot); inside = π·D_in·H_in + π·D_in²/4 with D_in = D − 2·wall, H_in = H − base; rim = π/4·(D² − D_in²). Handle = 2·(W + T)·L of the handle, or the handle area above. Which formula a form uses is set in Settings › Forms.</div></div>
       <div id="gr-example">${exampleHtml(rules)}</div>
       <button type="button" class="link-btn" id="gr-reset">Reset to defaults</button>
-      <div class="section-footer">Defaults per 100 cm² of bisque surface (1 ml wet = 0.725 g dry): Dip 4.7 g (6.5 ml), Pour 5.4 g (7.5 ml), Brush 1.0 g (1.4 ml) per coat, Spray 8 g (11 ml, overspray included), Top Coat 2.2 g, Bottom Coat 2.5 g, SG 1.45. These are amounts used, so waste starts at 0. The glaze area uses bisque size (wet size − 7%), the wall and base thickness and no glaze on the foot. To measure your own: weigh a 5 × 5 cm bisque tile before and after glazing, let it dry, and multiply the gain by 4. Solids and location shares are starting guesses: change them to match your studio. Example cost: a 10 cm mug glazed all over by dipping uses about ${Math.round(GlazeUsage.estimate({ method: 'Dip', glaze_location: 'All Over' }, { dim_length: 10, dim_width: 10, dim_height: 10, dim_unit: 'cm' }, null, rules).dryG)} g of dry glaze with these rules.</div>`;
+      <div class="section-footer">Defaults per 100 cm² of bisque surface (1 ml wet = 0.725 g dry): Dip 4.7 g (6.5 ml), Pour 5.4 g (7.5 ml), Brush 1.0 g (1.4 ml) per coat, Spray 8 g (11 ml, overspray included), Top Coat 2.2 g, Bottom Coat 2.5 g, Sponge 1.0 g, Splatter 0.5 g, Stipple 1.0 g, Trail 0.5 g, Bubble 1.0 g (these five are guesses, adjust them), SG 1.45. These are amounts used, so waste starts at 0. The glaze area uses bisque size (wet size − 7%), the wall and base thickness and no glaze on the foot. To measure your own: weigh a 5 × 5 cm bisque tile before and after glazing, let it dry, and multiply the gain by 4. Solids and location shares are starting guesses: change them to match your studio. Example cost: a 10 cm mug glazed all over by dipping uses about ${Math.round(GlazeUsage.estimate({ method: 'Dip', glaze_location: 'All Over' }, { dim_length: 10, dim_width: 10, dim_height: 10, dim_unit: 'cm' }, null, rules).dryG)} g of dry glaze with these rules.</div>`;
 
     openSheet({
       title: 'Glaze Usage Rules', confirmLabel: 'Save', size: 'large',

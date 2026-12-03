@@ -1,6 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=d7d879ada8';
-import { icon } from './icons.js?v=d7d879ada8';
+import { esc } from '../core/dom.js?v=bb8823e937';
+import { icon } from './icons.js?v=bb8823e937';
+import { Images } from '../core/images.js?v=bb8823e937';
 
 const sheets = [];
 let activeMenu = null;
@@ -111,10 +112,12 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
       <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-l="${esc(wordText(`${it.label} ${it.sublabel || ''}`))}" data-q="${esc(wordText(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
         <span class="menu-check">${it.selected ? '&#10003;' : ''}</span>
         ${it.icon ? `<span class="menu-icon">${icon(it.icon, 16)}</span>` : ''}
+        ${it.thumb !== undefined ? `<span class="menu-thumb">${Images.tag(it.thumb)}</span>` : ''}
         <span class="menu-label">${esc(it.label)}${it.sublabel ? `<span class="menu-sub">${esc(it.sublabel)}</span>` : ''}</span>
       </button>`).join('')}</div>`).join('')}
     ${withSearch ? '<div class="menu-empty" hidden>No matches</div>' : ''}`;
   document.body.append(menu);
+  if (menu.querySelector('.menu-thumb')) Images.hydrate(menu);
 
   // Place under the anchor, or above it when there is little room below.
   const r = anchor.getBoundingClientRect();

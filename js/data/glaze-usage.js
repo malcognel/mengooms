@@ -21,9 +21,9 @@
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
-import { Prefs } from '../core/prefs.js?v=d7d879ada8';
-import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=d7d879ada8';
-import { formInfo } from './forms.js?v=d7d879ada8';
+import { Prefs } from '../core/prefs.js?v=bb8823e937';
+import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=bb8823e937';
+import { formInfo } from './forms.js?v=bb8823e937';
 
 const KEY = 'glazeUsageRules';
 const RULES_VERSION = 2;
@@ -53,6 +53,12 @@ export const DEFAULT_RULES = {
     Pour: { g100: 5.4, waste: 0 },
     Brush: { g100: 1.0, waste: 0 }, // hạ từ 1,9 ngày 2026-12-03: 1,9 ra 51 ml cho cốc 3 lớp, cậu thấy quá nhiều
     Spray: { g100: 8, waste: 0 },
+    // Sponge, Splatter, Stipple, Trail, Bubble (2026-12-04): chưa có nguồn, số giả định theo mỗi lớp; cậu sửa trong Settings > Glaze Usage Rules.
+    Sponge: { g100: 1.0, waste: 0 },
+    Splatter: { g100: 0.5, waste: 0 },
+    Stipple: { g100: 1.0, waste: 0 },
+    Trail: { g100: 0.5, waste: 0 },
+    Bubble: { g100: 1.0, waste: 0 },
     'Top Coat': { g100: 2.2, waste: 0 },
     'Bottom Coat': { g100: 2.5, waste: 0 },
   },

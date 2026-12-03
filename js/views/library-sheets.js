@@ -1,25 +1,26 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=d7d879ada8';
-import { esc } from '../core/dom.js?v=d7d879ada8';
-import { Store } from '../core/store.js?v=d7d879ada8';
-import { Router } from '../core/router.js?v=d7d879ada8';
-import { Images } from '../core/images.js?v=d7d879ada8';
-import { Records } from '../data/records.js?v=d7d879ada8';
-import { Library } from '../data/library.js?v=d7d879ada8';
-import { layerDetail } from '../data/derive.js?v=d7d879ada8';
+import { Pack } from '../core/money.js?v=bb8823e937';
+import { esc } from '../core/dom.js?v=bb8823e937';
+import { Store } from '../core/store.js?v=bb8823e937';
+import { Router } from '../core/router.js?v=bb8823e937';
+import { Images } from '../core/images.js?v=bb8823e937';
+import { Records } from '../data/records.js?v=bb8823e937';
+import { Library } from '../data/library.js?v=bb8823e937';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=bb8823e937';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=d7d879ada8';
-import { icon } from '../ui/icons.js?v=d7d879ada8';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=d7d879ada8';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=d7d879ada8';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=d7d879ada8';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=d7d879ada8';
-import { oneOf, text } from '../core/ai.js?v=d7d879ada8';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=d7d879ada8';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=d7d879ada8';
+} from '../data/constants.js?v=bb8823e937';
+import { icon } from '../ui/icons.js?v=bb8823e937';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=bb8823e937';
+import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=bb8823e937';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=bb8823e937';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=bb8823e937';
+import { oneOf, text } from '../core/ai.js?v=bb8823e937';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=bb8823e937';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=bb8823e937';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=bb8823e937';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -407,7 +408,7 @@ export const LibrarySheets = {
               <span class="caption">Location</span>
               <div class="chips">${glazeLocationOptions(st.location).map((l) => `<button type="button" class="chip ${l === st.location ? 'active' : ''}" style="${l === st.location ? 'background:var(--cobalt)' : ''}" data-loc="${esc(l)}">${esc(l)}</button>`).join('')}</div>
               <span class="caption">Method</span>
-              <div class="chips">${GLAZE_METHODS.map((m) => `<button type="button" class="chip ${m === st.method ? 'active' : ''}" style="${m === st.method ? 'background:var(--terracotta)' : ''}" data-method="${m}">${m}</button>`).join('')}</div>
+              ${methodCardsHtml(GLAZE_METHODS, st)}
             </div></div>
           <div class="section"><div class="section-title">${timed ? 'Timing' : 'Coats'}</div>
             <div class="group">
@@ -429,15 +430,15 @@ export const LibrarySheets = {
         // Bút chì (2026-12-03): mở popup sửa riêng lớp đã thêm, chồng lên sheet này.
         root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await this.glazeLayers({ glazes, pending, forTile, editIndex: +b.dataset.edit }); render(); }; });
         root.querySelectorAll('[data-loc]').forEach((b) => { b.onclick = () => { st.location = b.dataset.loc; render(); }; });
-        root.querySelectorAll('[data-method]').forEach((b) => { b.onclick = () => { st.method = b.dataset.method; render(); }; });
+        bindMethodCards(root, st, (m) => { st.method = m; render(); }, render);
         const notes = root.querySelector('#gl-notes');
         if (notes) notes.oninput = (e) => { st.notes = e.target.value; };
         bindStepper(root, 'gl-dip', 1, 60, (v) => { st.dip = v; render(); });
         bindStepper(root, 'gl-coats', 1, 10, (v) => { st.coats = v; render(); });
         const pick = root.querySelector('#gl-glaze');
-        if (pick) pick.onclick = () => openMenu(pick, [{ items: glazes.map((g) => ({
-          label: g.name, sublabel: g.brand || '', selected: st.glaze?.id === g.id, onSelect: () => { st.glaze = g; render(); },
-        })) }]);
+        if (pick) pick.onclick = async () => { const th = await glazeThumbs(glazes).catch(() => ({})); openMenu(pick, [{ items: glazes.map((g) => ({
+          label: g.name, sublabel: g.brand || '', thumb: th[g.id] || '', selected: st.glaze?.id === g.id, onSelect: () => { st.glaze = g; render(); },
+        })) }]); };
         root.querySelector('#gl-new').onclick = async () => {
           const g = await this.newGlaze();
           if (!g) return;

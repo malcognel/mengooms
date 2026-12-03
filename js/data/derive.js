@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=d7d879ada8';
-import { esc } from '../core/dom.js?v=d7d879ada8';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=d7d879ada8';
+import { Store } from '../core/store.js?v=bb8823e937';
+import { esc } from '../core/dom.js?v=bb8823e937';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=bb8823e937';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 
@@ -108,6 +108,14 @@ export async function glazeContext() {
 }
 
 /** The picture for a glaze card: its own, else a piece it was used on, else its newest test tile. */
+/** Đường dẫn ảnh nhỏ của từng men (id → path) để hiện thumbnail trong danh sách chọn men. */
+export async function glazeThumbs(glazes) {
+  const ctx = await glazeContext();
+  const out = {};
+  for (const g of glazes) out[g.id] = glazeImage(g, ctx, 'thumb') || '';
+  return out;
+}
+
 export function glazeImage(glaze, ctx, size = 'thumb') {
   const own = size === 'full' ? glaze.display_image_path || glaze.display_thumbnail_path : glaze.display_thumbnail_path || glaze.display_image_path;
   if (own) return own;

@@ -14,10 +14,10 @@ export const CLAY_TYPES = ['Stoneware', 'Porcelain', 'Earthenware', 'Terracotta'
 
 // Thứ tự theo yêu cầu của cậu (2026-12-03); mặc định là mục đầu: All Over, Brush.
 export const GLAZE_LOCATIONS = ['All Over', 'Inside', 'Outside', 'Rim', 'Foot', 'Top Half', 'Bottom Half'];
-export const GLAZE_METHODS = ['Brush', 'Dip', 'Spray', 'Pour', 'Top Coat', 'Bottom Coat'];
+export const GLAZE_METHODS = ['Brush', 'Dip', 'Pour', 'Sponge', 'Splatter', 'Stipple', 'Trail', 'Spray', 'Bubble', 'Top Coat', 'Bottom Coat'];
 /** Dip and Pour record a hold time; the others record a number of coats. */
 export const TIMED_METHODS = ['Dip', 'Pour'];
-export const COATED_METHODS = ['Brush', 'Spray', 'Top Coat', 'Bottom Coat'];
+export const COATED_METHODS = ['Brush', 'Sponge', 'Splatter', 'Stipple', 'Trail', 'Spray', 'Bubble', 'Top Coat', 'Bottom Coat'];
 
 /** Location chips: the known list plus any unknown stored value, so it stays selected. */
 export function glazeLocationOptions(current) {

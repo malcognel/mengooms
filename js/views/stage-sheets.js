@@ -1,20 +1,21 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=d7d879ada8';
-import { esc } from '../core/dom.js?v=d7d879ada8';
-import { Store } from '../core/store.js?v=d7d879ada8';
-import { Images } from '../core/images.js?v=d7d879ada8';
-import { Records, uuid } from '../data/records.js?v=d7d879ada8';
-import { Library } from '../data/library.js?v=d7d879ada8';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=d7d879ada8';
+import { Money } from '../core/money.js?v=bb8823e937';
+import { esc } from '../core/dom.js?v=bb8823e937';
+import { Store } from '../core/store.js?v=bb8823e937';
+import { Images } from '../core/images.js?v=bb8823e937';
+import { Records, uuid } from '../data/records.js?v=bb8823e937';
+import { Library } from '../data/library.js?v=bb8823e937';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=bb8823e937';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=d7d879ada8';
-import { icon } from '../ui/icons.js?v=d7d879ada8';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=d7d879ada8';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=d7d879ada8';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=d7d879ada8';
-import { LibrarySheets } from './library-sheets.js?v=d7d879ada8';
+} from '../data/constants.js?v=bb8823e937';
+import { icon } from '../ui/icons.js?v=bb8823e937';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=bb8823e937';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=bb8823e937';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=bb8823e937';
+import { LibrarySheets } from './library-sheets.js?v=bb8823e937';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=bb8823e937';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -89,7 +90,7 @@ function layerFormHtml(L, glazes, { coneOf, withResult = false, withPhoto = true
       <span class="caption">Where</span>
       <div class="chips">${glazeLocationOptions(L.location).map((l) => `<button type="button" class="chip ${l === L.location ? 'active' : ''}" style="${l === L.location ? 'background:var(--cobalt)' : ''}" data-loc="${esc(l)}">${esc(l)}</button>`).join('')}</div>
       <span class="caption">Method</span>
-      <div class="chips">${GLAZE_METHODS.map((m) => `<button type="button" class="chip ${m === L.method ? 'active' : ''}" style="${m === L.method ? 'background:var(--terracotta)' : ''}" data-method="${m}">${m}</button>`).join('')}</div>
+      ${methodCardsHtml(GLAZE_METHODS, L)}
     </div>
     <div class="group" style="margin-top:10px">
       ${timed ? stepRow('Hold Time', 'ss-dip', L.dip, 1, 60, ' sec') : ''}
@@ -102,14 +103,14 @@ function layerFormHtml(L, glazes, { coneOf, withResult = false, withPhoto = true
 
 function bindLayerForm(root, L, glazes, rerender) {
   root.querySelectorAll('[data-loc]').forEach((b) => { b.onclick = () => { L.location = b.dataset.loc; rerender(); }; });
-  root.querySelectorAll('[data-method]').forEach((b) => { b.onclick = () => { L.method = b.dataset.method; rerender(); }; });
+  bindMethodCards(root, L, (m) => { L.method = m; rerender(); }, rerender);
   root.querySelectorAll('[data-field]').forEach((i) => { i.oninput = () => { L[i.dataset.field] = i.value; }; });
   bindStepper(root, 'ss-dip', 1, 60, (v) => { L.dip = v; rerender(); });
   bindStepper(root, 'ss-coats', 1, 10, (v) => { L.coats = v; rerender(); });
   const pick = root.querySelector('[data-act="pick-glaze"]');
-  if (pick) pick.onclick = () => openMenu(pick, [{ items: glazes.map((g) => ({
-    label: g.name, sublabel: g.brand || '', selected: L.glaze?.id === g.id, onSelect: () => { L.glaze = g; rerender(); },
-  })) }]);
+  if (pick) pick.onclick = async () => { const th = await glazeThumbs(glazes).catch(() => ({})); openMenu(pick, [{ items: glazes.map((g) => ({
+    label: g.name, sublabel: g.brand || '', thumb: th[g.id] || '', selected: L.glaze?.id === g.id, onSelect: () => { L.glaze = g; rerender(); },
+  })) }]); };
   root.querySelector('[data-act="new-glaze"]').onclick = async () => {
     const g = await LibrarySheets.newGlaze();
     if (!g) return;
