@@ -430,6 +430,7 @@ export async function openTileForm({ ctx, tile, onSaved }) {
             ${(l.notes || '').trim() ? `<span class="tt-layer-notes">${esc(l.notes.trim().replace(/\s*\n\s*/g, ' '))}</span>` : ''}</span>
           ${n > 1 ? `<button type="button" class="icon-link muted" data-up="${i}" aria-label="Move layer up" ${i === 0 ? 'disabled' : ''}>${icon('chevronUp', 16)}</button>
           <button type="button" class="icon-link muted" data-down="${i}" aria-label="Move layer down" ${i === n - 1 ? 'disabled' : ''}>${icon('chevronDown', 16)}</button>` : ''}
+          <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit layer ${i + 1}">${icon('pencil', 18)}</button>
           <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove layer">${icon('xCircle', 20)}</button></div>`).join('')}</div>
           ${n > 1 ? '<div class="section-footer">First layer on the bottom, top coat last. Two or more layers also show under Combinations.</div>' : ''}`
     : '<div class="caption">No glazes added yet</div>'}</div>
@@ -468,6 +469,7 @@ export async function openTileForm({ ctx, tile, onSaved }) {
     ] }], { align: 'left' });
     $('tt-add-glaze').onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true }); paint(); };
     root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { st.layers.splice(+b.dataset.rm, 1); paint(); }; });
+    root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true, editIndex: +b.dataset.edit }); paint(); }; });
     const swap = (i, j) => { [st.layers[i], st.layers[j]] = [st.layers[j], st.layers[i]]; paint(); };
     root.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { const i = +b.dataset.up; if (i > 0) swap(i - 1, i); }; });
     root.querySelectorAll('[data-down]').forEach((b) => { b.onclick = () => { const i = +b.dataset.down; if (i < st.layers.length - 1) swap(i, i + 1); }; });

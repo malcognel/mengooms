@@ -315,11 +315,19 @@ export const LibrarySheets = {
   },
 
   // ---------- Add Glaze Layer ----------
-  /** `pending` is mutated in place: [{ glaze, location, method, dipTimeSeconds, coats, notes }]. */
-  glazeLayers({ glazes, pending, forTile = false }) {
+  /**
+   * `pending` is mutated in place: [{ glaze, location, method, dipTimeSeconds, coats, notes }].
+   * editIndex (2026-12-03): sửa đúng một lớp đã thêm; sheet nạp sẵn lớp đó, Save thay lớp ở vị trí cũ, Cancel không đổi gì.
+   */
+  glazeLayers({ glazes, pending, forTile = false, editIndex = null }) {
     return new Promise((resolve) => {
       const fresh = () => ({ glaze: null, location: 'Outside', method: 'Dip', dip: 3, coats: 1, notes: '', added: false });
+      const editing = Number.isInteger(editIndex) && pending[editIndex];
       const st = fresh();
+      if (editing) {
+        const l = pending[editIndex];
+        Object.assign(st, { glaze: l.glaze, location: l.location, method: l.method, dip: l.dipTimeSeconds || 3, coats: l.coats || 1, notes: l.notes || '' });
+      }
       let sheet;
 
       const render = () => {
@@ -330,10 +338,10 @@ export const LibrarySheets = {
           ? layerDetail({ method: l.method, dip_time_seconds: l.dipTimeSeconds, coats: l.coats, location: l.location })
           : `${l.method} · ${l.location}`);
         root.innerHTML = `
-          ${pending.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
+          ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
             <div class="row"><span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(detail(l))}</span></span>
             <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
-          <div class="section"><div class="section-title">${pending.length ? 'Add Another Layer' : 'Glaze'}</div>
+          <div class="section"><div class="section-title">${pending.length && !editing ? 'Add Another Layer' : 'Glaze'}</div>
             <div class="group">${glazes.length ? `
               <div class="row"><span class="row-label">Glaze</span><span class="row-value">
                 <button type="button" class="picker ${st.glaze ? '' : 'is-placeholder'}" id="gl-glaze"><span class="picker-text">${esc(st.glaze ? st.glaze.name : 'Select a glaze…')}</span>${icon('chevrons', 12)}</button></span></div>
@@ -354,13 +362,13 @@ export const LibrarySheets = {
           <div class="section"><div class="section-title">Notes</div>
             <div class="group group-pad">
               <textarea class="textarea" id="gl-notes" rows="2" placeholder="Application notes…">${esc(st.notes)}</textarea>
-              ${st.glaze ? `<button type="button" class="link-btn link-btn--medium" id="gl-next-inline">${icon('plusCircle', 16)}<span>Add &amp; Next Layer</span></button>` : ''}
+              ${st.glaze && !editing ? `<button type="button" class="link-btn link-btn--medium" id="gl-next-inline">${icon('plusCircle', 16)}<span>Add &amp; Next Layer</span></button>` : ''}
             </div></div>`;
 
         sheet.setConfirmEnabled(!!st.glaze);
         const nextBtn = sheet.el.querySelector('#gl-add-next');
         if (nextBtn) nextBtn.disabled = !st.glaze;
-        sheet.setCancelLabel(st.added ? 'Skip' : 'Cancel');
+        if (!editing) sheet.setCancelLabel(st.added ? 'Skip' : 'Cancel');
 
         root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { pending.splice(+b.dataset.rm, 1); render(); }; });
         root.querySelectorAll('[data-loc]').forEach((b) => { b.onclick = () => { st.location = b.dataset.loc; render(); }; });
@@ -387,6 +395,12 @@ export const LibrarySheets = {
 
       const addLayer = (another) => {
         if (!st.glaze) return;
+        if (editing) {
+          pending[editIndex] = { ...pending[editIndex], glaze: st.glaze, location: st.location, method: st.method, dipTimeSeconds: st.dip, coats: st.coats, notes: st.notes };
+          sheet.close();
+          resolve(pending);
+          return;
+        }
         pending.push({ glaze: st.glaze, location: st.location, method: st.method, dipTimeSeconds: st.dip, coats: st.coats, notes: st.notes });
         if (another) {
           toast(`Added ${st.glaze.name}`);
@@ -399,12 +413,13 @@ export const LibrarySheets = {
       };
 
       sheet = openSheet({
-        title: 'Add Glaze Layer', body: '<div id="gl-root"></div>', confirmLabel: 'Add', size: 'large',
-        extraHeader: '<button type="button" class="sheet-btn" id="gl-add-next">Add &amp; Next</button>',
+        title: editing ? 'Edit Glaze Layer' : 'Add Glaze Layer', body: '<div id="gl-root"></div>', confirmLabel: editing ? 'Save' : 'Add', size: 'large',
+        extraHeader: editing ? '' : '<button type="button" class="sheet-btn" id="gl-add-next">Add &amp; Next</button>',
         onCancel: () => resolve(pending),
         onConfirm: () => { addLayer(false); return false; },
       });
-      sheet.el.querySelector('#gl-add-next').onclick = () => addLayer(true);
+      const nextHdr = sheet.el.querySelector('#gl-add-next');
+      if (nextHdr) nextHdr.onclick = () => addLayer(true);
       render();
     });
   },
