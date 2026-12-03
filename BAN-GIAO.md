@@ -165,3 +165,5 @@ File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placem
 - (2026-12-03, cập nhật) Bảng SUPPLIERS thay ô COST: tick "Main" = giá tính cost; không tick = không theo dõi giá. Extract tự tạo dòng NCC đầu từ link. Chưa thử Extract thật, chưa xem giao diện.
 - (2026-12-03) Brush mặc định hạ 1,9 → 1,0 g/100 cm² mỗi lớp (cốc 3 lớp ~27 ml thay vì 51 ml). Chưa có nguồn, cần cân thử. Máy đã Save quy tắc trước đó vẫn giữ 1,9 cho đến khi sửa hoặc Reset ở Settings > Glaze Usage Rules.
 - (2026-12-03) Logo/favicon mới ở `clone/img/` (nguồn gốc ở `../logo and favicon/`). Sidebar mở rộng hiện logo, thu gọn hiện chữ G. Muốn thay ảnh: ghi đè file trong `img/` rồi tăng `?v=` trong `index.html` và `js/ui/shell.js`. Chưa xem sidebar thật.
+- (2026-12-03) Icon đã đổi sang Phosphor (ADR-010), không phải bộ trong link Figma của cậu (Figma MCP hết hạn mức). Muốn dùng đúng bộ Figma: xuất SVG vào `G:\My Drive\MENGOOMS\icons-new\` (tên theo tên icon trong `js/ui/icons.js`), nhờ tớ ghép lại.
+- (2026-12-03) Mục Community đã ẩn khỏi sidebar và Settings; bật lại theo ghi chú ở đầu `LINKS` trong `js/ui/shell.js`.

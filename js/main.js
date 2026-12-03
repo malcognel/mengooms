@@ -1,14 +1,14 @@
 // Entry point: boot services, register routes, start the router.
-import { server } from './mock/server.js?v=9b287515f0';
-import { Auth } from './core/auth.js?v=9b287515f0';
-import { Prefs } from './core/prefs.js?v=9b287515f0';
-import { Identity } from './core/identity.js?v=9b287515f0';
-import { Router, LANDING } from './core/router.js?v=9b287515f0';
-import { Shell } from './ui/shell.js?v=9b287515f0';
-import { enableSelectSearch } from './ui/overlay.js?v=9b287515f0';
-import { FolderBackup } from './core/folder-backup.js?v=9b287515f0';
-import { DriveSync } from './core/drive-sync.js?v=9b287515f0';
-import { registerRoutes } from './routes.js?v=9b287515f0';
+import { server } from './mock/server.js?v=2540246b9b';
+import { Auth } from './core/auth.js?v=2540246b9b';
+import { Prefs } from './core/prefs.js?v=2540246b9b';
+import { Identity } from './core/identity.js?v=2540246b9b';
+import { Router, LANDING } from './core/router.js?v=2540246b9b';
+import { Shell } from './ui/shell.js?v=2540246b9b';
+import { enableSelectSearch } from './ui/overlay.js?v=2540246b9b';
+import { FolderBackup } from './core/folder-backup.js?v=2540246b9b';
+import { DriveSync } from './core/drive-sync.js?v=2540246b9b';
+import { registerRoutes } from './routes.js?v=2540246b9b';
 
 const PUBLIC_SHELL_HIDDEN = ['#login'];
 

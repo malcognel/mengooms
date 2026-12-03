@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=9b287515f0';
-import { Store } from '../core/store.js?v=9b287515f0';
-import { Router } from '../core/router.js?v=9b287515f0';
-import { Images } from '../core/images.js?v=9b287515f0';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=9b287515f0';
-import { Library } from '../data/library.js?v=9b287515f0';
+import { esc, debounce } from '../core/dom.js?v=2540246b9b';
+import { Store } from '../core/store.js?v=2540246b9b';
+import { Router } from '../core/router.js?v=2540246b9b';
+import { Images } from '../core/images.js?v=2540246b9b';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=2540246b9b';
+import { Library } from '../data/library.js?v=2540246b9b';
 import {
   glazeContext, time, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=9b287515f0';
-import { icon } from '../ui/icons.js?v=9b287515f0';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=9b287515f0';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=9b287515f0';
-import { deleteRecord } from './piece-actions.js?v=9b287515f0';
-import { StageSheets } from './stage-sheets.js?v=9b287515f0';
-import { openCombineSheet } from './combine-sheet.js?v=9b287515f0';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=9b287515f0';
+} from '../data/derive.js?v=2540246b9b';
+import { icon } from '../ui/icons.js?v=2540246b9b';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=2540246b9b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2540246b9b';
+import { deleteRecord } from './piece-actions.js?v=2540246b9b';
+import { StageSheets } from './stage-sheets.js?v=2540246b9b';
+import { openCombineSheet } from './combine-sheet.js?v=2540246b9b';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=2540246b9b';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 

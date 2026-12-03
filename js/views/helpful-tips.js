@@ -1,8 +1,8 @@
 // Helpful Tips: 11-page walkthrough sheet opened from Settings. Same pages and order as the original.
 // Pages about Studio, Community sharing and the iPhone Action Button are kept for fidelity.
-import { icon } from '../ui/icons.js?v=9b287515f0';
-import { openSheet } from '../ui/overlay.js?v=9b287515f0';
-import { Router } from '../core/router.js?v=9b287515f0';
+import { icon, hasIcon } from '../ui/icons.js?v=2540246b9b';
+import { openSheet } from '../ui/overlay.js?v=2540246b9b';
+import { Router } from '../core/router.js?v=2540246b9b';
 
 // Icons the shared set does not have.
 const EXTRA = {
@@ -24,7 +24,7 @@ const EXTRA = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
 };
 
-const ic = (name, size = 18) => (EXTRA[name]
+const ic = (name, size = 18) => (EXTRA[name] && !hasIcon(name)
   ? `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EXTRA[name]}</svg>`
   : icon(name, size));
 

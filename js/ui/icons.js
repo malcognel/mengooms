@@ -1,4 +1,6 @@
-// Inline SVG icon set. Stroke icons inherit `currentColor`; filled ones use the card colour for the glyph.
+// Inline SVG icon set. Từ 2026-12-03 hầu hết icon lấy từ Phosphor (js/ui/icons-phosphor.js); bảng PATHS dưới đây chỉ còn dùng
+// cho icon không có trong Phosphor (apple, google) và làm dự phòng. Stroke icons inherit `currentColor`; filled ones use the card colour for the glyph.
+import { PHOSPHOR } from './icons-phosphor.js?v=2540246b9b';
 const CUT = 'var(--surface)';
 
 const PATHS = {
@@ -59,7 +61,17 @@ const PATHS = {
   personPlus: '<circle cx="10" cy="8" r="4"/><path d="M2.5 21c0-4 3.4-7 7.5-7 1.4 0 2.7.3 3.8.9M18.5 13.5v7M15 17h7"/>',
 };
 
+const DISC = new Set(['plusCircle', 'minusCircle', 'xCircle', 'checkCircle', 'send']);
+
 /** icon('search', 16) → inline SVG markup. Unknown names render an empty icon. */
 export function icon(name, size = 16, cls = '') {
+  if (PHOSPHOR[name]) {
+    // Icon đĩa đặc: lót một hình tròn màu nền sau glyph để dấu +, −, x, ✓, mũi tên khoét ra màu nền (như bản cũ), không lộ ảnh phía sau.
+    const back = DISC.has(name) ? '<circle cx="128" cy="128" r="96" fill="var(--surface)"/>' : '';
+    return `<svg class="icon ${cls}" viewBox="0 0 256 256" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${back}${PHOSPHOR[name]}</svg>`;
+  }
   return `<svg class="icon ${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] || ''}</svg>`;
 }
+
+/** Có icon Phosphor tên này không. */
+export const hasIcon = (name) => !!PHOSPHOR[name];

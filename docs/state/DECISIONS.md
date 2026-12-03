@@ -47,3 +47,9 @@ TOTP (RFC 6238, SHA-1, 6 số, 30 giây) tính bằng WebCrypto, khóa bí mật
 - Bối cảnh: chủ dự án muốn men, đất, món có nhiều ảnh; chọn ảnh bìa, ảnh hover (đổi khi rê chuột lên thẻ, như web bán hàng); bấm ảnh xem album.
 - Quyết định: ảnh album của men và đất nằm ở bảng `photos` với trường mới `glaze_id`, `clay_id` (category 'Album'). Ảnh bìa vẫn ghi vào trường ảnh cũ của bản ghi (men: `display_image_path`, `display_thumbnail_path`; đất: `image_path`, `thumbnail_path`) để mọi chỗ đang đọc ảnh vẫn chạy; ảnh hover ghi vào `hover_image_path`, `hover_thumbnail_path`. Món (project, collection) đã có nhiều ảnh: thêm `hover_photo_id`, collection dùng được `display_photo_id`. Ảnh cũ (một ảnh, trước khi có album) hiện như ảnh đầu của album; lần Save đầu tạo bản ghi ảnh cho nó với cùng đường dẫn.
 - Hệ quả: xóa ảnh khỏi album chỉ xóa bản ghi, không xóa file ảnh (đường dẫn có thể đang dùng ở chỗ khác). Trên điện thoại không có hover, chỉ có ảnh bìa. Mã ở `js/ui/album.js`.
+
+## ADR-010: Đổi bộ icon sang Phosphor (2026-12-03)
+- Cậu muốn đổi icon sang bộ trong file Figma "6000+ Icon Packs". Figma MCP hết hạn mức (Starter), API cần token nên không đọc được. Cậu cho tải Phosphor Icons (MIT) thay thế.
+- 67 icon (52 của app + 15 của trang Helpful Tips) lấy từ github.com/phosphor-icons/core (regular; bản fill cho heart, bookmark, và 4 icon tròn plus/minus/x/check để giữ dáng đĩa đặc cũ). Lưu ở `js/ui/icons-phosphor.js`; giấy phép ở `js/ui/PHOSPHOR-LICENSE.txt`.
+- `icon()` dùng Phosphor trước (viewBox 256, tô `currentColor`); `apple`, `google` (logo hãng) vẫn là bản cũ. Bảng PATHS cũ giữ làm dự phòng.
+- Muốn đổi sang bộ khác trong Figma: cậu xuất SVG vào `../icons-new/`, rồi tạo lại `icons-phosphor.js` từ các file đó.

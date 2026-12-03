@@ -1,24 +1,24 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc } from '../core/dom.js?v=9b287515f0';
-import { Store } from '../core/store.js?v=9b287515f0';
-import { Router } from '../core/router.js?v=9b287515f0';
-import { Auth } from '../core/auth.js?v=9b287515f0';
-import { Prefs } from '../core/prefs.js?v=9b287515f0';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=9b287515f0';
-import { Library } from '../data/library.js?v=9b287515f0';
-import { icon } from '../ui/icons.js?v=9b287515f0';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=9b287515f0';
-import { segmented, bindSegmented } from '../ui/controls.js?v=9b287515f0';
-import { AiConfig, aiHealth } from '../core/ai.js?v=9b287515f0';
-import { Money } from '../core/money.js?v=9b287515f0';
-import { openTwoFactor } from '../ui/two-factor.js?v=9b287515f0';
-import { openHelpfulTips } from './helpful-tips.js?v=9b287515f0';
-import { LibrarySheets } from './library-sheets.js?v=9b287515f0';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=9b287515f0';
-import { openFiringCosts } from './firing-cost-sheet.js?v=9b287515f0';
-import { formGroups } from '../data/forms.js?v=9b287515f0';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=9b287515f0';
+import { esc } from '../core/dom.js?v=2540246b9b';
+import { Store } from '../core/store.js?v=2540246b9b';
+import { Router } from '../core/router.js?v=2540246b9b';
+import { Auth } from '../core/auth.js?v=2540246b9b';
+import { Prefs } from '../core/prefs.js?v=2540246b9b';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=2540246b9b';
+import { Library } from '../data/library.js?v=2540246b9b';
+import { icon } from '../ui/icons.js?v=2540246b9b';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=2540246b9b';
+import { segmented, bindSegmented } from '../ui/controls.js?v=2540246b9b';
+import { AiConfig, aiHealth } from '../core/ai.js?v=2540246b9b';
+import { Money } from '../core/money.js?v=2540246b9b';
+import { openTwoFactor } from '../ui/two-factor.js?v=2540246b9b';
+import { openHelpfulTips } from './helpful-tips.js?v=2540246b9b';
+import { LibrarySheets } from './library-sheets.js?v=2540246b9b';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=2540246b9b';
+import { openFiringCosts } from './firing-cost-sheet.js?v=2540246b9b';
+import { formGroups } from '../data/forms.js?v=2540246b9b';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=2540246b9b';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -49,7 +49,7 @@ function draw(data) {
     <div class="section"><div class="section-title">Defaults</div><div class="group">
       ${picker('set-clay', 'Default Clay', Prefs.get('onboardingDefaultClay'))}
       ${picker('set-method', 'Default Method', Prefs.get('onboardingDefaultFormingMethod'))}
-      ${link('#kilns', 'My Kilns')}${link('#community', 'Community')}</div></div>
+      ${link('#kilns', 'My Kilns')}</div></div>
     <div class="section"><div class="section-title">Materials Tracking</div><div class="group">
       ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}
       <button type="button" class="row row-link row-btn" id="set-glaze-rules"><span class="grow"><span>Glaze Usage Rules</span><span class="caption">How much glaze each method uses, for glaze cost</span></span>${icon('chevronRight', 14)}</button>
