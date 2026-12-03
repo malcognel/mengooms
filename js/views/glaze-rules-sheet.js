@@ -1,11 +1,11 @@
 // Settings > Glaze Usage Rules: sửa số g/100 cm², hao hụt, tỉ lệ vùng tráng, SG, chất rắn, số hình học,
 // hệ số công thức diện tích theo hình dáng (js/data/glaze-usage.js). Mọi quy tắc tính men và đất nằm ở đây (2026-12-03).
-import { esc } from '../core/dom.js?v=fa8a6cb88e';
-import { Money } from '../core/money.js?v=fa8a6cb88e';
-import { GLAZE_METHODS } from '../data/constants.js?v=fa8a6cb88e';
-import { GlazeUsage, DEFAULT_RULES } from '../data/glaze-usage.js?v=fa8a6cb88e';
-import { openSheet, toast } from '../ui/overlay.js?v=fa8a6cb88e';
-import { segmented, bindSegmented } from '../ui/controls.js?v=fa8a6cb88e';
+import { esc } from '../core/dom.js?v=a650431618';
+import { Money } from '../core/money.js?v=a650431618';
+import { GLAZE_METHODS } from '../data/constants.js?v=a650431618';
+import { GlazeUsage, DEFAULT_RULES } from '../data/glaze-usage.js?v=a650431618';
+import { openSheet, toast } from '../ui/overlay.js?v=a650431618';
+import { segmented, bindSegmented } from '../ui/controls.js?v=a650431618';
 
 // Số hình học và hao hụt cân (2026-12-03): [khóa, nhãn, đơn vị].
 const GEO_FIELDS = [

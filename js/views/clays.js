@@ -1,25 +1,32 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=fa8a6cb88e';
-import { esc } from '../core/dom.js?v=fa8a6cb88e';
-import { Store } from '../core/store.js?v=fa8a6cb88e';
-import { Images } from '../core/images.js?v=fa8a6cb88e';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=fa8a6cb88e';
-import { Library } from '../data/library.js?v=fa8a6cb88e';
-import { icon } from '../ui/icons.js?v=fa8a6cb88e';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=fa8a6cb88e';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=fa8a6cb88e';
-import { Records } from '../data/records.js?v=fa8a6cb88e';
-import { Firing } from '../data/firing.js?v=fa8a6cb88e';
-import { LibrarySheets } from './library-sheets.js?v=fa8a6cb88e';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=fa8a6cb88e';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=fa8a6cb88e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fa8a6cb88e';
+import { Money, Pack } from '../core/money.js?v=a650431618';
+import { esc } from '../core/dom.js?v=a650431618';
+import { Store } from '../core/store.js?v=a650431618';
+import { Images } from '../core/images.js?v=a650431618';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=a650431618';
+import { Library } from '../data/library.js?v=a650431618';
+import { icon } from '../ui/icons.js?v=a650431618';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a650431618';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=a650431618';
+import { Records } from '../data/records.js?v=a650431618';
+import { Firing } from '../data/firing.js?v=a650431618';
+import { LibrarySheets } from './library-sheets.js?v=a650431618';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=a650431618';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=a650431618';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a650431618';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
 // Bộ lọc (2026-12-03): brand, clayType, cone, color (màu sau nung), price ('with' | 'without'), photo ('with'), foodSafe (true).
 const uniq = (list) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 const activeCount = () => Object.values(state.filters).filter(Boolean).length;
+/** Giá mỗi kg (₫) của đất theo bảng giá Clay Costs, hoặc null khi chưa có giá. */
+function pricePerKg(c) {
+  const m = costs.find((x) => (x.category || 'Clay') === 'Clay' && x.material_name === c.name);
+  const per = Number(m?.cost_per_unit);
+  if (!(per > 0)) return null;
+  return m.unit === 'lb' ? per / 0.45359237 : per;
+}
 const hasPrice = (c) => costs.some((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
 const hasPhoto = (c) => !!(c.image_path || c.thumbnail_path || photos.some((p) => p.clay_id === c.id));
 function passes(c, f = state.filters) {
@@ -91,6 +98,8 @@ const SORTS = [
   { v: 'name', l: 'Name (A–Z)' },
   { v: 'temp-asc', l: 'Firing temperature: low to high' },
   { v: 'temp-desc', l: 'Firing temperature: high to low' },
+  { v: 'price-asc', l: 'Price: low to high' },
+  { v: 'price-desc', l: 'Price: high to low' },
 ];
 
 /** Nhãn nhóm nung, kèm nhiệt độ cao nhất đọc được (ví dụ "High fire · 1300 ºC"). */
@@ -105,6 +114,15 @@ function fireBadge(c) {
 function sorted(list) {
   const name = (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
   if (state.sort === 'name') return [...list].sort(name);
+  if (state.sort.startsWith('price')) {
+    // Giá quy về mỗi kg để so được cả đất bán theo lb. Đất chưa có giá luôn nằm cuối.
+    const dir = state.sort === 'price-desc' ? -1 : 1;
+    return [...list].sort((a, b) => {
+      const pa = pricePerKg(a), pb = pricePerKg(b);
+      if (pa == null || pb == null) return (pa == null) - (pb == null) || name(a, b);
+      return (pa - pb) * dir || name(a, b);
+    });
+  }
   const dir = state.sort === 'temp-desc' ? -1 : 1;
   // Đất chưa rõ nhiệt độ luôn nằm cuối.
   return [...list].sort((a, b) => {
