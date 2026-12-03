@@ -4,7 +4,8 @@
 //   High fire: ví dụ PRAI "Firing range: 1240-1300 ºC / Cone 6-11" (sio-2.com, mục High fire ceramic clays).
 // Bảng cone Orton (PDF "New Cone Chart C and F" trên ortonceramic.com/pyrometric-cones) chia: cone 010–3 cho earthenware,
 //   cone 4–12 cho porcelain, china, stoneware. Cone 3 = 1152 ºC, cone 4 = 1162 ºC.
-// Quy tắc: lấy nhiệt độ cao nhất đọc được từ FIRING RANGE và PRIMARY CONE; ≤ 1155 ºC (tới cone 3) là Low fire, cao hơn là High fire.
+// Quy tắc: lấy nhiệt độ cao nhất đọc được từ FIRING RANGE (số liệu nhà cung cấp); range không có số thì dùng PRIMARY CONE
+//   (form New Clay luôn đặt sẵn Cone 6, nên cone không được đè lên range). ≤ 1155 ºC (tới cone 3) là Low fire, cao hơn là High fire.
 // Không có số nào thì đoán theo CLAY TYPE; vẫn không biết thì để trống.
 
 /** Orton, Self Supporting Cones (Regular – SSB), tăng 60 ºC/giờ ở 100 ºC cuối (ºC). Chép từ bảng Orton nói trên. */
@@ -51,8 +52,10 @@ function temps(text) {
 export const Firing = {
   /** Nhiệt độ nung cao nhất (ºC) của đất, hoặc null nếu không đọc được. */
   maxTemp(clay) {
-    const t = temps(`${clay?.firing_range || ''} ${clay?.cone_temp || ''}`);
-    return t.length ? Math.max(...t) : null;
+    const t = temps(clay?.firing_range);
+    if (t.length) return Math.max(...t);
+    const c = temps(clay?.cone_temp);
+    return c.length ? Math.max(...c) : null;
   },
   /** 'high' | 'low' | '' */
   klass(clay) {
