@@ -31,8 +31,8 @@
 /* Sheet bits */
 .cost-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 /* Ô giá rộng hết phần còn lại để thấy đủ số (ví dụ 500000); ô cỡ gói hẹp cố định. */
-.cost-line .field { flex: 1 1 0; min-width: 0; max-width: none; }
-.cost-line .field[aria-label="Pack size"] { flex: 0 0 72px; }
+.cost-line .field { flex: 1 1 0; min-width: 0; max-width: none; padding-left: 10px; padding-right: 10px; }
+.cost-line .field[aria-label="Pack size"] { flex: 0 0 60px; }
 .cost-line select.field { flex: 0 0 auto; width: auto; }
 .tag-input { display: flex; align-items: center; gap: 8px; }
 .tag-input .field { flex: 1; }
