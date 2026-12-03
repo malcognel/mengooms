@@ -68,7 +68,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
-2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Chưa xem trang con thật khi đăng nhập và iPhone thật.
+2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Đã kiểm 7 trang con thật trên localhost ở 375px. Chưa xem trên iPhone thật.
 3. (Mới) Làm MATERIAL COST và ước lượng men cho Collection (hiện chỉ có ở trang dự án).
 4. (Mới) Chỉnh số mặc định Glaze Usage Rules nếu cậu cân thử (bảng cậu dán cho Dip khoảng 5,5 g/100 cm², app đang 8).
 5. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
