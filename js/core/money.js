@@ -74,10 +74,11 @@ export const Pack = {
     if (unit === 'L') return { price: per / 1000, unit: 'ml' };
     return { price: unit === 'lb' ? per / 453.592 : per / 1000, unit: 'g' };
   },
-  /** "528,5 ₫/ml", hoặc '' khi chưa có giá. */
-  glazeUnitText(glaze) {
+  /** "528,5 ₫/ml"; qty khác 1 thì tính cho qty đơn vị: qty 50 -> "26.427 ₫/50 ml". '' khi chưa có giá. */
+  glazeUnitText(glaze, qty = 1) {
     const u = this.glazeUnitPrice(glaze);
-    return u ? `${Money.vndFine(u.price)}/${u.unit}` : '';
+    if (!u) return '';
+    return qty === 1 ? `${Money.vndFine(u.price)}/${u.unit}` : `${Money.vndFine(u.price * qty)}/${qty} ${u.unit}`;
   },
   /** "12.5 kg = 500.000 ₫", or '' when the record has no pack or it is a single unit. */
   describe(rec) {
