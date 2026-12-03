@@ -1,7 +1,7 @@
 // App shell: collapsible sidebar on wide screens, floating bottom tab bar on narrow ones (like the iPhone app).
-import { icon } from './icons.js?v=590ec82126';
-import { APP } from '../data/constants.js?v=590ec82126';
-import { navGroupOf } from '../core/router.js?v=590ec82126';
+import { icon } from './icons.js?v=9b287515f0';
+import { APP } from '../data/constants.js?v=9b287515f0';
+import { navGroupOf } from '../core/router.js?v=9b287515f0';
 
 const COLLAPSED_KEY = 'pp_sidebar_collapsed';
 const narrow = window.matchMedia('(max-width: 899px)');
@@ -33,7 +33,7 @@ export const Shell = {
   init() {
     $id('main-nav').innerHTML = `
       <div class="sidebar-head">
-        <span class="brand"><span class="brand-mark" aria-hidden="true">P</span><span class="nav-label">${APP.name}</span></span>
+        <span class="brand"><img class="brand-logo" src="img/brand-logo.png?v=2" alt="${APP.name}"><img class="brand-mark" src="img/brand-icon.png?v=2" alt="" aria-hidden="true"></span>
         <button type="button" class="icon-btn" id="sb-toggle" aria-label="Collapse menu" aria-expanded="true">${icon('menu', 20)}</button>
       </div>
       <div class="nav">${LINKS.map(link).join('')}</div>

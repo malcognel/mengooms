@@ -1,5 +1,5 @@
 /* Reset, typography, app shell (sidebar / topbar / drawer) and page-level primitives. */
-@import url("tokens.css?v=590ec82126");
+@import url("tokens.css?v=9b287515f0");
 
 *,
 *::before,
@@ -46,11 +46,14 @@ body.sb-collapsed { --sb-w: 68px; }
   display: flex; align-items: center; gap: 10px;
   font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
 }
+.brand-logo { height: 40px; width: auto; max-width: 150px; padding: 2px 6px; border-radius: 9px; background: #fff; flex-shrink: 1; min-width: 0; }
+/* Icon G (img/brand-icon.png, nền trong suốt) đặt trên ô kem để thấy được ở giao diện tối. Chỉ hiện khi sidebar thu gọn. */
 .brand-mark {
-  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--terracotta); color: #fff; font-size: 16px; font-weight: 800;
+  display: none; width: 34px; height: 34px; padding: 3px; border-radius: 9px; flex-shrink: 0;
+  background: #f6f1e6; object-fit: contain;
 }
+body.sb-collapsed .brand-mark { display: block; }
+body.sb-collapsed .brand-logo { display: none; }
 .icon-btn {
   width: 36px; height: 36px; border-radius: 9px; border: none; background: none; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -96,6 +99,8 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 @media (max-width: 899px) {
   body, body.sb-collapsed { --sb-w: 264px; }
   body.sb-collapsed .nav-label { display: inline; }
+  body.sb-collapsed .brand-mark { display: none; }
+  body.sb-collapsed .brand-logo { display: block; }
   body.sb-collapsed .sidebar-head { flex-direction: row; }
   body.sb-collapsed .nav-link { justify-content: flex-start; padding: 10px 12px; }
   .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-md); }

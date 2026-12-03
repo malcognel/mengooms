@@ -8,7 +8,7 @@
 // Dip và Pour tính 1 lần nhúng/rót (thời gian giữ không đổi kết quả); Brush, Spray, Top Coat, Bottom Coat nhân số lớp.
 //
 // Số mặc định từ 2026-12-03 (bản 2) do chủ dự án đưa, tính theo 100 cm² mặt mộc, SG 1,45, chất rắn 50%
-// (1 ml men ướt = 1,45 g ướt = 0,725 g khô): Dip 6,5 ml (4,7 g khô), Pour 7,5 ml (5,4 g), Brush 2,6 ml (1,9 g) mỗi lớp,
+// (1 ml men ướt = 1,45 g ướt = 0,725 g khô): Dip 6,5 ml (4,7 g khô), Pour 7,5 ml (5,4 g), Brush 1,4 ml (1,0 g) mỗi lớp (hạ từ 1,9 g ngày 2026-12-03),
 // Spray 11 ml (8 g, đã gồm khoảng 35% phun bay), Top Coat 3 ml (2,2 g), Bottom Coat 3,5 ml (2,5 g). Các số này đã là lượng
 // dùng thực tế nên hao hụt mặc định là 0. Quy tắc đã lưu trước bản 2 bỏ phần số cách tráng, giữ phần còn lại.
 // Nguồn của số mặc định cũ (bản 1, đọc ngày 2026-12-03, không còn dùng):
@@ -21,9 +21,9 @@
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
-import { Prefs } from '../core/prefs.js?v=590ec82126';
-import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=590ec82126';
-import { formInfo } from './forms.js?v=590ec82126';
+import { Prefs } from '../core/prefs.js?v=9b287515f0';
+import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=9b287515f0';
+import { formInfo } from './forms.js?v=9b287515f0';
 
 const KEY = 'glazeUsageRules';
 const RULES_VERSION = 2;
@@ -51,7 +51,7 @@ export const DEFAULT_RULES = {
   methods: {
     Dip: { g100: 4.7, waste: 0 },
     Pour: { g100: 5.4, waste: 0 },
-    Brush: { g100: 1.9, waste: 0 },
+    Brush: { g100: 1.0, waste: 0 }, // hạ từ 1,9 ngày 2026-12-03: 1,9 ra 51 ml cho cốc 3 lớp, cậu thấy quá nhiều
     Spray: { g100: 8, waste: 0 },
     'Top Coat': { g100: 2.2, waste: 0 },
     'Bottom Coat': { g100: 2.5, waste: 0 },
