@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=2d0365dc6c';
-import { Store } from '../core/store.js?v=2d0365dc6c';
-import { Images } from '../core/images.js?v=2d0365dc6c';
-import { Records } from '../data/records.js?v=2d0365dc6c';
-import { icon } from './icons.js?v=2d0365dc6c';
-import { openMenu, toast } from './overlay.js?v=2d0365dc6c';
-import { openLightbox } from './lightbox.js?v=2d0365dc6c';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=2d0365dc6c';
+import { esc } from '../core/dom.js?v=414613ec66';
+import { Store } from '../core/store.js?v=414613ec66';
+import { Images } from '../core/images.js?v=414613ec66';
+import { Records } from '../data/records.js?v=414613ec66';
+import { icon } from './icons.js?v=414613ec66';
+import { openMenu, toast } from './overlay.js?v=414613ec66';
+import { openLightbox } from './lightbox.js?v=414613ec66';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=414613ec66';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -112,12 +112,14 @@ export function bindAlbum(el, id, st) {
     const at = st.items.indexOf(it);
     st.items = st.items.filter((x) => x !== it);
     if (it.photo) st.removed.push(it.photo);
+    st.saved = false;
     draw();
     undoToast('Photo removed', () => {
-      if (!box.isConnected) { toast('Already saved. Add the photo again if you need it.'); return; }
+      const live = el.querySelector(`#${id}`);
+      if (st.saved || !live) { toast('Already saved. Add the photo again if you need it.'); return; }
       st.items.splice(Math.min(at, st.items.length), 0, it);
       st.removed = st.removed.filter((p) => p !== it.photo);
-      draw();
+      if (live === box) draw(); else bindAlbum(el, id, st); // trang vẽ lại khung: gắn lại vào khung mới
     });
   };
   const draw = () => {
@@ -171,6 +173,7 @@ export function bindAlbum(el, id, st) {
 export async function saveAlbum(st, ownerId) {
   const k = ALBUM_KINDS[st.kind];
   for (const p of st.removed) await Store.remove('photos', p.id);
+  st.removed = [];
   // Thứ tự: ảnh mới thêm tự nằm cuối (theo thời gian). Khi đã kéo thả, hoặc có ảnh cũ chưa vào album, hoặc ảnh mới đứng trước ảnh cũ,
   // gán sort_order cho cả album theo thứ tự đang xem.
   const had = st.items.filter((i) => i.photo);
@@ -187,14 +190,17 @@ export async function saveAlbum(st, ownerId) {
       const paths = await Images.save('photo', pid, it.image);
       it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath, sort_order });
       await Store.save('photos', it.photo);
+      it.image = null; // đã lưu: lần Save sau (khi lần trước lỗi giữa chừng) không tạo trùng
     } else if (it.legacy) {
       it.photo = Records.photo({ [k.link]: ownerId, category: 'Album', image_path: it.full, thumbnail_path: it.thumb, sort_order });
       await Store.save('photos', it.photo);
+      it.legacy = false;
     } else if (reorder && it.photo) {
       it.photo = { ...it.photo, sort_order };
       await Store.save('photos', Store.editable(it.photo));
     }
   }
+  st.saved = true;
   const pick = (kk) => st.items.find((i) => i.key === kk)?.photo || null;
   const c = pick(st.cover), h = pick(st.hover);
   return {

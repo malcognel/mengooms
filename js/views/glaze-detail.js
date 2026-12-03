@@ -1,24 +1,25 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=2d0365dc6c';
-import { Store } from '../core/store.js?v=2d0365dc6c';
-import { Router } from '../core/router.js?v=2d0365dc6c';
-import { Images } from '../core/images.js?v=2d0365dc6c';
-import { Records } from '../data/records.js?v=2d0365dc6c';
-import { Library } from '../data/library.js?v=2d0365dc6c';
+import { esc, fmtDate } from '../core/dom.js?v=414613ec66';
+import { Store } from '../core/store.js?v=414613ec66';
+import { Router } from '../core/router.js?v=414613ec66';
+import { Images } from '../core/images.js?v=414613ec66';
+import { Records } from '../data/records.js?v=414613ec66';
+import { Library } from '../data/library.js?v=414613ec66';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=2d0365dc6c';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=2d0365dc6c';
-import { icon } from '../ui/icons.js?v=2d0365dc6c';
-import { Money, Pack } from '../core/money.js?v=2d0365dc6c';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=2d0365dc6c';
-import { openLightbox } from '../ui/lightbox.js?v=2d0365dc6c';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=2d0365dc6c';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=2d0365dc6c';
-import { openTileDetail } from './test-tiles.js?v=2d0365dc6c';
-import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=2d0365dc6c';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2d0365dc6c';
+} from '../data/derive.js?v=414613ec66';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=414613ec66';
+import { icon } from '../ui/icons.js?v=414613ec66';
+import { Money, Pack } from '../core/money.js?v=414613ec66';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=414613ec66';
+import { openLightbox } from '../ui/lightbox.js?v=414613ec66';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=414613ec66';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=414613ec66';
+import { openTileDetail } from './test-tiles.js?v=414613ec66';
+import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=414613ec66';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=414613ec66';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=414613ec66';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -68,7 +69,7 @@ function costHtml() {
   if (S.editing) return ''; // giá sửa trong bảng SUPPLIERS: dòng Main là giá tính cost
   if (!has) return '';
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
-    <p class="gd-notes">${esc(Pack.glazeUnitText(g))}</p>
+    <p class="gd-notes">${esc(Pack.glazeUnitText(g, 50))}</p>
     ${g.cost_pack && g.cost_price && !(g.cost_pack === 1 && g.cost_pack_unit === g.cost_unit) ? `<div class="caption">${esc(g.cost_pack)} ${esc(g.cost_pack_unit)} = ${Money.vnd(g.cost_price)}</div>` : ''}</section>`;
 }
 
@@ -107,6 +108,8 @@ function recipeHtml() {
 }
 
 function resultsHtml() {
+  // Đã có album ảnh thì bỏ mục RESULTS (2026-12-03, chủ dự án yêu cầu): ảnh quản lý trong album.
+  if (ctx.photos.some((p) => p.glaze_id === g.id)) return '';
   const entries = resultEntries();
   const feat = featured();
   let shown;
@@ -215,6 +218,7 @@ function draw() {
             <div class="gd-fire">${esc(g.firing_range || g.cone_temp || '')}</div>`}
         </div>
       </div>
+      ${e && S.album ? `<section class="gd-sec">${albumHtml('gd-album')}</section>` : ''}
       <div class="gd-chips">
         <span class="badge badge--muted">${icon('flame', 11)}${esc(g.firing_range || g.cone_temp)}</span>
         <button type="button" class="badge ${g.is_food_safe ? 'badge--sage' : 'badge--muted'}" id="gd-food" ${e ? '' : 'disabled'}>${icon(g.is_food_safe ? 'check' : 'close', 11)}${g.is_food_safe ? 'Food Safe' : 'Not Food Safe'}</button>
@@ -246,8 +250,10 @@ function bind() {
   $('gd-edit').onclick = guard(async () => {
     if (S.editing) {
       const v = (id) => ($(id) ? $(id).value.trim() : undefined);
+      const pics = S.album ? await saveAlbum(S.album, g.id) : {};
+      if (pics.display_thumbnail_path) pics.display_photo_project_id = null;
       await saveGlaze({
-        name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
+        ...pics, name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
         ...(S.suppliers ? { suppliers: cleanSuppliers(S.suppliers), ...glazeCostPatch(S.suppliers) } : {}),
@@ -260,7 +266,8 @@ function bind() {
     }
     S.editing = !S.editing;
     S.suppliers = null;
-    draw();
+    S.album = S.editing ? loadAlbum('glaze', g, ctx.photos) : null;
+    if (S.editing) draw(); else await reload(); // sau khi lưu nạp lại để thấy ảnh album mới
   });
   const food = $('gd-food');
   if (food && S.editing) food.onclick = guard(async () => { await saveGlaze({ is_food_safe: !g.is_food_safe }); draw(); });
@@ -283,11 +290,13 @@ function bind() {
   });
 
   $('gd-img').onclick = () => {
-    if (S.editing) { photoSheet(); return; }
+    if (S.editing) { host.querySelector('#gd-album')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const all = albumPaths('glaze', g, ctx.photos).filter(Boolean);
     const path = glazeImage(g, ctx, 'full');
-    if (path) openLightbox([path], 0);
+    if (all.length) openLightbox(all, 0); else if (path) openLightbox([path], 0);
   };
 
+  if ($('gd-album') && S.album) bindAlbum(host, 'gd-album', S.album);
   if ($('gd-sup')) bindSuppliers(host, 'gd-sup', S.suppliers, Pack.GLAZE_UNITS);
   $('gd-recipe-toggle').onclick = () => { S.showRecipe = !S.showRecipe; draw(); };
   bindSegmented(host, 'gd-unit', (u) => { S.unit = u; draw(); });
@@ -301,7 +310,7 @@ function bind() {
     });
   }
 
-  $('gd-results-toggle').onclick = () => { S.showResults = !S.showResults; draw(); };
+  if ($('gd-results-toggle')) $('gd-results-toggle').onclick = () => { S.showResults = !S.showResults; draw(); };
   if ($('gd-viewall')) $('gd-viewall').onclick = () => { S.viewAll = !S.viewAll; draw(); };
   host.querySelectorAll('[data-feature]').forEach((b) => {
     b.onclick = guard(async () => {
@@ -441,54 +450,6 @@ async function addIngredient() {
   paint();
 }
 
-/** "Glaze Photo" sheet: upload, reuse a result photo, or point at one of the pieces it was used on. */
-function photoSheet() {
-  const results = resultEntries();
-  const seen = new Set();
-  const projects = (ctx.appsByGlaze[g.id] || []).map((a) => ctx.projectsById[a.project_id])
-    .filter((p) => p && !seen.has(p.id) && seen.add(p.id))
-    .sort(byNewest('created_at'))
-    .map((p) => ({ p, ph: displayPhoto(p, ctx.photosByProject[p.id]) })).filter((x) => x.ph);
-  const hasCustom = g.display_image_path || g.display_thumbnail_path || g.display_photo_project_id;
-  openSheet({
-    title: 'Glaze Photo', size: 'large', cancelLabel: 'Close',
-    body: `
-      <div class="section"><div class="section-title">Add Photo</div>
-        <div class="photo-buttons"><button type="button" class="photo-btn" id="gp-lib">${icon('photo', 16)}<span>Library</span></button><button type="button" class="photo-btn" id="gp-cam">${icon('camera', 16)}<span>Camera</span></button></div></div>
-      ${results.length ? `<div class="section"><div class="section-title">Select from Results</div><div class="gp-grid">${results.map((x) => `<button type="button" class="gp-tile" data-result="${x.photo.id}">${Images.tag(photoPath(x.photo))}</button>`).join('')}</div></div>` : ''}
-      ${projects.length ? `<div class="section"><div class="section-title">Or Select from Projects</div><div class="gp-grid">${projects.map((x) => `<button type="button" class="gp-tile ${g.display_photo_project_id === x.p.id ? 'is-on' : ''}" data-project="${x.p.id}" title="${esc(x.p.name)}">${Images.tag(photoPath(x.ph))}</button>`).join('')}</div></div>` : ''}
-      ${hasCustom ? '<button type="button" class="link-btn link-btn--danger" id="gp-remove">Remove Photo</button>' : ''}`,
-    onMount(el, sheet) {
-      Images.hydrate(el);
-      const apply = async (patch, failMsg) => {
-        try { await saveGlaze(patch); sheet.close(); await reload(); } catch (err) { toast(`${failMsg}: ${err.message}`, 5000); }
-      };
-      const upload = async (capture) => {
-        const f = await Images.pick({ capture });
-        if (!f) return;
-        try {
-          const image = await Images.fromFile(f);
-          const paths = await Images.save('glaze', g.id, image);
-          await apply({ display_image_path: paths.imagePath, display_thumbnail_path: paths.thumbnailPath, display_photo_project_id: null }, 'Could not save photo');
-        } catch (err) { toast(err.message); }
-      };
-      el.querySelector('#gp-lib').onclick = () => upload(false);
-      el.querySelector('#gp-cam').onclick = () => upload(true);
-      el.querySelectorAll('[data-result]').forEach((b) => {
-        b.onclick = () => {
-          const ph = ctx.photos.find((p) => p.id === b.dataset.result);
-          if (ph) apply({ display_image_path: ph.image_path, display_thumbnail_path: ph.thumbnail_path, display_photo_project_id: null }, 'Could not use that photo');
-        };
-      });
-      el.querySelectorAll('[data-project]').forEach((b) => {
-        b.onclick = () => apply({ display_image_path: null, display_thumbnail_path: null, display_photo_project_id: b.dataset.project }, 'Could not use that photo');
-      });
-      const rm = el.querySelector('#gp-remove');
-      if (rm) rm.onclick = async () => { if (await confirmRemove('Remove the glaze photo?', 'The card goes back to its default picture.')) apply({ display_image_path: null, display_thumbnail_path: null, display_photo_project_id: null }, 'Could not remove photo'); };
-    },
-  });
-}
-
 export const GlazeDetailView = {
   async render(id) {
     host = mount('glaze-detail');
@@ -506,8 +467,8 @@ export const GlazeDetailView = {
       host.querySelector('[data-act="home"]').onclick = () => Router.navigate('#glazes');
       return;
     }
-    if (S) S.suppliers = null; // bảng NCC luôn nạp lại từ bản ghi khi vào trang
-    if (!S || S.id !== id) S = { id, editing: false, showRecipe: false, showResults: true, showAnalytics: false, viewAll: false, unit: 'g', expanded: null, addResult: null };
+    if (S) { S.suppliers = null; S.editing = false; S.album = null; } // luôn vào ở chế độ xem, nạp lại từ bản ghi
+    if (!S || S.id !== id) S = { id, album: null, editing: false, showRecipe: false, showResults: true, showAnalytics: false, viewAll: false, unit: 'g', expanded: null, addResult: null };
     draw();
   },
   cleanup() { closeMenu(); host = null; },
