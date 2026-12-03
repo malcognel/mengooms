@@ -59,6 +59,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **Edit Clay có giá (2026-12-03, đã đẩy GitHub tới bd15d3d, đã kiểm trên Pages):** sửa, tắt, bật giá ngay trong Edit Clay; đổi tên đất giữ liên kết giá. Ô giá rộng hơn trên điện thoại. Chưa xem trên iPhone thật.
 
+- **Ô giá hiểu "500.000" (2026-12-03, đã đẩy GitHub tới 9fef46f, đã kiểm trên Pages):** `Money.parse` cho mọi ô giá, giá bán, tỉ giá. Giá đã lưu sai trước đó (ví dụ 500 ₫ thay vì 500.000 ₫) phải sửa tay trong Edit Clay, Clay Costs hoặc trang men.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
