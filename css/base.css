@@ -203,7 +203,6 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
   position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
   padding: 16px; background: var(--bg);
 }
-@media (max-width: 899px) { .detail-header { top: 53px; } }
 .btn-back { padding: 4px 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 16px; cursor: pointer; }
 .detail-body { padding: 0 16px 100px; }
 .detail-title { margin: 0 0 12px; font-size: var(--fs-3xl); line-height: 40px; font-weight: 700; letter-spacing: -0.5px; }
