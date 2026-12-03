@@ -63,13 +63,18 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Dropdown (menu và select) từ 7 mục có ô tìm. Chưa thử iPhone thật. Xem CHANGELOG.
 
 - (2026-12-03) Settings > Forms sửa được danh sách form. Lỗi có sẵn: thanh quay lại che tiêu đề trang con trên điện thoại.
+- Số file JS cuối phiên 2026-12-03: 62, 0 lỗi cú pháp (node --check).
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
-1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
-2. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
-3. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
-4. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa. Đã gỡ 3 import thừa (displayPhoto, tileLayers, tilePhotos) ngày 2026-12-02; `Records` ở library.js và `FORMING_METHODS` ở settings.js có dùng nên giữ (ghi chú cũ sai).
+1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
+2. (Mới) Sửa lỗi có sẵn: trên điện thoại thanh "← Settings" che một phần tiêu đề trang con (Forms, Clay Costs…). Đã hỏi cậu, chưa trả lời.
+3. (Mới) Làm MATERIAL COST và ước lượng men cho Collection (hiện chỉ có ở trang dự án).
+4. (Mới) Chỉnh số mặc định Glaze Usage Rules nếu cậu cân thử (bảng cậu dán cho Dip khoảng 5,5 g/100 cm², app đang 8).
+5. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
+6. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
+7. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
+8. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa. Đã gỡ 3 import thừa (displayPhoto, tileLayers, tilePhotos) ngày 2026-12-02; `Records` ở library.js và `FORMING_METHODS` ở settings.js có dùng nên giữ (ghi chú cũ sai).
 
 ## Bẫy đã gặp
 - Lỗi console "does not provide an export named …" ngay sau khi sửa code là do cache module cũ, không phải lỗi thật. Nạp lại cứng.

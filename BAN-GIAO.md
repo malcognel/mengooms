@@ -47,6 +47,14 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**Cuối phiên 2026-12-03 (chiều), đã đẩy GitHub hết** (62 file JS, 0 lỗi cú pháp). Việc đã làm, chi tiết trong CHANGELOG: Moon đợt 4 và 5 (component, font DM Sans, thang chữ, bo góc, chip), Clay Library lọc High/Low fire, giá trong Edit Clay, `Money.parse` ("500.000"), giá men và ước lượng lượng men, MATERIAL COST tách dòng, FORM là menu và diện tích theo hình dáng, ô tìm trong dropdown, Settings > Forms.
+Còn dở hoặc chưa kiểm:
+- Chưa xem trên iPhone thật (ô select có thể vẫn mở bánh xe gốc trên Safari).
+- Lỗi có sẵn: trên điện thoại thanh "← Settings" che tiêu đề trang con. Đã hỏi cậu có sửa không, chưa có câu trả lời.
+- MATERIAL COST và ước lượng men chưa có cho Collection.
+- Số mặc định lượng men là điểm khởi đầu (một số là giả định, ghi trong `js/data/glaze-usage.js`); nên cân thử để chỉnh.
+- Món cũ có form tự gõ (ví dụ "Bowl") giữ công thức diện tích cũ cho tới khi chọn lại form trong menu.
+
 - Đã đẩy lên GitHub ngày 2026-12-02: commit `fa1859a` (clays, glazes, test-tiles, `library.css`, tài liệu). Pages đã nhận mã mới (kiểm bằng cách tải `clays.js` và `library.css` từ Pages).
 - Đã kiểm trên mã thật ở Pages (2026-12-02, khung 1600px, tối, tab Test Tiles): tabs rộng 329px, bộ Feed/Favorites/Clay Body 231px, nút Add 34px, khớp ảnh gốc. Chưa kiểm bằng mắt từng pixel khác (màu, bo góc).
 - Skill `ket-thuc-mengooms` đã chạy lần đầu cuối phiên 2026-12-02.
