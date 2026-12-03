@@ -50,7 +50,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 **Cuối phiên 2026-12-03 (chiều), đã đẩy GitHub hết** (62 file JS, 0 lỗi cú pháp). Việc đã làm, chi tiết trong CHANGELOG: Moon đợt 4 và 5 (component, font DM Sans, thang chữ, bo góc, chip), Clay Library lọc High/Low fire, giá trong Edit Clay, `Money.parse` ("500.000"), giá men và ước lượng lượng men, MATERIAL COST tách dòng, FORM là menu và diện tích theo hình dáng, ô tìm trong dropdown, Settings > Forms.
 Còn dở hoặc chưa kiểm:
 - Chưa xem trên iPhone thật (ô select có thể vẫn mở bánh xe gốc trên Safari).
-- Lỗi có sẵn: trên điện thoại thanh "← Settings" che tiêu đề trang con. Đã hỏi cậu có sửa không, chưa có câu trả lời.
+- **Đã sửa (2026-12-03, đã đẩy GitHub c7cc8a3):** trên điện thoại thanh "← Settings" che tiêu đề trang con. Nguyên nhân: `css/base.css` còn bù 53px cho topbar cũ đã ẩn. Kiểm trên Pages (commit c7cc8a3, 375px, tối, mẫu dựng tạm trên trang đăng nhập vì chưa đăng nhập): rule còn `top: 0`; tiêu đề bắt đầu ở 80px = đáy thanh, không chồng; cuộn xuống thanh dính ở 0px (trước là 53px). Chưa xem trên trang con thật và iPhone thật.
 - MATERIAL COST và ước lượng men chưa có cho Collection.
 - Số mặc định lượng men là điểm khởi đầu (một số là giả định, ghi trong `js/data/glaze-usage.js`); nên cân thử để chỉnh.
 - Món cũ có form tự gõ (ví dụ "Bowl") giữ công thức diện tích cũ cho tới khi chọn lại form trong menu.
@@ -77,7 +77,7 @@ Còn dở hoặc chưa kiểm:
 
 - **Dropdown có ô tìm (2026-12-03, đã đẩy GitHub tới 5856252, đã kiểm trên Pages):** menu từ 7 mục và ô select từ 7 lựa chọn có ô Search (không phân biệt dấu, tên Form có tiếng Việt). Ngưỡng ở `MENU_SEARCH_MIN` trong `js/ui/overlay.js`. Chưa thử iPhone thật cho ô select.
 
-- **Settings > Forms (2026-12-03, đã đẩy GitHub tới a3eb775, đã kiểm trên Pages):** thêm, sửa, xóa, reset danh sách form; đổi tên form đổi luôn ở các món. Lỗi có sẵn chưa sửa: trên điện thoại thanh "← Settings" che một phần tiêu đề các trang con (Forms, Clay Costs…).
+- **Settings > Forms (2026-12-03, đã đẩy GitHub tới a3eb775, đã kiểm trên Pages):** thêm, sửa, xóa, reset danh sách form; đổi tên form đổi luôn ở các món. Lỗi thanh "← Settings" che tiêu đề đã sửa ở c7cc8a3.
 
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
