@@ -1,22 +1,92 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=b1167f1019';
-import { esc } from '../core/dom.js?v=b1167f1019';
-import { Store } from '../core/store.js?v=b1167f1019';
-import { Images } from '../core/images.js?v=b1167f1019';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=b1167f1019';
-import { Library } from '../data/library.js?v=b1167f1019';
-import { icon } from '../ui/icons.js?v=b1167f1019';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=b1167f1019';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=b1167f1019';
-import { Records } from '../data/records.js?v=b1167f1019';
-import { Firing } from '../data/firing.js?v=b1167f1019';
-import { LibrarySheets } from './library-sheets.js?v=b1167f1019';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=b1167f1019';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=b1167f1019';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=b1167f1019';
+import { Money, Pack } from '../core/money.js?v=b3137e9740';
+import { esc } from '../core/dom.js?v=b3137e9740';
+import { Store } from '../core/store.js?v=b3137e9740';
+import { Images } from '../core/images.js?v=b3137e9740';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=b3137e9740';
+import { Library } from '../data/library.js?v=b3137e9740';
+import { icon } from '../ui/icons.js?v=b3137e9740';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=b3137e9740';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=b3137e9740';
+import { Records } from '../data/records.js?v=b3137e9740';
+import { Firing } from '../data/firing.js?v=b3137e9740';
+import { LibrarySheets } from './library-sheets.js?v=b3137e9740';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=b3137e9740';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=b3137e9740';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=b3137e9740';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
-const state = { search: '', fire: 'all', sort: 'name' };
+const state = { search: '', fire: 'all', sort: 'name', filters: {} };
+// Bộ lọc (2026-12-03): brand, clayType, cone, color (màu sau nung), price ('with' | 'without'), photo ('with'), foodSafe (true).
+const uniq = (list) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+const activeCount = () => Object.values(state.filters).filter(Boolean).length;
+const hasPrice = (c) => costs.some((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
+const hasPhoto = (c) => !!(c.image_path || c.thumbnail_path || photos.some((p) => p.clay_id === c.id));
+function passes(c, f = state.filters) {
+  if (f.brand && c.brand !== f.brand) return false;
+  if (f.clayType && c.clay_type !== f.clayType) return false;
+  if (f.cone && c.cone_temp !== f.cone) return false;
+  if (f.color && c.color_fired !== f.color) return false;
+  if (f.foodSafe && c.is_food_safe === false) return false;
+  if (f.price === 'with' && !hasPrice(c)) return false;
+  if (f.price === 'without' && hasPrice(c)) return false;
+  if (f.photo === 'with' && !hasPhoto(c)) return false;
+  return true;
+}
+const matchesSearch = (c, q) => !q || [c.name, c.brand, c.clay_type, c.color_fired].some((v) => (v || '').toLowerCase().includes(q));
+const CHIP_LABELS = {
+  brand: (v) => `Brand: ${v}`, clayType: (v) => `Type: ${v}`, cone: (v) => v, color: (v) => `Color: ${v}`,
+  price: (v) => (v === 'with' ? 'Has price' : 'No price'), photo: () => 'Has photos', foodSafe: () => 'Food safe',
+};
+function filterChipsHtml() {
+  const chips = Object.keys(CHIP_LABELS).filter((k) => state.filters[k]).map((k) => [CHIP_LABELS[k](state.filters[k]), k]);
+  if (!chips.length) return '';
+  return `<div class="fchips">${chips.map(([l, k]) => `<span class="fchip">${esc(l)}<button type="button" data-rmf="${k}" aria-label="Remove ${esc(l)}">${icon('close', 10)}</button></span>`).join('')}<button type="button" class="fchip-clear" id="cl-fclear">Clear all</button></div>`;
+}
+
+/** Hộp Filter Clays: chọn nhiều tiêu chí, nút xác nhận cho biết sẽ còn bao nhiêu đất. */
+function filterSheet() {
+  const f = { ...state.filters };
+  const sel = (id, label, key, opts) => `<div class="row"><label class="row-label" for="${id}">${label}</label><span class="row-value">
+    <select class="select-inline" id="${id}" data-key="${key}"><option value="">Any</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${f[key] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></span></div>`;
+  const same = (list) => list.map((x) => [x, x]);
+  const types = [...new Set([...CLAY_TYPES, ...clays.map((c) => c.clay_type)])].filter(Boolean).filter((t) => clays.some((c) => c.clay_type === t));
+  openSheet({
+    title: 'Filter Clays', confirmLabel: 'Apply', size: 'compact',
+    body: `<div class="group">
+        ${sel('cf-brand', 'Brand', 'brand', same(uniq(clays.map((c) => c.brand))))}
+        ${sel('cf-type', 'Clay Type', 'clayType', same(types))}
+        ${sel('cf-cone', 'Cone', 'cone', same(uniq(clays.map((c) => c.cone_temp))))}
+        ${sel('cf-color', 'Fired Color', 'color', same(uniq(clays.map((c) => c.color_fired))))}
+        ${sel('cf-price', 'Price', 'price', [['with', 'Has a price'], ['without', 'No price yet']])}
+        ${sel('cf-photo', 'Photos', 'photo', [['with', 'Has photos']])}
+        <div class="row"><span class="grow">Food Safe Only</span>${toggle('cf-food', !!f.foodSafe).replace('<input', '<input aria-label="Food Safe Only"')}</div>
+      </div>
+      <div class="section"><button type="button" class="link-btn link-btn--danger" id="cf-reset">Reset All</button></div>`,
+    onMount(el, sheet) {
+      const q = state.search.trim().toLowerCase();
+      const preview = () => {
+        const n = clays.filter((c) => matchesSearch(c, q) && passes(c, f) && (state.fire === 'all' || (Firing.klass(c) || 'none') === state.fire)).length;
+        sheet.setConfirmLabel(`Show ${n} clay${n === 1 ? '' : 's'}`);
+      };
+      el.querySelectorAll('select[data-key]').forEach((s) => { s.onchange = () => { f[s.dataset.key] = s.value || undefined; preview(); }; });
+      el.querySelector('#cf-food').onchange = (e) => { f.foodSafe = e.target.checked || undefined; preview(); };
+      el.querySelector('#cf-reset').onclick = () => {
+        Object.keys(f).forEach((k) => delete f[k]);
+        el.querySelectorAll('select').forEach((s) => { s.value = ''; });
+        el.querySelector('#cf-food').checked = false;
+        preview();
+      };
+      preview();
+    },
+    onConfirm() {
+      Object.keys(f).forEach((k) => { if (!f[k]) delete f[k]; });
+      state.filters = f;
+      draw();
+      return true;
+    },
+  });
+}
 const SORTS = [
   { v: 'name', l: 'Name (A–Z)' },
   { v: 'temp-asc', l: 'Firing temperature: low to high' },
@@ -67,7 +137,7 @@ function card(c) {
 
 function draw() {
   const q = state.search.trim().toLowerCase();
-  const found = clays.filter((c) => !q || [c.name, c.brand, c.clay_type].some((v) => (v || '').toLowerCase().includes(q)));
+  const found = clays.filter((c) => matchesSearch(c, q) && passes(c));
   const kinds = new Map(found.map((c) => [c.id, Firing.klass(c) || 'none']));
   const count = (k) => found.filter((c) => kinds.get(c.id) === k).length;
   const fires = [
@@ -81,18 +151,24 @@ function draw() {
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Clay Library</h1>
       <button type="button" class="btn btn-primary btn-sm" id="cl-new">${icon('plus', 14)} Clay</button></div>
-    <div class="search-row"><div class="search">${icon('search', 16)}
+    <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="cl-q" placeholder="Search clays…" value="${esc(state.search)}" aria-label="Search clays">
       <button type="button" class="search-clear" id="cl-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>
+      <button type="button" class="filter-btn filter-btn--2 ${activeCount() ? 'is-active' : ''}" id="cl-filter" aria-label="Filters${activeCount() ? ` (${activeCount()} on)` : ''}" title="Filters">${icon('filter', 18)}${activeCount() ? `<span class="filter-dot">${activeCount()}</span>` : ''}</button>
       <button type="button" class="filter-btn ${state.sort !== 'name' ? 'is-active' : ''}" id="cl-sort" aria-label="Sort: ${esc(sortLabel)}" title="Sort: ${esc(sortLabel)}">${icon('list', 18)}</button></div></div>
-    <div class="chips pj-chips cl-fire" role="radiogroup" aria-label="Firing filter">
-      ${fires.map((f) => `<button type="button" class="pj-chip ${state.fire === f.v ? 'is-on' : ''}" role="radio" aria-checked="${state.fire === f.v}" data-fire="${f.v}">${esc(f.l)}</button>`).join('')}
+    ${filterChipsHtml()}
+    <div class="chips pj-chips cl-fire" role="group" aria-label="Firing filter">
+      ${fires.map((f) => `<button type="button" class="pj-chip ${state.fire === f.v ? 'is-on' : ''}" aria-pressed="${state.fire === f.v}" data-fire="${f.v}">${esc(f.l)}</button>`).join('')}
     </div>
     <div class="lb-list">${list.length
-    ? `<div class="pj-grid">${list.map(card).join('')}</div>`
-    : emptyHtml(q || state.fire !== 'all'
-      ? { icon: 'search', title: 'No matches', text: q ? `Nothing matches "${state.search.trim()}".` : `No ${Firing.label(state.fire === 'none' ? '' : state.fire).toLowerCase()} clays yet.` }
+    ? `<div class="pj-count caption">${list.length} of ${clays.length} clay${clays.length === 1 ? '' : 's'}</div><div class="pj-grid">${list.map(card).join('')}</div>`
+    : emptyHtml(q || state.fire !== 'all' || activeCount()
+      ? { icon: 'search', title: 'No matches', text: q ? `Nothing matches "${state.search.trim()}".` : activeCount() ? 'No clay fits these filters. Try removing one.' : `No ${Firing.label(state.fire === 'none' ? '' : state.fire).toLowerCase()} clays yet.` }
       : { icon: 'shapes', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
+  host.querySelector('#cl-filter').onclick = filterSheet;
+  host.querySelectorAll('[data-rmf]').forEach((b) => { b.onclick = () => { delete state.filters[b.dataset.rmf]; draw(); }; });
+  const fclear = host.querySelector('#cl-fclear');
+  if (fclear) fclear.onclick = () => { state.filters = {}; draw(); };
   host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
   const sortBtn = host.querySelector('#cl-sort');
   sortBtn.onclick = (e) => {
