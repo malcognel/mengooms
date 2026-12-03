@@ -1,26 +1,26 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=88f0c31587';
-import { Pack } from '../core/money.js?v=88f0c31587';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=88f0c31587';
-import { Store } from '../core/store.js?v=88f0c31587';
-import { Router } from '../core/router.js?v=88f0c31587';
-import { Images } from '../core/images.js?v=88f0c31587';
-import { CONES } from '../data/constants.js?v=88f0c31587';
-import { Records } from '../data/records.js?v=88f0c31587';
+import { esc } from '../core/dom.js?v=2d0365dc6c';
+import { Pack } from '../core/money.js?v=2d0365dc6c';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=2d0365dc6c';
+import { Store } from '../core/store.js?v=2d0365dc6c';
+import { Router } from '../core/router.js?v=2d0365dc6c';
+import { Images } from '../core/images.js?v=2d0365dc6c';
+import { CONES } from '../data/constants.js?v=2d0365dc6c';
+import { Records } from '../data/records.js?v=2d0365dc6c';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=88f0c31587';
-import { icon } from '../ui/icons.js?v=88f0c31587';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=88f0c31587';
-import { toggle } from '../ui/controls.js?v=88f0c31587';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=88f0c31587';
-import { LibrarySheets } from './library-sheets.js?v=88f0c31587';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=88f0c31587';
+} from '../data/derive.js?v=2d0365dc6c';
+import { icon } from '../ui/icons.js?v=2d0365dc6c';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=2d0365dc6c';
+import { toggle } from '../ui/controls.js?v=2d0365dc6c';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2d0365dc6c';
+import { LibrarySheets } from './library-sheets.js?v=2d0365dc6c';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=2d0365dc6c';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=88f0c31587';
+} from './test-tiles.js?v=2d0365dc6c';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -256,10 +256,10 @@ function bind() {
     })) }]);
   }
   add.onclick = () => openMenu(add, [{ items: [
-    { label: 'Log Test Tile', onSelect: () => addTile(ctx, () => GlazesView.render()) },
-    { label: 'Log Individual Glaze', onSelect: async () => { if (await LibrarySheets.newGlaze()) GlazesView.render(); } },
+    { label: 'Log Test Tile', icon: 'grid', onSelect: () => addTile(ctx, () => GlazesView.render()) },
+    { label: 'Log Individual Glaze', icon: 'flask', onSelect: async () => { if (await LibrarySheets.newGlaze()) GlazesView.render(); } },
   ] }, ...(canImportTiles(ctx) ? [{ items: [
-    { label: 'Import Test Tiles', onSelect: () => { state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
+    { label: 'Import Test Tiles', icon: 'download', onSelect: () => { state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
   ] }] : [])]);
 }
 

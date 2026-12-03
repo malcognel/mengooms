@@ -1,19 +1,19 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=88f0c31587';
-import { esc } from '../core/dom.js?v=88f0c31587';
-import { Store } from '../core/store.js?v=88f0c31587';
-import { Images } from '../core/images.js?v=88f0c31587';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=88f0c31587';
-import { Library } from '../data/library.js?v=88f0c31587';
-import { icon } from '../ui/icons.js?v=88f0c31587';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=88f0c31587';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=88f0c31587';
-import { Records } from '../data/records.js?v=88f0c31587';
-import { Firing } from '../data/firing.js?v=88f0c31587';
-import { LibrarySheets } from './library-sheets.js?v=88f0c31587';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=88f0c31587';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=88f0c31587';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=88f0c31587';
+import { Money, Pack } from '../core/money.js?v=2d0365dc6c';
+import { esc } from '../core/dom.js?v=2d0365dc6c';
+import { Store } from '../core/store.js?v=2d0365dc6c';
+import { Images } from '../core/images.js?v=2d0365dc6c';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=2d0365dc6c';
+import { Library } from '../data/library.js?v=2d0365dc6c';
+import { icon } from '../ui/icons.js?v=2d0365dc6c';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=2d0365dc6c';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=2d0365dc6c';
+import { Records } from '../data/records.js?v=2d0365dc6c';
+import { Firing } from '../data/firing.js?v=2d0365dc6c';
+import { LibrarySheets } from './library-sheets.js?v=2d0365dc6c';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=2d0365dc6c';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=2d0365dc6c';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2d0365dc6c';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };

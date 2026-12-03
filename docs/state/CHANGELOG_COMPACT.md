@@ -141,3 +141,4 @@ Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-
 | 2026-12-03 | `views/settings.js` | Mục About (Version, Reload app) lên đầu trang Settings | Cậu yêu cầu |
 | 2026-12-03 | `views/clays.js` | Sắp xếp Clay Library thêm "Price: low to high" và "Price: high to low" (giá quy về mỗi kg, đất chưa có giá nằm cuối) | Cậu yêu cầu |
 | 2026-12-03 | `views/projects.js`, `views/glazes.js`, `views/test-tiles.js` | Nút sắp xếp (cạnh nút lọc) cho My Pieces (mới/cũ/cập nhật/tên), Glazes Individual (tên, hãng, cone, dùng nhiều, giá), Combinations (mặc định, dùng nhiều, tên), Test Tiles (mới/cũ/tên/rating) | Cậu yêu cầu |
+| 2026-12-03 | `views/glazes.js` | Menu nút + của Glaze Library có icon đầu dòng: Log Test Tile (grid), Log Individual Glaze (flask), Import Test Tiles (download) | Cậu yêu cầu |
