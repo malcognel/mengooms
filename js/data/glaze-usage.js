@@ -36,7 +36,10 @@ export const GEOMETRY = {
   foot: 0.5,       // phần chân không tráng ở thành ngoài
   handleArea: 60,  // cm² cho một quai khi không nhập kích thước quai
   firedShrink: 12, // % co ướt → sau nung khi đất chưa ghi độ co (giả định, theo món mẫu của chủ dự án)
+  weightLoss: null, // % khối lượng mất từ ướt đến sau nung; chủ dự án tự điền trong Settings, chưa điền thì không quy cân sau nung
 };
+const GEO_KEYS = Object.keys(GEOMETRY);
+const GEO_MAX = { bisqueShrink: 50, firedShrink: 50, weightLoss: 90 };
 
 export const DEFAULT_RULES = {
   methods: {
@@ -53,6 +56,8 @@ export const DEFAULT_RULES = {
   solids: 50,
   // Giá men tính theo khối lượng (kg, lb, g) là giá của: 'dry' bột khô, 'wet' men ướt pha sẵn. Giá theo ml/L luôn là men ướt.
   weightPriceIs: 'dry',
+  // Số hình học và hao hụt cân (2026-12-03), sửa trong Settings > Glaze Usage Rules.
+  geometry: { ...GEOMETRY },
 };
 
 const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
@@ -73,6 +78,11 @@ export const GlazeUsage = {
     r.sg = num(saved.sg, r.sg) || DEFAULT_RULES.sg;
     r.solids = Math.min(100, num(saved.solids, r.solids)) || DEFAULT_RULES.solids;
     r.weightPriceIs = saved.weightPriceIs === 'wet' ? 'wet' : 'dry';
+    for (const k of GEO_KEYS) {
+      const v = saved.geometry?.[k];
+      const ok = v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && (!GEO_MAX[k] || Number(v) < GEO_MAX[k]);
+      if (ok) r.geometry[k] = Number(v);
+    }
     return r;
   },
   save(rules) { return Prefs.set({ [KEY]: { ...rules, v: RULES_VERSION } }); },
@@ -102,10 +112,23 @@ export const GlazeUsage = {
    *   Có quai: cộng 2·(rộng + dày)·dài quai (mộc) nếu nhập kích thước quai, không thì 60 cm².
    *   Form tự gõ trước đây hoặc chưa chọn: tính như cup.
    */
+  /** Số hình học đang dùng (mặc định hoặc đã sửa trong Settings). */
+  geometry() { return this.rules().geometry; },
+
   /** Độ co ướt → sau nung (%) dùng để quy kích thước đo sau nung về ướt. */
   firedShrink(piece) {
     const n = Number(piece?.fired_shrink_pct);
-    return n > 0 && n < 50 ? n : GEOMETRY.firedShrink;
+    return n > 0 && n < 50 ? n : this.geometry().firedShrink;
+  },
+
+  /**
+   * Hệ số đổi cân nặng đã nhập ra cân ướt: 1 khi cân ướt; 1 / (1 − hao hụt) khi cân sau nung (weight_stage 'fired');
+   * null khi cân sau nung mà chưa điền hao hụt trong Settings.
+   */
+  wetWeightFactor(piece) {
+    if (piece?.weight_stage !== 'fired') return 1;
+    const loss = this.geometry().weightLoss;
+    return loss > 0 ? 1 / (1 - loss / 100) : null;
   },
 
   area(piece) {
@@ -114,7 +137,8 @@ export const GlazeUsage = {
     // Kích thước đo sau nung (dim_stage 'fired'): chia cho (1 − độ co) để ra kích thước ướt (2026-12-03).
     const wet = piece?.dim_stage === 'fired' ? 1 / (1 - this.firedShrink(piece) / 100) : 1;
     const toCm = ((piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54) * wet;
-    const k = 1 - GEOMETRY.bisqueShrink / 100;
+    const G = this.geometry();
+    const k = 1 - G.bisqueShrink / 100;
     let L = (Number(piece?.dim_length) || 0) * toCm * k, W = (Number(piece?.dim_width) || 0) * toCm * k;
     const H = (Number(piece?.dim_height) || 0) * toCm * k;
     if (!(L > 0)) L = W;
@@ -122,10 +146,10 @@ export const GlazeUsage = {
     const D = (L + W) / 2;
     if (!(D > 0)) return 0;
     const pos = (v, d) => (Number(v) > 0 ? Number(v) : d);
-    const t = pos(piece?.wall_cm, GEOMETRY.wall), b = pos(piece?.base_cm, GEOMETRY.base);
+    const t = pos(piece?.wall_cm, G.wall), b = pos(piece?.base_cm, G.base);
     const Din = Math.max(0, D - 2 * t), Hin = Math.max(0, H - b);
     const rim = (Math.PI / 4) * (D * D - Din * Din);
-    const out = Math.PI * D * Math.max(0, H - GEOMETRY.foot);
+    const out = Math.PI * D * Math.max(0, H - G.foot);
     const inner = Math.PI * Din * Hin + (Math.PI / 4) * Din * Din;
     const f = formInfo(piece?.form);
     let s;
@@ -145,8 +169,9 @@ export const GlazeUsage = {
   /** Diện tích một quai (cm², mộc): 2·(rộng + dày)·dài khi có đủ kích thước quai (cm, ướt), không thì 60. */
   handleArea(piece) {
     const l = Number(piece?.handle_l_cm), w = Number(piece?.handle_w_cm), th = Number(piece?.handle_t_cm);
-    if (!(l > 0 && w > 0 && th > 0)) return GEOMETRY.handleArea;
-    const k = 1 - GEOMETRY.bisqueShrink / 100;
+    const G = this.geometry();
+    if (!(l > 0 && w > 0 && th > 0)) return G.handleArea;
+    const k = 1 - G.bisqueShrink / 100;
     return 2 * (w + th) * l * k * k;
   },
 

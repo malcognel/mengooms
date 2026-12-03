@@ -51,7 +51,7 @@ function createForm(kind) {
       weightUnit: e.weight_unit || 'lb', pounds: e.weight_pounds || null, ounces: e.weight_ounces || null, kg: e.weight_kg || null,
       allWeightsSame: e.all_weights_same !== false,
       dimUnit: e.dim_unit || 'in', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
-      dimStage: e.dim_stage === 'fired' ? 'fired' : 'wet',
+      dimStage: e.dim_stage === 'fired' ? 'fired' : 'wet', weightStage: e.weight_stage === 'fired' ? 'fired' : 'wet',
       wall: e.wall_cm || null, base: e.base_cm || null, hasHandle: e.has_handle ?? null,
       handleL: e.handle_l_cm || null, handleW: e.handle_w_cm || null, handleT: e.handle_t_cm || null, handleG: e.handle_weight_g || null,
       allDimsSame: e.all_dimensions_same !== false,
@@ -89,7 +89,7 @@ function createForm(kind) {
         <div class="group" id="pf-details"></div>
         <div class="group" id="pf-weight"></div>
         <div class="group" id="pf-dims"></div>
-        ${isCol ? '' : '<div class="group" id="pf-shape"></div>'}
+        <div class="group" id="pf-shape"></div>
         ${isCol ? '<div id="pf-items"></div>' : ''}
         ${editing ? '' : '<div class="group group-pad" id="pf-stage"></div><div id="pf-glazes"></div><div id="pf-firing"></div>'}
         <div class="group group-pad">
@@ -246,7 +246,9 @@ function createForm(kind) {
     const showToggle = isCol && s.quantity > 1;
     const showShared = !isCol || s.allWeightsSame || s.quantity <= 1;
     box.innerHTML = `
-      <div class="row row-header"><span>Wet Weight</span>${segmented('pf-wunit', ['lb', 'kg'], s.weightUnit)}</div>
+      <div class="row row-header"><span>Weight</span>${segmented('pf-wunit', ['lb', 'kg'], s.weightUnit)}</div>
+      <div class="row"><span class="grow">Weighed</span>${segmented('pf-wstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.weightStage)}</div>
+      ${s.weightStage === 'fired' && !(GlazeUsage.geometry().weightLoss > 0) ? '<div class="section-footer">Set "Weight lost wet → fired" in Settings › Glaze Usage Rules so the clay cost can use this weight.</div>' : ''}
       ${showToggle ? `<div class="row"><span class="grow">All weights the same</span>${toggle('pf-wsame', s.allWeightsSame)}</div>` : ''}
       ${showShared ? (s.weightUnit === 'lb'
     ? `<div class="row"><span class="row-value">
@@ -259,6 +261,7 @@ function createForm(kind) {
       renderWeight();
       if (isCol) renderItems();
     });
+    bindSegmented(box, 'pf-wstage', (v) => { s.weightStage = v; renderWeight(); });
     const same = box.querySelector('#pf-wsame');
     if (same) same.onchange = () => { s.allWeightsSame = same.checked; renderWeight(); renderItems(); };
     const bind = (id, key, whole) => {
@@ -312,11 +315,11 @@ function createForm(kind) {
     const cell = (id, label, v, name, ph = '0') => `<span class="unit">${label}</span><input class="row-input num" id="${id}" inputmode="decimal" placeholder="${ph}" value="${fmtNum(v)}" aria-label="${name}">`;
     box.innerHTML = `
       <div class="row row-header"><span>Thickness</span><span class="caption">cm</span></div>
-      <div class="row"><span class="row-value">${cell('pf-wall', 'Wall', s.wall, 'Wall thickness in centimetres', '0.5')}<span class="vsep"></span>${cell('pf-base', 'Base', s.base, 'Base thickness in centimetres', '1')}</span></div>
+      <div class="row"><span class="row-value">${cell('pf-wall', 'Wall', s.wall, 'Wall thickness in centimetres', String(GlazeUsage.geometry().wall))}<span class="vsep"></span>${cell('pf-base', 'Base', s.base, 'Base thickness in centimetres', String(GlazeUsage.geometry().base))}</span></div>
       <div class="row"><span class="grow">Has a handle</span>${toggle('pf-handle', handle)}</div>
       ${handle ? `<div class="row"><span class="row-value">${cell('pf-hl', 'L', s.handleL, 'Handle length in centimetres')}<span class="vsep"></span>${cell('pf-hw', 'W', s.handleW, 'Handle width in centimetres')}<span class="vsep"></span>${cell('pf-ht', 'T', s.handleT, 'Handle thickness in centimetres')}</span></div>
       <div class="row"><label class="row-label" for="pf-hg">Handle weight</label><span class="row-value"><input class="row-input num" id="pf-hg" inputmode="decimal" placeholder="0" value="${fmtNum(s.handleG)}" aria-label="Handle wet weight in grams"><span class="unit">g</span></span></div>` : ''}
-      <div class="section-footer">Wet sizes. Empty wall and base use 0.5 cm and 1 cm. Handle L × W × T (cm) sets the handle's glaze area (else 60 cm²); its wet weight is added to the clay cost.</div>`;
+      <div class="section-footer">Wet sizes. Empty wall and base use ${GlazeUsage.geometry().wall} cm and ${GlazeUsage.geometry().base} cm. Handle L × W × T (cm) sets the handle's glaze area (else ${GlazeUsage.geometry().handleArea} cm²); its wet weight is added to the clay cost.</div>`;
     const hint = () => { const h = q('#pf-garea-hint'); if (h) h.textContent = glazeAreaHint(); };
     for (const [id, key] of [['pf-wall', 'wall'], ['pf-base', 'base'], ['pf-hl', 'handleL'], ['pf-hw', 'handleW'], ['pf-ht', 'handleT'], ['pf-hg', 'handleG']]) {
       const input = box.querySelector(`#${id}`);
@@ -333,7 +336,7 @@ function createForm(kind) {
 
   function firedEstimate() {
     const has = (s.dimL || 0) > 0 || (s.dimW || 0) > 0 || (s.dimH || 0) > 0;
-    if (!isCol && s.dimStage === 'fired' && has) {
+    if (s.dimStage === 'fired' && has) {
       // Đo sau nung: hiện kích thước ướt quy ngược, dùng cho diện tích men.
       const shrink = GlazeUsage.firedShrink({ fired_shrink_pct: clayShrink() });
       const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -357,9 +360,9 @@ function createForm(kind) {
     box.innerHTML = `
       <div class="row row-header"><span>Dimensions</span>${segmented('pf-dunit', ['in', 'cm'], s.dimUnit)}</div>
       ${showToggle ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('pf-dsame', s.allDimsSame)}</div>` : ''}
-      ${!isCol ? `<div class="row"><span class="grow">Measured</span>${segmented('pf-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.dimStage)}</div>` : ''}
+      <div class="row"><span class="grow">Measured</span>${segmented('pf-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.dimStage)}</div>
       ${showShared ? `<div class="row"><span class="row-value">${dim('pf-l', 'L', s.dimL, 'Length')}<span class="vsep"></span>${dim('pf-w', 'W', s.dimW, 'Width')}<span class="vsep"></span>${dim('pf-h', 'H', s.dimH, 'Height')}</span></div>` : ''}
-      ${!isCol ? `<div class="row"><label class="row-label" for="pf-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pf-garea" inputmode="decimal" placeholder="auto" value="${fmtNum(s.glazeArea)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
+      ${showShared ? `<div class="row"><label class="row-label" for="pf-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pf-garea" inputmode="decimal" placeholder="auto" value="${fmtNum(s.glazeArea)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
       <div class="section-footer" id="pf-garea-hint">${esc(glazeAreaHint())}</div>` : ''}
       <div id="pf-estimate">${firedEstimate()}</div>`;
     bindSegmented(box, 'pf-dunit', (u) => {
@@ -370,7 +373,7 @@ function createForm(kind) {
     });
     const same = box.querySelector('#pf-dsame');
     if (same) same.onchange = () => { s.allDimsSame = same.checked; renderDims(); renderItems(); };
-    if (!isCol) bindSegmented(box, 'pf-dstage', (v) => { s.dimStage = v; renderDims(); });
+    bindSegmented(box, 'pf-dstage', (v) => { s.dimStage = v; renderDims(); if (isCol) renderItems(); });
     for (const [id, key] of [['pf-l', 'dimL'], ['pf-w', 'dimW'], ['pf-h', 'dimH']]) {
       const input = box.querySelector(`#${id}`);
       if (input) input.oninput = () => { s[key] = num(input.value); q('#pf-estimate').innerHTML = firedEstimate(); const h = q('#pf-garea-hint'); if (h) h.textContent = glazeAreaHint(); };
@@ -498,13 +501,12 @@ function createForm(kind) {
   });
   const baseFields = () => ({
     name: s.name.trim(), form: s.form, clay_body: s.clayBody, forming_method: s.method, location: s.location, notes: s.notes,
-    ...(isCol ? {} : {
-      glaze_area_cm2: s.glazeArea > 0 ? s.glazeArea : null,
-      wall_cm: s.wall > 0 ? s.wall : null, base_cm: s.base > 0 ? s.base : null, has_handle: s.hasHandle,
-      handle_l_cm: s.handleL > 0 ? s.handleL : null, handle_w_cm: s.handleW > 0 ? s.handleW : null,
-      handle_t_cm: s.handleT > 0 ? s.handleT : null, handle_weight_g: s.handleG > 0 ? s.handleG : null,
-      dim_stage: s.dimStage, fired_shrink_pct: clayShrink(),
-    }),
+    // Hình học cho diện tích men và tiền đất (2026-12-03), dùng cho cả project và collection.
+    glaze_area_cm2: s.glazeArea > 0 ? s.glazeArea : null,
+    wall_cm: s.wall > 0 ? s.wall : null, base_cm: s.base > 0 ? s.base : null, has_handle: s.hasHandle,
+    handle_l_cm: s.handleL > 0 ? s.handleL : null, handle_w_cm: s.handleW > 0 ? s.handleW : null,
+    handle_t_cm: s.handleT > 0 ? s.handleT : null, handle_weight_g: s.handleG > 0 ? s.handleG : null,
+    dim_stage: s.dimStage, fired_shrink_pct: clayShrink(), weight_stage: s.weightStage,
     studio_name: s.kiln ? s.kiln.name : '', cone_temp: s.kiln ? s.kiln.firing_cone_temp || '' : '',
   });
   const stageName = () => stage()?.base_name || 'Project';

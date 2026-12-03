@@ -7,6 +7,9 @@ import { Images } from '../core/images.js';
 import { FORMING_METHODS } from '../data/constants.js';
 import { Records } from '../data/records.js';
 import { Library } from '../data/library.js';
+import { GlazeUsage } from '../data/glaze-usage.js';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js';
 import {
   glazeContext, time, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
 } from '../data/derive.js';
@@ -45,8 +48,8 @@ export const CollectionDetailView = {
 };
 
 async function load() {
-  const [ctx, stages, clays, kilns] = await Promise.all([glazeContext(), Library.stages(), Library.clays(), Library.kilns()]);
-  Object.assign(st, { ctx, stages, clays, kilns, c: ctx.collectionsById[st.id] || null });
+  const [ctx, stages, clays, kilns, costs] = await Promise.all([glazeContext(), Library.stages(), Library.clays(), Library.kilns(), Store.list('material_costs')]);
+  Object.assign(st, { ctx, stages, clays, kilns, costs, c: ctx.collectionsById[st.id] || null });
   if (st.c) st.draft = { ...st.c };
 }
 
@@ -81,7 +84,66 @@ function itemWeight(i) {
 function itemDims(i) {
   const c = st.draft;
   const v = [i.dim_length ?? c.dim_length, i.dim_width ?? c.dim_width, i.dim_height ?? c.dim_height];
-  return v.some((x) => x > 0) ? `${v.map((x) => x || 0).join(' × ')} ${c.dim_unit || 'in'}` : '';
+  return v.some((x) => x > 0) ? `${v.map((x) => x || 0).join(' × ')} ${c.dim_unit || 'in'}${c.dim_stage === 'fired' ? ' (fired)' : ''}` : '';
+}
+
+// ---------- Material cost (2026-12-03) ----------
+const WEIGHT_FIELDS = ['weight_pounds', 'weight_ounces', 'weight_kg'];
+const DIM_FIELDS = ['dim_length', 'dim_width', 'dim_height'];
+
+/**
+ * Một item như một món: số của collection; item có form, đất riêng thì dùng của item;
+ * cân và kích thước lấy của item khi tắt "All … the same" (item chưa nhập thì là 0).
+ */
+function itemPiece(i) {
+  const c = st.draft;
+  const p = { ...c };
+  for (const k of ['form', 'clay_body']) if (i[k]) p[k] = i[k];
+  if (!c.all_weights_same) for (const k of WEIGHT_FIELDS) p[k] = i[k] ?? 0;
+  if (!c.all_dimensions_same) for (const k of DIM_FIELDS) p[k] = i[k] ?? 0;
+  return p;
+}
+
+/** Độ co của đất đang chọn (%), lưu vào collection để quy kích thước sau nung về ướt. */
+function syncShrink(d) {
+  const clay = st.clays.find((x) => x.name === d.clay_body);
+  const n = clay ? Library.shrinkagePercent(clay) : 0;
+  d.fired_shrink_pct = n > 0 ? n : null;
+}
+
+/**
+ * MATERIAL COST của cả collection: tính từng item như một món rồi gộp các dòng giống nhau
+ * (cùng nhãn, cùng mô tả), ghi "× N" và số item khi không phải mọi item.
+ */
+function costHtml() {
+  const list = items();
+  if (!list.length) return '';
+  const rules = GlazeUsage.rules();
+  const groups = new Map();
+  list.forEach((i) => {
+    for (const l of pieceCostLines(itemPiece(i), effectiveApps(i), { glazesById: st.ctx.glazesById, costs: st.costs, rules })) {
+      const key = `${l.label}|${l.detail}|${l.hint || ''}`;
+      const g = groups.get(key) || { ...l, amount: 0, items: [], missing: false };
+      g.items.push(i.item_index + 1);
+      if (l.amount == null) g.missing = true; else g.amount += Math.round(l.amount);
+      groups.set(key, g);
+    }
+  });
+  // Dòng Clay trước, rồi Glaze theo số thứ tự; giữ thứ tự item trong mỗi nhóm.
+  const order = (l) => (l.label === 'Clay' ? 0 : 1);
+  const lines = [...groups.values()].sort((a, b) => order(a) - order(b) || a.label.localeCompare(b.label, undefined, { numeric: true })).map((g) => ({
+    label: g.label,
+    detail: `${g.detail}${g.items.length > 1 ? ` · × ${g.items.length}` : ''}${g.items.length < list.length ? ` (item${g.items.length > 1 ? 's' : ''} ${g.items.join(', ')})` : ''}`,
+    hint: g.hint, amount: g.missing ? null : g.amount,
+  }));
+  const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
+  const sold = list.reduce((sum, i) => sum + (Number(i.sale_price) || 0), 0);
+  const per = list.length > 1 && total > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">PER ITEM</span><span class="pd-row-v"><span class="caption">average of ${list.length} items</span></span><span class="cost-amt">${Money.both(total / list.length)}</span></div>` : '';
+  const area = GlazeUsage.area(itemPiece(list[0]));
+  return costTableHtml(lines, {
+    esc, sale: sold, saleLabel: 'TOTAL SOLD', extra: per,
+    caption: `Each item is costed like a piece${area > 0 ? ` (item 1 surface ≈ ${Math.round(area)} cm²)` : ''}, using Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.`,
+  });
 }
 
 // ---------- Markup ----------
@@ -147,8 +209,8 @@ function aboutHtml(sold) {
       ${row('METHOD', byItem('forming_method', esc(c.forming_method)))}
       ${row('LOCATION', esc(c.location) || '—')}
       ${c.studio_name ? row('KILN', `${esc(c.studio_name)}${kiln ? ` <span class="muted">${esc(kiln.firing_cone_temp)}</span>` : ''}`) : row('CONE', esc(c.cone_temp))}
-      ${weight ? row('WET WEIGHT', weight) : ''}${dims ? row('DIMENSIONS', dims) : ''}
-      ${sold > 0 ? row('TOTAL SOLD', Money.both(sold), 'sage') : ''}</div></section>`;
+      ${weight ? row('WEIGHT', weight) : ''}${dims ? row('DIMENSIONS', dims) : ''}
+      ${sold > 0 ? row('TOTAL SOLD', Money.both(sold), 'sage') : ''}</div></section>${costHtml()}`;
   }
   const lb = (c.weight_unit || 'lb') === 'lb';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div><div class="group">
@@ -162,17 +224,21 @@ function aboutHtml(sold) {
     <div class="row"><span class="row-label">Kiln</span><span class="row-value">${st.kilns.length
     ? `<button type="button" class="picker" id="cd-kiln"><span class="picker-text">${esc(c.studio_name ? `${c.studio_name} · ${c.cone_temp}` : 'None')}</span>${icon('chevrons', 11)}</button>`
     : `<input class="row-input" id="cd-kiln-text" placeholder="Kiln name…" value="${esc(c.studio_name)}">`}</span></div>
-    <div class="row row-header"><span>Wet Weight</span>${segmented('cd-wunit', ['lb', 'kg'], c.weight_unit || 'lb')}</div>
+    <div class="row row-header"><span>Weight</span>${segmented('cd-wunit', ['lb', 'kg'], c.weight_unit || 'lb')}</div>
+    ${weightStageRow('cd', c)}
     ${multi ? `<div class="row"><span class="grow">All weights the same</span>${toggle('cd-wsame', c.all_weights_same)}</div>` : ''}
     ${c.all_weights_same || !multi ? `<div class="row"><span class="row-value">${lb
     ? `<input class="row-input num" id="cd-lb" inputmode="numeric" placeholder="0" value="${fmtNum(c.weight_pounds)}" aria-label="Pounds"><span class="unit">lb</span><span class="vsep"></span><input class="row-input num" id="cd-oz" inputmode="numeric" placeholder="0" value="${fmtNum(c.weight_ounces)}" aria-label="Ounces"><span class="unit">oz</span>`
     : `<input class="row-input num" id="cd-kg" inputmode="decimal" placeholder="0" value="${fmtNum(c.weight_kg)}" aria-label="Kilograms"><span class="unit">kg</span>`}</span></div>` : '<div class="row"><span class="caption">Set per-item weights below</span></div>'}
     <div class="row row-header"><span>Dimensions</span>${segmented('cd-dunit', ['in', 'cm'], c.dim_unit || 'in')}</div>
     ${multi ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('cd-dsame', c.all_dimensions_same)}</div>` : ''}
+    ${dimStageRow('cd', c)}
     ${c.all_dimensions_same || !multi ? `<div class="row"><span class="row-value">
       <span class="unit">L</span><input class="row-input num" id="cd-l" inputmode="decimal" placeholder="0" value="${fmtNum(c.dim_length)}" aria-label="Length"><span class="vsep"></span>
       <span class="unit">W</span><input class="row-input num" id="cd-w" inputmode="decimal" placeholder="0" value="${fmtNum(c.dim_width)}" aria-label="Width"><span class="vsep"></span>
       <span class="unit">H</span><input class="row-input num" id="cd-h" inputmode="decimal" placeholder="0" value="${fmtNum(c.dim_height)}" aria-label="Height"></span></div>` : '<div class="row"><span class="caption">Set per-item dimensions below</span></div>'}
+    <div class="row"><label class="row-label" for="cd-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="cd-garea" inputmode="decimal" placeholder="${list.length ? Math.round(GlazeUsage.area({ ...itemPiece(list[0]), glaze_area_cm2: null })) || 'auto' : 'auto'}" value="${fmtNum(c.glaze_area_cm2)}" aria-label="Glaze area per item in square centimetres"><span class="unit">cm²</span></span></div>
+    ${shapeRowsHtml('cd', c)}
   </div></section>`;
 }
 
@@ -251,6 +317,9 @@ function collectEdits() {
   if (v('cd-clay-text')) d.clay_body = v('cd-clay-text').value;
   if (v('cd-kiln-text')) d.studio_name = v('cd-kiln-text').value;
   if (v('cd-notes')) d.notes = v('cd-notes').value;
+  syncShrink(d);
+  readShapeRows(host, 'cd', d);
+  if (v('cd-garea')) { const n = num(v('cd-garea').value); d.glaze_area_cm2 = n > 0 ? n : null; }
   for (const [id, key, whole] of [['cd-lb', 'weight_pounds', true], ['cd-oz', 'weight_ounces', true], ['cd-kg', 'weight_kg'], ['cd-l', 'dim_length'], ['cd-w', 'dim_width'], ['cd-h', 'dim_height']]) {
     const input = v(id);
     if (!input) continue;
@@ -460,6 +529,7 @@ function bind() {
   }));
   bindSegmented(host, 'cd-wunit', (u) => { collectEdits(); d.weight_unit = u; draw(); });
   bindSegmented(host, 'cd-dunit', (u) => { collectEdits(); d.dim_unit = u; draw(); });
+  bindShapeRows(host, 'cd', d, collectEdits, draw);
   const ws = $('cd-wsame');
   if (ws) ws.onchange = () => { collectEdits(); d.all_weights_same = ws.checked; draw(); };
   const ds = $('cd-dsame');

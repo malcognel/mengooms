@@ -7,6 +7,8 @@ import { Images } from '../core/images.js';
 import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js';
 import { Library } from '../data/library.js';
 import { GlazeUsage } from '../data/glaze-usage.js';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js';
 import {
   glazeContext, time, projectStage, stageConfig, stageChip, applicationSummary,
 } from '../data/derive.js';
@@ -24,14 +26,14 @@ import { deleteRecord } from './piece-actions.js';
 export const dateOf = (v, opts = { dateStyle: 'medium' }) => new Date(v).toLocaleDateString(undefined, opts);
 
 export const weightText = (p) => {
-  if ((p.weight_unit || 'lb') === 'kg') return p.weight_kg > 0 ? `${p.weight_kg} kg` : '';
-  return p.weight_pounds || p.weight_ounces ? `${p.weight_pounds || 0} lb ${p.weight_ounces || 0} oz` : '';
+  const f = p.weight_stage === 'fired' ? ' (fired)' : '';
+  if ((p.weight_unit || 'lb') === 'kg') return p.weight_kg > 0 ? `${p.weight_kg} kg${f}` : '';
+  return p.weight_pounds || p.weight_ounces ? `${p.weight_pounds || 0} lb ${p.weight_ounces || 0} oz${f}` : '';
 };
 export const dimsText = (p) => {
   const v = [p.dim_length, p.dim_width, p.dim_height];
   return v.some((x) => x > 0) ? `${v.map((x) => x || 0).join(' × ')} ${p.dim_unit || 'in'}${p.dim_stage === 'fired' ? ' (fired)' : ''}` : '';
 };
-const totalOz = (p) => ((p.weight_unit || 'lb') === 'kg' ? (p.weight_kg || 0) * 35.274 : (p.weight_pounds || 0) * 16 + (p.weight_ounces || 0));
 export const row = (label, value, cls = '') => (value ? `<div class="pd-row ${cls}"><span class="pd-row-k">${label}</span><span class="pd-row-v">${value}</span></div>` : '');
 
 let host = null;
@@ -80,63 +82,15 @@ const apps = () => [...(st.ctx.appsByProject[st.p.id] || [])].sort((a, b) => (a.
 const clayOf = () => st.clays.find((c) => c.name === st.draft.clay_body) || null;
 const kilnOf = () => st.kilns.find((k) => k.name === st.draft.studio_name) || null;
 
-/** Cân nặng quai (kg ướt) khi món có quai và đã nhập; cộng vào tiền đất (2026-12-03). */
-const handleKg = (p) => (GlazeUsage.hasHandle(p) && p.handle_weight_g > 0 ? p.handle_weight_g / 1000 : 0);
-
-function clayCost(p) {
-  const c = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
-  if (!c) return 0;
-  const lbs = totalOz(p) / 16 + handleKg(p) / 0.453592;
-  return c.unit === 'kg' ? c.cost_per_unit * lbs * 0.453592 : c.cost_per_unit * lbs;
-}
-
-
-/**
- * Bảng tiền vật liệu: một dòng đất, một dòng mỗi lớp men, rồi tổng.
- * Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
- */
-function costLines(p) {
-  const lines = [];
-  const kg = totalOz(p) / 35.274 + handleKg(p);
-  const clayRec = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
-  if (p.clay_body || kg > 0) {
-    const w = kg > 0 ? `${Math.round(kg * 1000) / 1000} kg${handleKg(p) > 0 ? ` (incl. handle ${Math.round(p.handle_weight_g)} g)` : ''}` : '';
-    if (!p.clay_body) lines.push({ label: 'Clay', detail: w, amount: null, hint: 'Choose a clay body' });
-    else if (!(kg > 0)) lines.push({ label: 'Clay', detail: p.clay_body, amount: null, hint: 'Add the wet weight' });
-    else if (!clayRec) lines.push({ label: 'Clay', detail: `${p.clay_body} · ${w}`, amount: null, hint: 'No price: add it in Edit Clay or Clay Costs' });
-    else {
-      const perKg = clayRec.unit === 'lb' ? clayRec.cost_per_unit / 0.453592 : clayRec.cost_per_unit;
-      lines.push({ label: 'Clay', detail: `${p.clay_body} · ${w} × ${Money.vnd(perKg)}/kg`, amount: clayCost(p) });
-    }
-  }
-  const rules = GlazeUsage.rules();
-  for (const a of apps()) {
-    const g = st.ctx.glazesById[a.glaze_id];
-    const e = GlazeUsage.estimate(a, p, g, rules);
-    const label = `Glaze #${a.sequence}`;
-    const name = `${g ? g.name : 'Unknown Glaze'} · ${applicationSummary(a)}`;
-    if (!e) lines.push({ label, detail: name, amount: null, hint: 'Add the dimensions' });
-    else if (e.cost == null) lines.push({ label, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: null, hint: 'No price: add it on the glaze page' });
-    else lines.push({ label, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: e.cost });
-  }
-  return lines;
-}
-
+/** Bảng tiền vật liệu: một dòng đất, một dòng mỗi lớp men, rồi tổng (js/data/piece-cost.js). */
 function costHtml() {
   const p = st.draft;
-  // Làm tròn từng dòng về đồng trước khi cộng, để tổng khớp với các dòng hiện ra.
-  const lines = costLines(p).map((l) => (l.amount == null ? l : { ...l, amount: Math.round(l.amount) }));
-  if (!lines.length) return '';
-  const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
-  const missing = lines.filter((l) => l.amount == null).length;
-  const profit = p.sale_price > 0 && total > 0 ? p.sale_price - total : null;
-  const line = (l) => `<div class="pd-row cost-row"><span class="pd-row-k">${esc(l.label)}</span><span class="pd-row-v"><span>${esc(l.detail)}</span>${l.hint ? `<span class="caption">${esc(l.hint)}</span>` : ''}</span><span class="cost-amt ${l.amount == null ? 'muted' : ''}">${l.amount == null ? '—' : Money.vnd(l.amount)}</span></div>`;
-  return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">MATERIAL COST</span></div><div class="pd-card">
-    ${lines.map(line).join('')}
-    <div class="pd-row cost-row cost-total"><span class="pd-row-k">TOTAL</span><span class="pd-row-v">${missing ? `<span class="caption">${missing} item${missing === 1 ? '' : 's'} without a cost</span>` : ''}</span><span class="cost-amt">${Money.both(total)}</span></div>
-    ${p.sale_price > 0 ? `<div class="pd-row cost-row"><span class="pd-row-k">SALE PRICE</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(p.sale_price)}</span></div>` : ''}
-    ${profit !== null ? `<div class="pd-row cost-row ${profit >= 0 ? 'sage' : 'danger'}"><span class="pd-row-k">PROFIT</span><span class="pd-row-v"></span><span class="cost-amt">${Money.both(profit)}</span></div>` : ''}
-  </div><div class="caption">Glaze amounts are estimates from the piece size${GlazeUsage.area(p) > 0 ? ` (surface ≈ ${Math.round(GlazeUsage.area(p))} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.</div></section>`;
+  const lines = pieceCostLines(p, apps(), { glazesById: st.ctx.glazesById, costs: st.costs });
+  const area = GlazeUsage.area(p);
+  return costTableHtml(lines, {
+    esc, sale: p.sale_price > 0 ? p.sale_price : 0,
+    caption: `Glaze amounts are estimates from the piece size${area > 0 ? ` (surface ≈ ${Math.round(area)} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.`,
+  });
 }
 
 // ---------- Markup ----------
@@ -222,7 +176,7 @@ function aboutHtml() {
       ${row('CLAY BODY', `${esc(p.clay_body || '—')}${clay?.brand ? ` <span class="muted">${esc(clay.brand)}</span>` : ''}`)}
       ${row('METHOD', esc(p.forming_method) || '—')}
       ${row('LOCATION', esc(p.location) || '—')}
-      ${row('WET WEIGHT', esc(weightText(p)) || '—')}
+      ${row('WEIGHT', esc(weightText(p)) || '—')}
       ${row('DIMENSIONS', esc(dimsText(p)) || '—')}
       ${fired}${kilnHtml}
       ${row('CUSTOMER', esc(p.customer_tag))}${row('ORDER #', esc(p.order_number))}
@@ -238,18 +192,20 @@ function aboutHtml() {
         <button type="button" class="icon-link" id="pd-clay-new" aria-label="New clay">${icon('plusCircle', 22)}</button></span></div>
       <div class="row"><span class="row-label">Method</span><span class="row-value"><button type="button" class="picker" id="pd-method"><span class="picker-text">${esc(p.forming_method)}</span>${icon('chevrons', 11)}</button></span></div>
       <div class="row"><label class="row-label" for="pd-loc">Location</label><span class="row-value"><input class="row-input" id="pd-loc" placeholder="Studio, shelf…" value="${esc(p.location)}"></span></div>
-      <div class="row row-header"><span>Wet Weight</span>${segmented('pd-wunit', ['lb', 'kg'], p.weight_unit || 'lb')}</div>
+      <div class="row row-header"><span>Weight</span>${segmented('pd-wunit', ['lb', 'kg'], p.weight_unit || 'lb')}</div>
+      ${weightStageRow('pd', p)}
       <div class="row"><span class="row-value">${lb
     ? `<input class="row-input num" id="pd-lb" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_pounds)}" aria-label="Pounds"><span class="unit">lb</span><span class="vsep"></span><input class="row-input num" id="pd-oz" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_ounces)}" aria-label="Ounces"><span class="unit">oz</span>`
     : `<input class="row-input num" id="pd-kg" inputmode="decimal" placeholder="0" value="${fmtNum(p.weight_kg)}" aria-label="Kilograms"><span class="unit">kg</span>`}</span></div>
       <div class="row row-header"><span>Dimensions</span>${segmented('pd-dunit', ['in', 'cm'], p.dim_unit || 'in')}</div>
-      <div class="row"><span class="grow">Measured</span>${segmented('pd-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], p.dim_stage === 'fired' ? 'fired' : 'wet')}</div>
+      ${dimStageRow('pd', p)}
       <div class="row"><span class="row-value">
         <span class="unit">L</span><input class="row-input num" id="pd-l" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_length)}" aria-label="Length"><span class="vsep"></span>
         <span class="unit">W</span><input class="row-input num" id="pd-w" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_width)}" aria-label="Width"><span class="vsep"></span>
         <span class="unit">H</span><input class="row-input num" id="pd-h" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_height)}" aria-label="Height"></span></div>
       <div class="row"><label class="row-label" for="pd-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pd-garea" inputmode="decimal" placeholder="${Math.round(GlazeUsage.area({ ...p, glaze_area_cm2: null })) || 'auto'}" value="${fmtNum(p.glaze_area_cm2)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
       ${fired}
+      ${shapeRowsHtml('pd', p)}
       <div class="row"><span class="row-label">Kiln</span><span class="row-value">
         ${st.kilns.length ? `<button type="button" class="picker" id="pd-kiln"><span class="picker-text">${esc(kilnOf() ? `${p.studio_name} · ${p.cone_temp}` : p.studio_name || 'None')}</span>${icon('chevrons', 11)}</button>`
     : `<input class="row-input" id="pd-kiln-text" placeholder="Kiln name…" value="${esc(p.studio_name)}">`}</span></div>
@@ -330,6 +286,7 @@ function collectEdits() {
   if (v('pd-kiln-text')) d.studio_name = v('pd-kiln-text').value;
   if (v('pd-notes')) d.notes = v('pd-notes').value;
   syncShrink(d);
+  readShapeRows(host, 'pd', d);
   for (const [id, key, whole] of [['pd-lb', 'weight_pounds', true], ['pd-oz', 'weight_ounces', true], ['pd-kg', 'weight_kg'], ['pd-l', 'dim_length'], ['pd-w', 'dim_width'], ['pd-h', 'dim_height'], ['pd-garea', 'glaze_area_cm2']]) {
     const input = v(id);
     if (!input) continue;
@@ -474,7 +431,7 @@ function bind() {
     draw();
   }));
   bindSegmented(host, 'pd-wunit', (u) => { collectEdits(); convertWeight(d, u); d.weight_unit = u; draw(); });
-  bindSegmented(host, 'pd-dstage', (v) => { collectEdits(); d.dim_stage = v; draw(); });
+  bindShapeRows(host, 'pd', d, collectEdits, draw);
   bindSegmented(host, 'pd-dunit', (u) => {
     collectEdits();
     if (u !== (d.dim_unit || 'in')) {

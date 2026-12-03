@@ -30,6 +30,7 @@ export const Records = {
       handle_weight_g: f.handle_weight_g ?? null,
       // Kích thước đo lúc nào: 'wet' (mặc định) hoặc 'fired'; độ co của đất lúc lưu, để quy về ướt (2026-12-03).
       dim_stage: f.dim_stage === 'fired' ? 'fired' : 'wet', fired_shrink_pct: f.fired_shrink_pct ?? null,
+      weight_stage: f.weight_stage === 'fired' ? 'fired' : 'wet',
     };
   },
 
@@ -43,6 +44,13 @@ export const Records = {
       dim_length: f.dim_length || 0, dim_width: f.dim_width || 0, dim_height: f.dim_height || 0, dim_unit: f.dim_unit || 'in',
       all_dimensions_same: f.all_dimensions_same !== false,
       display_photo_item_index: f.display_photo_item_index ?? null,
+      // Hình học cho diện tích men và tiền đất, dùng chung cho mọi item (2026-12-03); ý nghĩa như ở project.
+      glaze_area_cm2: f.glaze_area_cm2 ?? null,
+      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null,
+      handle_l_cm: f.handle_l_cm ?? null, handle_w_cm: f.handle_w_cm ?? null, handle_t_cm: f.handle_t_cm ?? null,
+      handle_weight_g: f.handle_weight_g ?? null,
+      dim_stage: f.dim_stage === 'fired' ? 'fired' : 'wet', fired_shrink_pct: f.fired_shrink_pct ?? null,
+      weight_stage: f.weight_stage === 'fired' ? 'fired' : 'wet',
     };
   },
 
