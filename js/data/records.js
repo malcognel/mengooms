@@ -83,6 +83,8 @@ export const Records = {
     return {
       ...stamp(f), project_id: f.project_id || null, collection_id: f.collection_id || null,
       glaze_application_id: f.glaze_application_id || null, test_tile_id: f.test_tile_id || null, glaze_result_id: f.glaze_result_id || null,
+      // Album ảnh của men và đất (2026-12-03, js/ui/album.js).
+      glaze_id: f.glaze_id || null, clay_id: f.clay_id || null,
       category: f.category || 'Process', captured_at: f.captured_at || now(), notes: f.notes || '',
       crop_offset_x: f.crop_offset_x ?? null, crop_offset_y: f.crop_offset_y ?? null, crop_scale: f.crop_scale ?? null,
       image_path: f.image_path ?? null, thumbnail_path: f.thumbnail_path ?? null,

@@ -14,6 +14,7 @@ import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 import { deleteRecord } from './piece-actions.js';
 import { StageSheets } from './stage-sheets.js';
 import { openCombineSheet } from './combine-sheet.js';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -95,12 +96,35 @@ function thumbPath({ kind, rec }) {
     const p = displayPhoto(rec, ctx.photosByProject[rec.id]);
     return p && (p.thumbnail_path || p.image_path);
   }
-  const own = [...(ctx.photosByCollection[rec.id] || [])].sort((a, b) => time(a) - time(b))[0];
+  const ownList = ctx.photosByCollection[rec.id] || [];
+  const own = (rec.display_photo_id && ownList.find((p) => p.id === rec.display_photo_id)) || [...ownList].sort((a, b) => time(a) - time(b))[0];
   if (own) return own.thumbnail_path || own.image_path;
   const items = [...(ctx.itemsByCollection[rec.id] || [])].sort((a, b) => a.item_index - b.item_index);
   const chosen = rec.display_photo_item_index != null ? items.find((i) => i.item_index === rec.display_photo_item_index) : null;
   const item = chosen?.thumbnail_path || chosen?.image_path ? chosen : items.find((i) => i.thumbnail_path || i.image_path);
   return item && (item.thumbnail_path || item.image_path);
+}
+
+/** Ảnh hover của thẻ (2026-12-03): ảnh đã chọn trong trang món (hover_photo_id). */
+function hoverPath({ kind, rec }) {
+  const list = (kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [];
+  const p = rec.hover_photo_id && list.find((x) => x.id === rec.hover_photo_id);
+  return p ? p.thumbnail_path || p.image_path : null;
+}
+
+/** Album của thẻ: ảnh bìa trước, rồi các ảnh khác (cũ trước). Collection chưa có ảnh riêng thì dùng ảnh các item. */
+function albumOf(entry) {
+  const { kind, rec } = entry;
+  const list = [...((kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [])].sort((a, b) => time(a) - time(b));
+  const full = (p) => p.image_path || p.thumbnail_path;
+  const paths = list.map(full);
+  if (!paths.length && kind === 'collection') {
+    return [...(ctx.itemsByCollection[rec.id] || [])].sort((a, b) => a.item_index - b.item_index).map((i) => i.image_path || i.thumbnail_path).filter(Boolean);
+  }
+  const cover = thumbPath(entry);
+  const ci = list.findIndex((p) => p.thumbnail_path === cover || p.image_path === cover);
+  if (ci > 0) paths.unshift(paths.splice(ci, 1)[0]);
+  return paths;
 }
 
 // ---------- Markup ----------
@@ -125,7 +149,7 @@ function cardHtml(entry) {
     ${state.combine ? `<span class="pj-check ${picked ? 'is-on' : ''}">${icon(picked ? 'check' : 'circle', 16)}</span>` : ''}
     <span class="pj-thumb">
       <span class="pj-fallback">${icon(kind === 'project' ? 'cup' : 'stack', 22)}</span>
-      ${path ? Images.tag(path, { alt: '' }) : ''}
+      ${path ? thumbImgs(path, hoverPath(entry)) : ''}
       ${kind === 'collection' ? `<span class="pj-qty">×${rec.quantity ?? (ctx.itemsByCollection[rec.id] || []).length}</span>` : ''}
     </span>
     <span class="pj-main">
@@ -203,6 +227,14 @@ function drawList() {
     const more = card.querySelector('[data-more]');
     if (more) more.onclick = (e) => { e.stopPropagation(); rowMenu(more, card.dataset.kind, card.dataset.id); };
   });
+  // Bấm ảnh trên thẻ mở album (2026-12-03); khi đang chọn để gộp thì bấm ảnh vẫn là chọn thẻ.
+  if (!state.combine) {
+    bindAlbumThumbs(box, (card) => {
+      const kind = card.dataset.kind;
+      const rec = (kind === 'project' ? ctx.projectsById : ctx.collectionsById)?.[card.dataset.id];
+      return rec ? albumOf({ kind, rec }) : [];
+    });
+  }
 }
 
 function toggleSelected(id) {

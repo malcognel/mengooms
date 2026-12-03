@@ -19,6 +19,7 @@ import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js';
 import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
 import { openLightbox } from '../ui/lightbox.js';
+import { pieceGalleryTiles, pieceGalleryMenu } from '../ui/album.js';
 import { Crop } from '../ui/crop.js';
 import { mount, loadingHtml, errorHtml } from './support.js';
 import { StageSheets, savePhoto } from './stage-sheets.js';
@@ -271,7 +272,8 @@ function galleryHtml() {
   const list = [...photos()].reverse();
   if (list.length <= 1 && !st.editing) return '';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">PHOTOS</span></div>
-    <div class="pd-gallery">${list.map((ph) => `<button type="button" class="pd-gthumb" data-gphoto="${ph.id}">${Images.tag(ph.thumbnail_path)}</button>`).join('')}</div></section>`;
+    ${st.editing && list.length ? '<div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card).</div>' : ''}
+    <div class="pd-gallery">${pieceGalleryTiles(list, st.draft, st.editing)}</div></section>`;
 }
 
 function itemsHtml() {
@@ -485,6 +487,8 @@ function bind() {
   host.querySelectorAll('[data-gphoto]').forEach((b) => {
     b.onclick = () => {
       const list = [...photos()].reverse();
+      // Khi sửa: chọn ảnh bìa, ảnh hover (2026-12-03).
+      if (st.editing) { collectEdits(); pieceGalleryMenu(b, list, st.draft, draw); return; }
       openLightbox(list.map((ph) => ph.image_path || ph.thumbnail_path), Math.max(0, list.findIndex((p) => p.id === b.dataset.gphoto)));
     };
   });

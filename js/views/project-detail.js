@@ -17,6 +17,7 @@ import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js';
 import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
 import { openLightbox } from '../ui/lightbox.js';
+import { pieceGalleryTiles, pieceGalleryMenu } from '../ui/album.js';
 import { Crop } from '../ui/crop.js';
 import { mount, loadingHtml, errorHtml } from './support.js';
 import { StageSheets, savePhoto } from './stage-sheets.js';
@@ -270,11 +271,8 @@ function galleryHtml() {
   if (list.length <= 1 && !e) return '';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">PHOTOS</span>
       ${e ? `<button type="button" class="icon-link" id="pd-gallery-add" aria-label="Add photo" style="margin-left:auto">${icon('plusCircle', 22)}</button>` : ''}</div>
-    ${e ? '<div class="caption">Tap a photo to set it as the display picture.</div>' : ''}
-    <div class="pd-gallery">${list.map((ph) => {
-    const chosen = e && st.draft.display_photo_id === ph.id;
-    return `<button type="button" class="pd-gthumb ${chosen ? 'is-display' : ''}" data-gphoto="${ph.id}">${Images.tag(ph.thumbnail_path)}${chosen ? '<span class="pd-star">&#9733;</span>' : ''}</button>`;
-  }).join('')}</div></section>`;
+    ${e ? '<div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card).</div>' : ''}
+    <div class="pd-gallery">${pieceGalleryTiles(list, st.draft, e)}</div></section>`;
 }
 
 // ---------- Editing ----------
@@ -401,7 +399,7 @@ function bind() {
 
   // edit mode
   host.querySelectorAll('[data-gphoto]').forEach((b) => {
-    b.onclick = () => { collectEdits(); d.display_photo_id = d.display_photo_id === b.dataset.gphoto ? null : b.dataset.gphoto; draw(); };
+    b.onclick = () => { collectEdits(); pieceGalleryMenu(b, [...photos()].reverse(), d, draw); };
   });
   const ga = $('pd-gallery-add');
   if (ga) ga.onclick = () => addPhoto(false);

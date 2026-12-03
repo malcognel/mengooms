@@ -17,6 +17,7 @@ import { openSheet, openMenu, toast } from '../ui/overlay.js';
 import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js';
 import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js';
 import { oneOf, text } from '../core/ai.js';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js';
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 
@@ -65,7 +66,7 @@ export const LibrarySheets = {
   // ---------- New Clay ----------
   newClay() {
     return new Promise((resolve) => {
-      const state = { image: null, trackCost: false, foodSafe: true, costUnit: 'kg' };
+      const state = { album: loadAlbum('clay', {}, []), trackCost: false, foodSafe: true, costUnit: 'kg' };
       openSheet({
         title: 'New Clay', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -95,7 +96,7 @@ export const LibrarySheets = {
             <span class="field-label">FOOD SAFE</span>
             <div class="field-toggle"><span id="nc-food-label">Food Safe</span>${toggle('nc-food', true)}</div>
           </div>
-          ${photoField('nc')}
+          ${albumHtml('nc-album')}
           <div><label class="field-label" for="nc-notes">NOTES</label><textarea class="textarea" id="nc-notes"></textarea></div>
         </div>`,
         onMount(el, sheet) {
@@ -108,7 +109,7 @@ export const LibrarySheets = {
             el.querySelector('#nc-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
           bindSegmented(el, 'nc-cost-unit', (v) => { state.costUnit = v; });
-          bindPhoto(el, 'nc', state);
+          bindAlbum(el, 'nc-album', state.album);
           el.querySelector('#nc-ai').onclick = async () => {
             const r = await openAiImport('clay');
             if (!r) return;
@@ -135,8 +136,8 @@ export const LibrarySheets = {
             }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#nc-notes').value.trim()) { el.querySelector('#nc-notes').value = notes; n += 1; }
-            if (r.file && !state.image) {
-              try { state.image = await Images.fromFile(r.file); state.redrawPhoto?.(); } catch { /* bỏ qua ảnh lỗi */ }
+            if (r.file && !state.album.items.length) {
+              try { addAlbumImage(state.album, await Images.fromFile(r.file)); } catch { /* bỏ qua ảnh lỗi */ }
             }
             toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
           };
@@ -149,10 +150,8 @@ export const LibrarySheets = {
             firing_range: val(el, 'nc-range'), color_wet: val(el, 'nc-wet'), color_fired: val(el, 'nc-fired'),
             shrinkage: val(el, 'nc-shrink'), is_food_safe: state.foodSafe, notes: val(el, 'nc-notes'),
           });
-          if (state.image) {
-            const paths = await Images.save('clay', clay.id, state.image);
-            clay.image_path = paths.imagePath;
-            clay.thumbnail_path = paths.thumbnailPath;
+          if (state.album.items.length) {
+            Object.assign(clay, await saveAlbum(state.album, clay.id));
           }
           await Store.save('clays', clay);
           const packFields = Pack.fields(val(el, 'nc-cost-val'), val(el, 'nc-cost-pack'), state.costUnit);
@@ -214,7 +213,7 @@ export const LibrarySheets = {
   async newGlaze() {
     const materials = await Library.materials();
     return new Promise((resolve) => {
-      const state = { image: null, foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml' };
+      const state = { album: loadAlbum('glaze', {}, []), foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml' };
       openSheet({
         title: 'New Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -248,7 +247,7 @@ export const LibrarySheets = {
               <div class="caption">Price of one pack and its size, for example 250.000 ₫ for 473 ml, or 120.000 ₫ for 500 g of dry glaze.</div>
             </div>
           </div>
-          ${photoField('ng')}
+          ${albumHtml('ng-album')}
           <div><label class="field-label" for="ng-notes">NOTES</label><textarea class="textarea" id="ng-notes"></textarea></div>
         </div>`,
         onMount(el, sheet) {
@@ -260,7 +259,7 @@ export const LibrarySheets = {
             el.querySelector('#ng-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
           el.querySelector('#ng-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#ng-cost').hidden = !state.trackCost; };
-          bindPhoto(el, 'ng', state);
+          bindAlbum(el, 'ng-album', state.album);
           bindTags(el, state);
           bindRecipe(el, state, materials);
           el.querySelector('#ng-ai').onclick = async () => {
@@ -285,8 +284,8 @@ export const LibrarySheets = {
             if (recipe.length) { state.recipe = recipe; state.showRecipe = true; state.adding = false; state.redrawRecipe(); n += 1; }
             const notes = text(f.notes);
             if (notes && !el.querySelector('#ng-notes').value.trim()) { el.querySelector('#ng-notes').value = notes; n += 1; }
-            if (r.file && !state.image) {
-              try { state.image = await Images.fromFile(r.file); state.redrawPhoto?.(); } catch { /* bỏ qua ảnh lỗi */ }
+            if (r.file && !state.album.items.length) {
+              try { addAlbumImage(state.album, await Images.fromFile(r.file)); } catch { /* bỏ qua ảnh lỗi */ }
             }
             toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
           };
@@ -301,10 +300,8 @@ export const LibrarySheets = {
           });
           const f = state.trackCost && Pack.fields(val(el, 'ng-cost-val'), val(el, 'ng-cost-pack'), val(el, 'ng-cost-unit'));
           if (f) Object.assign(glaze, { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit });
-          if (state.image) {
-            const paths = await Images.save('glaze', glaze.id, state.image);
-            glaze.display_image_path = paths.imagePath;
-            glaze.display_thumbnail_path = paths.thumbnailPath;
+          if (state.album.items.length) {
+            Object.assign(glaze, await saveAlbum(state.album, glaze.id));
           }
           await Store.save('glazes', glaze);
           await saveRecipe(glaze, state.recipe, materials);
@@ -320,11 +317,12 @@ export const LibrarySheets = {
    * Sửa nhanh men ngay ở Glaze Library, trong popup giống Edit Clay. Công thức, ảnh, test tile vẫn sửa ở trang men
    * (nút "Open full page"). Resolves true khi đã lưu.
    */
-  editGlaze(glaze) {
-    if (!glaze) return Promise.resolve(false);
+  async editGlaze(glaze) {
+    if (!glaze) return false;
+    const photos = await Store.list('photos').catch(() => []);
     return new Promise((resolve) => {
       const has = Number(glaze.cost_per_unit) > 0;
-      const state = { foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has };
+      const state = { album: loadAlbum('glaze', glaze, photos), foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has };
       openSheet({
         title: 'Edit Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -356,8 +354,9 @@ export const LibrarySheets = {
               <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze, 50))}` : ''}</div>
             </div>
           </div>
+          ${albumHtml('eg-album')}
           <div><label class="field-label" for="eg-notes">NOTES</label><textarea class="textarea" id="eg-notes">${esc(glaze.notes)}</textarea></div>
-          <button type="button" class="link-btn" id="eg-open">Open full page (recipe, photos, test tiles)</button>
+          <button type="button" class="link-btn" id="eg-open">Open full page (recipe, results, test tiles)</button>
         </div>`,
         onMount(el, sheet) {
           const name = el.querySelector('#eg-name');
@@ -377,6 +376,7 @@ export const LibrarySheets = {
           el.querySelector('#eg-cost-unit').addEventListener('change', per);
           bindTags(el, state);
           state.redrawTags();
+          bindAlbum(el, 'eg-album', state.album);
           el.querySelector('#eg-open').onclick = () => { sheet.close(); resolve(false); Router.navigate(`#glaze/${glaze.id}`); };
         },
         onCancel: () => resolve(false),
@@ -385,8 +385,11 @@ export const LibrarySheets = {
           const f = state.trackCost && Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
           const cost = f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
             : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
+          // Album (2026-12-03): bìa từ album thay cho ảnh mượn từ món (display_photo_project_id).
+          const pics = await saveAlbum(state.album, glaze.id);
+          if (pics.display_thumbnail_path) pics.display_photo_project_id = null;
           await Store.save('glazes', {
-            ...Store.editable(glaze), name: val(el, 'eg-name'), brand: val(el, 'eg-brand'), code: val(el, 'eg-code') || null,
+            ...Store.editable(glaze), ...pics, name: val(el, 'eg-name'), brand: val(el, 'eg-brand'), code: val(el, 'eg-code') || null,
             firing_range: val(el, 'eg-range'), cone_temp: val(el, 'eg-cone'), is_food_safe: state.foodSafe,
             tags_raw: state.tags.length ? state.tags.join(',') : null, notes: el.querySelector('#eg-notes').value, ...cost,
           });

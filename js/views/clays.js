@@ -11,6 +11,7 @@ import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js
 import { Records } from '../data/records.js';
 import { Firing } from '../data/firing.js';
 import { LibrarySheets } from './library-sheets.js';
+import { thumbImgs, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
@@ -44,12 +45,13 @@ function sorted(list) {
 let host = null;
 let clays = [];
 let costs = [];
+let photos = []; // ảnh album của đất (clay_id), 2026-12-03
 
 function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-id="${esc(c.id)}" role="button" tabindex="0">
-    <span class="pj-thumb">${icon('stack', 20)}${Images.tag(c.thumbnail_path || c.image_path)}</span>
+    <span class="pj-thumb">${icon('stack', 20)}${thumbImgs(c.thumbnail_path || c.image_path, c.hover_thumbnail_path)}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -113,6 +115,7 @@ function draw() {
     el.onclick = open;
     el.onkeydown = (e) => { if (e.key === 'Enter') open(); };
   });
+  bindAlbumThumbs(host, (el) => { const c = clays.find((x) => x.id === el.dataset.id); return c ? albumPaths('clay', c, photos) : []; });
 }
 
 export const ClaysView = {
@@ -120,7 +123,7 @@ export const ClaysView = {
     host = mount('clays');
     host.innerHTML = loadingHtml();
     try {
-      [clays, costs] = await Promise.all([Library.clays(), Store.list('material_costs').catch(() => [])]);
+      [clays, costs, photos] = await Promise.all([Library.clays(), Store.list('material_costs').catch(() => []), Store.list('photos').catch(() => [])]);
     } catch (e) {
       host.innerHTML = errorHtml(e);
       host.querySelector('[data-act="retry"]').onclick = () => this.render();
@@ -138,10 +141,9 @@ export async function editClay(clay) {
     .find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === clay.name) || null;
   return new Promise((resolve) => {
     const st = {
-      image: null, removePhoto: false, foodSafe: clay.is_food_safe !== false,
+      album: loadAlbum('clay', clay, photos), foodSafe: clay.is_food_safe !== false,
       trackCost: !!cost, costUnit: cost ? (cost.pack_unit || cost.unit || 'kg') : 'kg',
     };
-    const hasPhoto = () => !st.removePhoto && (st.image || clay.thumbnail_path || clay.image_path);
     openSheet({
       title: 'Edit Clay', confirmLabel: 'Save', size: 'large',
       body: `<div class="field-group">
@@ -167,8 +169,7 @@ export async function editClay(clay) {
           </div>
         </div>
         <div><span class="field-label">FOOD SAFE</span><div class="field-toggle"><span id="ec-food-label">${st.foodSafe ? 'Food Safe' : 'Not Food Safe'}</span>${toggle('ec-food', st.foodSafe)}</div></div>
-        <div><span class="field-label">PHOTO</span><div class="photo-field" id="ec-photo" hidden></div>
-          <div class="photo-buttons"><button type="button" class="photo-btn" id="ec-lib">${icon('photo', 16)}<span>Library</span></button><button type="button" class="photo-btn" id="ec-cam">${icon('camera', 16)}<span>Camera</span></button></div></div>
+        ${albumHtml('ec-album')}
         <div><label class="field-label" for="ec-notes">NOTES</label><textarea class="textarea" id="ec-notes">${esc(clay.notes)}</textarea></div>
         <button type="button" class="link-btn link-btn--danger" id="ec-delete">Delete Clay</button>
       </div>`,
@@ -182,30 +183,15 @@ export async function editClay(clay) {
           st.foodSafe = e.target.checked;
           el.querySelector('#ec-food-label').textContent = st.foodSafe ? 'Food Safe' : 'Not Food Safe';
         };
-        const photo = () => {
-          const box = el.querySelector('#ec-photo');
-          box.hidden = !hasPhoto();
-          if (!hasPhoto()) { box.innerHTML = ''; return; }
-          const src = st.image ? `<img src="${esc(st.image.preview)}" alt="">` : Images.tag(clay.image_path || clay.thumbnail_path);
-          box.innerHTML = `${src}<button type="button" class="photo-field-remove" aria-label="Remove photo">${icon('xCircle', 22)}</button>`;
-          Images.hydrate(box);
-          box.querySelector('.photo-field-remove').onclick = () => { st.image = null; st.removePhoto = true; photo(); };
-        };
-        const pick = async (capture) => {
-          const f = await Images.pick({ capture });
-          if (!f) return;
-          try { st.image = await Images.fromFile(f); st.removePhoto = false; photo(); } catch (e) { toast(e.message); }
-        };
-        el.querySelector('#ec-lib').onclick = () => pick(false);
-        el.querySelector('#ec-cam').onclick = () => pick(true);
+        bindAlbum(el, 'ec-album', st.album);
         el.querySelector('#ec-delete').onclick = async () => {
           const ok = await confirmDialog(`Delete "${clay.name}"?`, 'This removes the clay from your library. Pieces that use it keep their clay body name.', 'Delete', true);
           if (!ok) return;
+          for (const ph of photos.filter((x) => x.clay_id === clay.id)) await Store.remove('photos', ph.id); // ảnh album
           await Store.remove('clays', clay.id);
           sheet.close();
           resolve(true);
         };
-        photo();
       },
       onCancel: () => resolve(false),
       async onConfirm(sheet) {
@@ -217,14 +203,8 @@ export async function editClay(clay) {
             cone_temp: v('ec-cone'), color_wet: v('ec-wet'), color_fired: v('ec-fired'), shrinkage: v('ec-shrink'),
             is_food_safe: st.foodSafe, notes: sheet.el.querySelector('#ec-notes').value,
           };
-          if (st.image) {
-            const paths = await Images.save('clay', clay.id, st.image);
-            rec.image_path = paths.imagePath;
-            rec.thumbnail_path = paths.thumbnailPath;
-          } else if (st.removePhoto) {
-            rec.image_path = null;
-            rec.thumbnail_path = null;
-          }
+          // Album (2026-12-03): lưu ảnh, ghi bìa và ảnh hover vào bản ghi đất.
+          Object.assign(rec, await saveAlbum(st.album, clay.id));
           await Store.save('clays', rec);
           // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
           const f = Pack.fields(v('ec-cost-val'), v('ec-cost-pack'), st.costUnit);

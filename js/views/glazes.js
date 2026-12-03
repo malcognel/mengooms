@@ -17,6 +17,7 @@ import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overla
 import { toggle } from '../ui/controls.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 import { LibrarySheets } from './library-sheets.js';
+import { thumbImgs, bindAlbumThumbs, albumPaths } from '../ui/album.js';
 import {
   TileState, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
 } from './test-tiles.js';
@@ -101,7 +102,7 @@ function glazeCard(g) {
   const tags = glazeTags(g);
   const sub = [g.brand, g.firing_range].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-glaze="${esc(g.id)}" role="link" tabindex="0">
-    <span class="pj-thumb">${icon('photo', 20)}${Images.tag(glazeImage(g, ctx))}</span>
+    <span class="pj-thumb">${icon('photo', 20)}${thumbImgs(glazeImage(g, ctx), g.hover_thumbnail_path)}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(g.name || 'Unnamed Glaze')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -209,6 +210,13 @@ function bind() {
 }
 
 function bindList(box) {
+  // Bấm ảnh trên thẻ men mở album (2026-12-03); men chưa có album thì xem ảnh đang hiện trên thẻ.
+  bindAlbumThumbs(box, (card) => {
+    const g = card.dataset.glaze && ctx.glazesById[card.dataset.glaze];
+    if (!g) return [];
+    const a = albumPaths('glaze', g, ctx.photos);
+    return a.length ? a : [glazeImage(g, ctx, 'full')];
+  });
   box.querySelectorAll('[data-glaze]').forEach((card) => {
     // Bấm thẻ mở popup Edit Glaze (giống Clay); trang đầy đủ mở bằng nút trong popup hoặc menu "Open".
     const open = async () => { if (await LibrarySheets.editGlaze(ctx.glazesById[card.dataset.glaze])) GlazesView.render(); };
@@ -276,6 +284,7 @@ function deleteGlaze(g) {
 export async function deleteGlazeRecord(g, context) {
   for (const a of context.appsByGlaze[g.id] || []) await Store.save('glaze_applications', { ...Store.editable(a), glaze_id: null });
   for (const c of context.componentsByGlaze[g.id] || []) await Store.remove('glaze_recipe_components', c.id);
+  for (const ph of (context.photos || []).filter((x) => x.glaze_id === g.id)) await Store.remove('photos', ph.id); // ảnh album
   await Store.remove('glazes', g.id);
 }
 

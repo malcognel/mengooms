@@ -42,3 +42,8 @@ Cậu chọn (2026-12-02): tài khoản và dữ liệu chỉ nằm trong trình
 
 ## ADR-008: Xác minh 2 bước tự tính trong trình duyệt
 TOTP (RFC 6238, SHA-1, 6 số, 30 giây) tính bằng WebCrypto, khóa bí mật lưu cùng bản ghi user trong trình duyệt. Chặn thử sai sau 5 lần (30 giây), mã TOTP đã dùng không dùng lại. Giới hạn như ADR-007: người mở DevTools trên máy đó đọc được khóa bí mật hoặc tắt 2 bước, nên nó chặn người biết mật khẩu chứ không chặn người có quyền kỹ thuật trên máy.
+
+## ADR-009: Album ảnh cho men, đất và món (2026-12-03)
+- Bối cảnh: chủ dự án muốn men, đất, món có nhiều ảnh; chọn ảnh bìa, ảnh hover (đổi khi rê chuột lên thẻ, như web bán hàng); bấm ảnh xem album.
+- Quyết định: ảnh album của men và đất nằm ở bảng `photos` với trường mới `glaze_id`, `clay_id` (category 'Album'). Ảnh bìa vẫn ghi vào trường ảnh cũ của bản ghi (men: `display_image_path`, `display_thumbnail_path`; đất: `image_path`, `thumbnail_path`) để mọi chỗ đang đọc ảnh vẫn chạy; ảnh hover ghi vào `hover_image_path`, `hover_thumbnail_path`. Món (project, collection) đã có nhiều ảnh: thêm `hover_photo_id`, collection dùng được `display_photo_id`. Ảnh cũ (một ảnh, trước khi có album) hiện như ảnh đầu của album; lần Save đầu tạo bản ghi ảnh cho nó với cùng đường dẫn.
+- Hệ quả: xóa ảnh khỏi album chỉ xóa bản ghi, không xóa file ảnh (đường dẫn có thể đang dùng ở chỗ khác). Trên điện thoại không có hover, chỉ có ảnh bìa. Mã ở `js/ui/album.js`.

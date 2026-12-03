@@ -1,0 +1,186 @@
+// Album ảnh (2026-12-03, chủ dự án yêu cầu): men, đất và món có nhiều ảnh; chọn ảnh bìa (thumbnail trên thẻ),
+// ảnh hover (đổi sang khi rê chuột lên thẻ, như web bán hàng); bấm ảnh trên thẻ mở album xem từng ảnh.
+// Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
+// (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
+// ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
+import { esc } from '../core/dom.js';
+import { Store } from '../core/store.js';
+import { Images } from '../core/images.js';
+import { Records } from '../data/records.js';
+import { icon } from './icons.js';
+import { openMenu, toast } from './overlay.js';
+import { openLightbox } from './lightbox.js';
+
+export const ALBUM_KINDS = {
+  glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
+  clay: { link: 'clay_id', full: 'image_path', thumb: 'thumbnail_path' },
+};
+
+let seq = 0;
+const key = () => `a${(seq += 1)}`;
+
+/** Ảnh trên thẻ: bìa, cộng ảnh hover nằm chồng (chỉ hiện khi rê chuột). */
+export function thumbImgs(cover, hover) {
+  const alt = hover && hover !== cover ? Images.tag(hover).replace('<img ', '<img class="pj-hover-img" ') : '';
+  return `${Images.tag(cover)}${alt}`;
+}
+
+/**
+ * Bấm ảnh trên thẻ: mở album thay vì mở thẻ. paths(card) trả danh sách đường dẫn ảnh (bìa trước).
+ * Thẻ không có ảnh thì bấm ảnh như bấm thẻ.
+ */
+export function bindAlbumThumbs(root, paths) {
+  root.querySelectorAll('.pj-card').forEach((card) => {
+    const th = card.querySelector('.pj-thumb');
+    if (!th) return;
+    const list = paths(card).filter(Boolean);
+    if (!list.length) return;
+    th.classList.add('is-album');
+    th.title = list.length > 1 ? `${list.length} photos` : 'View photo';
+    if (list.length > 1 && !th.querySelector('.pj-album-count')) th.insertAdjacentHTML('beforeend', `<span class="pj-album-count">${icon('photo', 10)}${list.length}</span>`);
+    th.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(list, 0); });
+  });
+}
+
+/** Ảnh album của một bản ghi men hoặc đất, bìa trước rồi theo thứ tự thêm. Có cả ảnh cũ chưa vào album. */
+export function albumPaths(kind, owner, photos) {
+  const k = ALBUM_KINDS[kind];
+  const own = (photos || []).filter((p) => p[k.link] === owner.id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const all = own.map((p) => p.image_path || p.thumbnail_path);
+  const cover = owner[k.full] || owner[k.thumb];
+  if (cover && !own.some((p) => p.image_path === owner[k.full] || p.thumbnail_path === owner[k.thumb])) all.unshift(cover);
+  else if (cover) { const i = all.indexOf(cover); if (i > 0) { all.splice(i, 1); all.unshift(cover); } }
+  return all;
+}
+
+/** Trạng thái album để sửa trong sheet: { items: [{ key, photo, image, thumb, full, legacy }], cover, hover, removed }. */
+export function loadAlbum(kind, owner, photos) {
+  const k = ALBUM_KINDS[kind];
+  const items = (photos || []).filter((p) => p[k.link] === owner.id)
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .map((p) => ({ key: key(), photo: p, thumb: p.thumbnail_path || p.image_path, full: p.image_path || p.thumbnail_path }));
+  const coverThumb = owner[k.thumb] || owner[k.full];
+  let cover = items.find((i) => (owner[k.thumb] && i.photo.thumbnail_path === owner[k.thumb]) || (owner[k.full] && i.photo.image_path === owner[k.full]));
+  if (!cover && coverThumb) {
+    // Ảnh cũ (trước khi có album): hiện như một ảnh của album; Save sẽ tạo bản ghi ảnh cho nó.
+    cover = { key: key(), photo: null, legacy: true, thumb: coverThumb, full: owner[k.full] || coverThumb };
+    items.unshift(cover);
+  }
+  const hover = items.find((i) => owner.hover_thumbnail_path && i.thumb === owner.hover_thumbnail_path);
+  return { kind, items, cover: cover?.key || items[0]?.key || null, hover: hover?.key || null, removed: [] };
+}
+
+/** Thêm một ảnh mới (ví dụ ảnh từ Fill with AI) vào album đang sửa. */
+export function addAlbumImage(st, image) {
+  st.items.push({ key: key(), image });
+  if (!st.cover) st.cover = st.items[0].key;
+  st.redraw?.();
+}
+
+/** Markup khung album trong sheet. */
+export function albumHtml(id) {
+  return `<div><span class="field-label">PHOTOS</span>
+    <div class="album-grid" id="${id}"></div>
+    <div class="photo-buttons">
+      <button type="button" class="photo-btn" id="${id}-lib">${icon('photo', 16)}<span>Add from Library</span></button>
+      <button type="button" class="photo-btn" id="${id}-cam">${icon('camera', 16)}<span>Camera</span></button>
+    </div>
+    <div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card).</div></div>`;
+}
+
+/** Vẽ và gắn sự kiện cho khung album. */
+export function bindAlbum(el, id, st) {
+  const box = el.querySelector(`#${id}`);
+  const draw = () => {
+    if (st.cover && !st.items.some((i) => i.key === st.cover)) st.cover = st.items[0]?.key || null;
+    if (st.hover && (st.hover === st.cover || !st.items.some((i) => i.key === st.hover))) st.hover = null;
+    box.innerHTML = st.items.length ? st.items.map((i) => `<button type="button" class="album-tile ${i.key === st.cover ? 'is-cover' : ''} ${i.key === st.hover ? 'is-hover' : ''}" data-k="${i.key}" aria-label="Photo options">
+        ${i.image ? `<img src="${esc(i.image.preview)}" alt="">` : Images.tag(i.thumb)}
+        ${i.key === st.cover ? '<span class="album-tag">Cover</span>' : i.key === st.hover ? '<span class="album-tag album-tag--hover">Hover</span>' : ''}
+      </button>`).join('') : '<span class="caption">No photos yet</span>';
+    Images.hydrate(box);
+    box.querySelectorAll('[data-k]').forEach((b) => {
+      b.onclick = () => {
+        const it = st.items.find((x) => x.key === b.dataset.k);
+        const isCover = it.key === st.cover, isHover = it.key === st.hover;
+        openMenu(b, [{ items: [
+          { label: isCover ? 'Cover photo' : 'Set as cover', selected: isCover, onSelect: () => { st.cover = it.key; draw(); } },
+          ...(isCover ? [] : [isHover ? { label: 'Stop using as hover photo', onSelect: () => { st.hover = null; draw(); } }
+            : { label: 'Set as hover photo', onSelect: () => { st.hover = it.key; draw(); } }]),
+          { label: 'View', onSelect: () => {
+            const urls = st.items.map((x) => (x.image ? x.image.preview : x.full));
+            openLightbox(urls, st.items.indexOf(it));
+          } },
+          { label: 'Remove', destructive: true, onSelect: () => {
+            st.items = st.items.filter((x) => x !== it);
+            if (it.photo) st.removed.push(it.photo);
+            draw();
+          } },
+        ] }]);
+      };
+    });
+  };
+  const add = async (capture) => {
+    const files = capture ? [await Images.pick({ capture: true })].filter(Boolean) : await Images.pick({ multiple: true });
+    for (const f of files) {
+      try { st.items.push({ key: key(), image: await Images.fromFile(f) }); } catch (e) { toast(e.message); }
+    }
+    if (!st.cover) st.cover = st.items[0]?.key || null;
+    draw();
+  };
+  el.querySelector(`#${id}-lib`).onclick = () => add(false);
+  el.querySelector(`#${id}-cam`).onclick = () => add(true);
+  st.redraw = draw;
+  draw();
+}
+
+/**
+ * Lưu album: xóa ảnh đã gỡ, tạo bản ghi cho ảnh mới và ảnh cũ, rồi trả các trường bìa và hover để ghi vào bản ghi chủ.
+ * Không xóa file ảnh (có thể còn chỗ khác dùng cùng đường dẫn).
+ */
+export async function saveAlbum(st, ownerId) {
+  const k = ALBUM_KINDS[st.kind];
+  for (const p of st.removed) await Store.remove('photos', p.id);
+  for (const it of st.items) {
+    if (it.image) {
+      const pid = Records.photo({}).id;
+      const paths = await Images.save('photo', pid, it.image);
+      it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath });
+      await Store.save('photos', it.photo);
+    } else if (it.legacy) {
+      it.photo = Records.photo({ [k.link]: ownerId, category: 'Album', image_path: it.full, thumbnail_path: it.thumb });
+      await Store.save('photos', it.photo);
+    }
+  }
+  const pick = (kk) => st.items.find((i) => i.key === kk)?.photo || null;
+  const c = pick(st.cover), h = pick(st.hover);
+  return {
+    [k.full]: c ? c.image_path || c.thumbnail_path : null,
+    [k.thumb]: c ? c.thumbnail_path || c.image_path : null,
+    hover_image_path: h ? h.image_path || h.thumbnail_path : null,
+    hover_thumbnail_path: h ? h.thumbnail_path || h.image_path : null,
+  };
+}
+
+// ---------- Món (project, collection), 2026-12-03 ----------
+/** Ô ảnh trong mục PHOTOS của trang món; khi sửa thì đánh dấu ảnh bìa và ảnh hover. */
+export function pieceGalleryTiles(list, owner, editing) {
+  return list.map((ph) => {
+    const cover = editing && owner.display_photo_id === ph.id;
+    const hover = editing && owner.hover_photo_id === ph.id;
+    return `<button type="button" class="pd-gthumb ${cover ? 'is-display' : ''} ${hover ? 'is-hover' : ''}" data-gphoto="${ph.id}">${Images.tag(ph.thumbnail_path)}${cover ? '<span class="album-tag">Cover</span>' : hover ? '<span class="album-tag album-tag--hover">Hover</span>' : ''}</button>`;
+  }).join('');
+}
+
+/** Bấm một ảnh khi đang sửa món: chọn bìa, chọn ảnh hover, xem. onChange() vẽ lại sau khi đổi owner. */
+export function pieceGalleryMenu(anchor, list, owner, onChange) {
+  const id = anchor.dataset.gphoto;
+  const isCover = owner.display_photo_id === id, isHover = owner.hover_photo_id === id;
+  openMenu(anchor, [{ items: [
+    isCover ? { label: 'Stop using as cover', selected: true, onSelect: () => { owner.display_photo_id = null; onChange(); } }
+      : { label: 'Set as cover', onSelect: () => { owner.display_photo_id = id; if (owner.hover_photo_id === id) owner.hover_photo_id = null; onChange(); } },
+    ...(isCover ? [] : [isHover ? { label: 'Stop using as hover photo', selected: true, onSelect: () => { owner.hover_photo_id = null; onChange(); } }
+      : { label: 'Set as hover photo', onSelect: () => { owner.hover_photo_id = id; onChange(); } }]),
+    { label: 'View', onSelect: () => openLightbox(list.map((ph) => ph.image_path || ph.thumbnail_path), Math.max(0, list.findIndex((p) => p.id === id))) },
+  ] }]);
+}
