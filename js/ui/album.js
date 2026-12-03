@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=67bb44d074';
-import { Store } from '../core/store.js?v=67bb44d074';
-import { Images } from '../core/images.js?v=67bb44d074';
-import { Records } from '../data/records.js?v=67bb44d074';
-import { icon } from './icons.js?v=67bb44d074';
-import { openMenu, toast } from './overlay.js?v=67bb44d074';
-import { openLightbox } from './lightbox.js?v=67bb44d074';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=67bb44d074';
+import { esc } from '../core/dom.js?v=6284ea95a2';
+import { Store } from '../core/store.js?v=6284ea95a2';
+import { Images } from '../core/images.js?v=6284ea95a2';
+import { Records } from '../data/records.js?v=6284ea95a2';
+import { icon } from './icons.js?v=6284ea95a2';
+import { openMenu, toast } from './overlay.js?v=6284ea95a2';
+import { openLightbox } from './lightbox.js?v=6284ea95a2';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=6284ea95a2';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -164,8 +164,8 @@ export function bindAlbum(el, id, st) {
   // Dán ảnh (Ctrl+V / Cmd+V) thì tự thêm vào album (2026-12-03). Chỉ khung trên cùng nhận; tự gỡ khi khung đã bị vẽ lại.
   const onPaste = async (e) => {
     if (!box.isConnected) { document.removeEventListener('paste', onPaste); return; }
-    const sheet = document.querySelector('.sheet');
-    if (sheet ? !sheet.contains(box) : false) return; // đang mở popup khác ở trên
+    const sheets = document.querySelectorAll('.sheet');
+    if (sheets.length && !sheets[sheets.length - 1].contains(box)) return; // đang mở popup khác ở trên
     const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
     if (!files.length) return; // dán chữ vào ô nhập: để yên
     e.preventDefault();

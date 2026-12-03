@@ -1,11 +1,11 @@
 // Sheet "Fill with AI": nhập link, ảnh hoặc ghi chú, bấm Extract mới gửi đi.
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
-import { esc } from '../core/dom.js?v=67bb44d074';
-import { Images } from '../core/images.js?v=67bb44d074';
-import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=67bb44d074';
-import { icon } from './icons.js?v=67bb44d074';
-import { openSheet, openMenu, toast } from './overlay.js?v=67bb44d074';
-import { confirmRemove } from './photo-tools.js?v=67bb44d074';
+import { esc } from '../core/dom.js?v=6284ea95a2';
+import { Images } from '../core/images.js?v=6284ea95a2';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=6284ea95a2';
+import { icon } from './icons.js?v=6284ea95a2';
+import { openSheet, openMenu, toast } from './overlay.js?v=6284ea95a2';
+import { confirmRemove } from './photo-tools.js?v=6284ea95a2';
 
 const HELP = {
   clay: 'a link to the clay page, or a photo of the bag or label',
@@ -17,7 +17,9 @@ export function openAiImport(kind) {
   return new Promise((resolve) => {
     const st = { file: null, preview: '' };
     let done = false;
-    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    let busy = false;
+    let removePaste = () => {};
+    const finish = (v) => { if (!done) { done = true; removePaste(); if (st.preview) { URL.revokeObjectURL(st.preview); st.preview = ''; } resolve(v); } };
     openSheet({
       title: 'Fill with AI', confirmLabel: 'Extract', size: 'large',
       body: `<div class="field-group">
@@ -26,7 +28,8 @@ export function openAiImport(kind) {
         <div class="caption">Give ${HELP[kind]}. You can check and edit every field afterwards.</div>
         <div><label class="field-label" for="ai-url">LINK</label><input class="field" id="ai-url" type="url" inputmode="url" placeholder="https://…"></div>
         <div><span class="field-label">PHOTO</span><div class="photo-field" id="ai-preview" hidden></div>
-          <div class="photo-buttons"><button type="button" class="photo-btn" id="ai-photo">${icon('photo', 16)}<span>Choose or take photo</span></button></div></div>
+          <div class="photo-buttons"><button type="button" class="photo-btn" id="ai-photo">${icon('photo', 16)}<span>Choose or take photo</span></button></div>
+          <div class="caption">Or paste an image (Ctrl+V).</div></div>
         <div><label class="field-label" for="ai-note">NOTE (OPTIONAL)</label><textarea class="textarea" id="ai-note" rows="3" placeholder="Anything the link or photo does not show"></textarea></div>
       </div>`,
       onMount(el, sheet) {
@@ -44,15 +47,32 @@ export function openAiImport(kind) {
           const rm = box.querySelector('.photo-field-remove');
           if (rm) rm.onclick = async () => { if (!(await confirmRemove('Remove this photo?'))) return; URL.revokeObjectURL(st.preview); st.file = null; st.preview = ''; show(); sync(); };
         };
-        const choose = async (capture) => {
-          const f = await Images.pick({ capture });
-          if (!f) return;
+        const setFile = (f) => {
           if (st.preview) URL.revokeObjectURL(st.preview);
           st.file = f;
           st.preview = URL.createObjectURL(f);
           show();
           sync();
         };
+        const choose = async (capture) => {
+          const f = await Images.pick({ capture });
+          if (f) setFile(f);
+        };
+        // Dán ảnh (Ctrl+V / Cmd+V) thì tự đưa vào mục PHOTO (2026-12-03). Chỉ sheet trên cùng nhận; tự gỡ khi sheet đã đóng.
+        const onPaste = (e) => {
+          if (!el.isConnected) { removePaste(); return; }
+          if (busy) return; // đang đọc: không đổi ảnh giữa chừng
+          const sheets = document.querySelectorAll('.sheet');
+          if (sheets.length && !sheets[sheets.length - 1].contains(el)) return;
+          if (document.querySelector('.alert-backdrop, .menu, .lightbox')) return; // hộp thoại, menu hoặc xem ảnh đang mở
+          const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
+          if (!f || e.clipboardData.getData('text/plain')) return; // dán chữ vào ô nhập: để yên
+          e.preventDefault();
+          setFile(f);
+          toast('Photo pasted');
+        };
+        document.addEventListener('paste', onPaste);
+        removePaste = () => document.removeEventListener('paste', onPaste);
         const btn = el.querySelector('#ai-photo');
         btn.onclick = () => openMenu(btn, [{ items: [
           { label: 'Photo Library', onSelect: () => choose(false) }, { label: 'Take Photo', onSelect: () => choose(true) },
@@ -64,6 +84,7 @@ export function openAiImport(kind) {
         const link = el.querySelector('#ai-url').value.trim();
         if (link && !/^https?:\/\//i.test(link)) { toast('The link must start with http:// or https://'); return false; }
         sheet.setBusy(true);
+        busy = true;
         sheet.setConfirmLabel('Reading…');
         try {
           const image = st.file ? await fileToDataUrl(st.file) : '';
@@ -78,6 +99,7 @@ export function openAiImport(kind) {
         } catch (e) {
           toast(e.message, 6000);
           sheet.setBusy(false);
+          busy = false;
           sheet.setConfirmLabel('Extract');
           return false;
         }

@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=67bb44d074';
-import { Store } from '../core/store.js?v=67bb44d074';
-import { Router } from '../core/router.js?v=67bb44d074';
-import { Images } from '../core/images.js?v=67bb44d074';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=67bb44d074';
-import { Library } from '../data/library.js?v=67bb44d074';
+import { esc, debounce } from '../core/dom.js?v=6284ea95a2';
+import { Store } from '../core/store.js?v=6284ea95a2';
+import { Router } from '../core/router.js?v=6284ea95a2';
+import { Images } from '../core/images.js?v=6284ea95a2';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=6284ea95a2';
+import { Library } from '../data/library.js?v=6284ea95a2';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=67bb44d074';
-import { icon } from '../ui/icons.js?v=67bb44d074';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=67bb44d074';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=67bb44d074';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=67bb44d074';
-import { StageSheets } from './stage-sheets.js?v=67bb44d074';
-import { openCombineSheet } from './combine-sheet.js?v=67bb44d074';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=67bb44d074';
+} from '../data/derive.js?v=6284ea95a2';
+import { icon } from '../ui/icons.js?v=6284ea95a2';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=6284ea95a2';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6284ea95a2';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=6284ea95a2';
+import { StageSheets } from './stage-sheets.js?v=6284ea95a2';
+import { openCombineSheet } from './combine-sheet.js?v=6284ea95a2';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=6284ea95a2';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
