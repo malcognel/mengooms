@@ -57,6 +57,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **Clay Library High/Low fire (2026-12-03, đã đẩy GitHub tới f4731a4, đã kiểm trên Pages):** chip lọc, nút sắp xếp, badge nhóm nung; logic ở `js/data/firing.js`. Lưu ý: đất không ghi FIRING RANGE thì dùng PRIMARY CONE (mặc định Cone 6), nên nên ghi range theo số liệu nhà cung cấp. Chưa xem trên iPhone thật.
 
+- **Edit Clay có giá (2026-12-03, đã đẩy GitHub tới bd15d3d, đã kiểm trên Pages):** sửa, tắt, bật giá ngay trong Edit Clay; đổi tên đất giữ liên kết giá. Ô giá rộng hơn trên điện thoại. Chưa xem trên iPhone thật.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 

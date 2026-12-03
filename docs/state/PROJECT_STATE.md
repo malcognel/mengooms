@@ -50,6 +50,8 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - Clay Library có lọc High fire / Low fire, sắp xếp theo nhiệt độ nung, badge trên thẻ. Logic ở `js/data/firing.js` (bảng cone Orton 60 ºC/h, ranh giới 1155 ºC). Chi tiết trong CHANGELOG.
 - Giới hạn: đất không ghi FIRING RANGE thì dựa vào PRIMARY CONE, mà form New Clay mặc định Cone 6, nên đất thấp lửa không ghi range sẽ bị xếp High fire.
 
+- (2026-12-03) Edit Clay có mục MATERIAL COST để sửa giá; đổi tên đất giữ liên kết giá. Xem CHANGELOG.
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
