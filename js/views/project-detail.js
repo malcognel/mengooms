@@ -1,28 +1,28 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=e0044cc15e';
-import { esc, fmtDate } from '../core/dom.js?v=e0044cc15e';
-import { Store } from '../core/store.js?v=e0044cc15e';
-import { Router } from '../core/router.js?v=e0044cc15e';
-import { Images } from '../core/images.js?v=e0044cc15e';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=e0044cc15e';
-import { Library } from '../data/library.js?v=e0044cc15e';
-import { GlazeUsage } from '../data/glaze-usage.js?v=e0044cc15e';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=e0044cc15e';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=e0044cc15e';
+import { Money } from '../core/money.js?v=51717b999e';
+import { esc, fmtDate } from '../core/dom.js?v=51717b999e';
+import { Store } from '../core/store.js?v=51717b999e';
+import { Router } from '../core/router.js?v=51717b999e';
+import { Images } from '../core/images.js?v=51717b999e';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=51717b999e';
+import { Library } from '../data/library.js?v=51717b999e';
+import { GlazeUsage } from '../data/glaze-usage.js?v=51717b999e';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=51717b999e';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=51717b999e';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage,
-} from '../data/derive.js?v=e0044cc15e';
-import { icon } from '../ui/icons.js?v=e0044cc15e';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=e0044cc15e';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=e0044cc15e';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=e0044cc15e';
-import { openLightbox } from '../ui/lightbox.js?v=e0044cc15e';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=e0044cc15e';
-import { Crop } from '../ui/crop.js?v=e0044cc15e';
-import { mount, loadingHtml, errorHtml } from './support.js?v=e0044cc15e';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=e0044cc15e';
-import { LibrarySheets } from './library-sheets.js?v=e0044cc15e';
-import { deleteRecord } from './piece-actions.js?v=e0044cc15e';
+} from '../data/derive.js?v=51717b999e';
+import { icon } from '../ui/icons.js?v=51717b999e';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=51717b999e';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=51717b999e';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=51717b999e';
+import { openLightbox } from '../ui/lightbox.js?v=51717b999e';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=51717b999e';
+import { Crop } from '../ui/crop.js?v=51717b999e';
+import { mount, loadingHtml, errorHtml } from './support.js?v=51717b999e';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=51717b999e';
+import { LibrarySheets } from './library-sheets.js?v=51717b999e';
+import { deleteRecord } from './piece-actions.js?v=51717b999e';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);

@@ -79,6 +79,10 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 **Chốt phiên 2026-12-03 (tối), đã đẩy GitHub tới de2c55d** (70 file JS, 0 lỗi cú pháp). Phiên này: icon Glazes/Clays và icon đầu mục Settings (Phosphor); popup sửa lớp men nhỏ gọn; màu chủ đạo #5a636c, nền trang #f5f5f5, thẻ trắng; nút X xóa ảnh có confirm và Undo, kéo thả thứ tự mọi album, confirm cho mọi chức năng xóa; bỏ ô AI keywords; PWA cho iPhone; sửa đăng nhập Drive, ẩn tạo tài khoản khi máy trống, logo, nút Reload app; About lên đầu Settings; bộ lọc và sort giá cho Clay Library; nút sort cho My Pieces, Glazes (Individual, Combinations, Test Tiles); icon đầu dòng menu + của Glaze Library; trang chi tiết men có album PHOTOS luôn hiện (nút Save photos), giá COST /50 ml, ẩn RESULTS khi có album; nút thao tác thẻ là ba vòng tròn rỗng ở góc trên phải; dán ảnh Ctrl+V vào album. Chi tiết từng dòng: `docs/state/CHANGELOG_COMPACT.md`.
 Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Settings, bộ lọc Clay, sort các tab, kéo thả và X/Undo trên dữ liệu thật, album và Save photos trên trang chi tiết men, dán ảnh Ctrl+V, căn icon menu +, vị trí nút ba vòng tròn, PWA và đăng nhập Drive trên iPhone, Reload app trên iPhone. Cột `sort_order` chưa xác nhận với backend thật (mock nhận mọi cột). Undo chỉ nhớ lần xóa cuối. Kéo thả cảm ứng chưa thử trên máy thật. Album của món đã nhận dán Ctrl+V (2026-12-03), chưa thử khi đăng nhập. Sort Test Tiles ở chế độ Clay Body chỉ đổi trong từng nhóm.
 
+## Cập nhật 2026-12-04
+- Đã làm: Duplicate mọi thẻ, dán ảnh mọi chỗ, List/Cards/Feed (Feed ẩn <900px), ảnh nét, Method thẻ icon + 5 method mới, thumbnail chọn men và thẻ glaze, lightbox carousel. Chi tiết ở CHANGELOG_COMPACT.md.
+- Chưa kiểm trên giao diện thật. Việc tiếp theo: cậu thử và báo lỗi; quyết nhãn "Feed"/"Large"; thêm nút 1-2-3-4-X cho số lớp nếu muốn.
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 00. (Xong 2026-12-03) Cache busting: script push gắn `?v=<băm>` vào import. Cậu tự kiểm khi đăng nhập: Save album, Edit Glaze, ô FIRING của Collection, phí nung trên dự án.
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).

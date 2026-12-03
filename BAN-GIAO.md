@@ -1,6 +1,6 @@
 # MENGOOMS: bàn giao (đọc file này trước khi làm gì)
 
-Cập nhật: 2026-12-03 (cuối phiên). Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
+Cập nhật: 2026-12-04 (cuối phiên). Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
 
 ## Dự án là gì
 - MENGOOMS: bản clone web của app gốc (tên cũ Pottery Pal), ES modules thuần, không bước build.
@@ -48,6 +48,9 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**Chốt phiên 2026-12-04, đã đẩy GitHub tới 9e84526** (72 file JS, 0 lỗi cú pháp). Phiên này (từ 2026-12-03 sau cùng): Duplicate ở mọi thẻ (món, collection, men, lò, đất, test tile); dán ảnh Ctrl+V vào mọi chỗ có ảnh; kiểu xem List/Cards/Feed ở My Pieces, Glaze Library (4 tab), Clay Library, Feed hai cột trên máy tính và ẩn trên điện thoại (<900px); ảnh thẻ và ảnh hover nét; ⋯ menu cho thẻ Clay và Test Tile; ô Method thành thẻ icon (3 thẻ đầu + More/Less) với 5 method mới Sponge, Splatter, Stipple, Trail, Bubble (`js/ui/method-icons.js`; g/100 cm² mặc định 1.0/0.5/1.0/0.5/1.0 là số giả định); thumbnail men trong danh sách chọn men và thẻ glaze của món; trình xem ảnh thành carousel vuốt ngang. Mọi đợt đã qua audit chéo (reviewer) trừ phần Duplicate ban đầu và Feed 2 cột.
+Chưa kiểm trên giao diện thật (không đăng nhập được trên Pages): tất cả các mục trên, nhất là vuốt carousel trên iPhone/Android, thẻ Method, thumbnail trong menu chọn men. Chờ cậu quyết: đổi nhãn kiểu xem "Feed" thành "Large" (trùng chữ với bộ lọc Feed ở Test Tiles); xóa clay có xóa dòng chi phí đi kèm không; dán ảnh riêng từng mục trong collection (chưa làm). Việc tồn: ảnh lỗi làm lệch chỉ số trong lightbox (có từ trước); ảnh cũ chưa có bản gốc vẫn mờ; ô "Number of layers/coats" dạng nút 1-2-3-4-X như bản gốc chưa làm.
+
 **2026-12-03 (sau cùng):** thêm Duplicate vào menu ba chấm (món, collection, men, lò nung). Chưa thử khi đăng nhập. Chưa có cho Clays, Test Tiles, Combinations (thẻ chưa có menu ba chấm), cần cậu quyết. Push chạy bằng `-ExecutionPolicy Bypass` vì máy chặn script (cậu cho phép ngày 2026-12-03).
 
 **Chốt phiên 2026-12-03 (tối), đã đẩy GitHub tới de2c55d** (70 file JS, 0 lỗi cú pháp). Phiên này: icon Glazes/Clays và icon đầu mục Settings (Phosphor); popup sửa lớp men nhỏ gọn; màu chủ đạo #5a636c, nền trang #f5f5f5, thẻ trắng; nút X xóa ảnh có confirm và Undo, kéo thả thứ tự mọi album, confirm cho mọi chức năng xóa; bỏ ô AI keywords; PWA cho iPhone; sửa đăng nhập Drive, ẩn tạo tài khoản khi máy trống, logo, nút Reload app; About lên đầu Settings; bộ lọc và sort giá cho Clay Library; nút sort cho My Pieces, Glazes (Individual, Combinations, Test Tiles); icon đầu dòng menu + của Glaze Library; trang chi tiết men có album PHOTOS luôn hiện (nút Save photos), giá COST /50 ml, ẩn RESULTS khi có album; nút thao tác thẻ là ba vòng tròn rỗng ở góc trên phải; dán ảnh Ctrl+V vào album. Chi tiết từng dòng: `docs/state/CHANGELOG_COMPACT.md`.
