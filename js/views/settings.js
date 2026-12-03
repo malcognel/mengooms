@@ -15,6 +15,7 @@ import { Money } from '../core/money.js';
 import { openTwoFactor } from '../ui/two-factor.js';
 import { openHelpfulTips } from './helpful-tips.js';
 import { LibrarySheets } from './library-sheets.js';
+import { openGlazeRules } from './glaze-rules-sheet.js';
 import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js';
 
 const go = (hash) => Router.navigate(hash);
@@ -47,7 +48,8 @@ function draw(data) {
       ${picker('set-method', 'Default Method', Prefs.get('onboardingDefaultFormingMethod'))}
       ${link('#kilns', 'My Kilns')}${link('#community', 'Community')}</div></div>
     <div class="section"><div class="section-title">Materials Tracking</div><div class="group">
-      ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}</div></div>
+      ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}
+      <button type="button" class="row row-link row-btn" id="set-glaze-rules"><span class="grow"><span>Glaze Usage Rules</span><span class="caption">How much glaze each method uses, for glaze cost</span></span>${icon('chevronRight', 14)}</button></div></div>
     <div class="section"><div class="section-title">Stats</div><div class="group">
       ${[['Projects', counts.projects], ['Glazes', counts.glazes], ['Kilns', counts.studios], ['Clays', counts.clays]]
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
@@ -88,6 +90,7 @@ function draw(data) {
   };
   bindSegmented(host, 'set-appearance', (v) => setPref({ appAppearance: v }, false));
   $('set-tips').onclick = () => openHelpfulTips();
+  $('set-glaze-rules').onclick = () => openGlazeRules();
   $('set-rate').onchange = (e) => { e.target.value = Money.setRate(e.target.value); };
   $('set-ai-url').onchange = (e) => { AiConfig.set({ url: e.target.value.trim() }); };
   $('set-ai-token').onchange = (e) => { AiConfig.set({ token: e.target.value.trim() }); };

@@ -6,6 +6,7 @@ import { Router } from '../core/router.js';
 import { Images } from '../core/images.js';
 import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js';
 import { Library } from '../data/library.js';
+import { GlazeUsage } from '../data/glaze-usage.js';
 import {
   glazeContext, time, projectStage, stageConfig, stageChip, applicationSummary,
 } from '../data/derive.js';
@@ -78,12 +79,25 @@ const apps = () => [...(st.ctx.appsByProject[st.p.id] || [])].sort((a, b) => (a.
 const clayOf = () => st.clays.find((c) => c.name === st.draft.clay_body) || null;
 const kilnOf = () => st.kilns.find((k) => k.name === st.draft.studio_name) || null;
 
-function estCost(p) {
+function clayCost(p) {
   const c = st.costs.find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
   if (!c) return 0;
   const lbs = totalOz(p) / 16;
   return c.unit === 'kg' ? c.cost_per_unit * lbs * 0.453592 : c.cost_per_unit * lbs;
 }
+
+/** Tổng men ước lượng của mọi lần tráng trên món: { dryG, ml, cost, priced, unpriced } hoặc null khi chưa có kích thước. */
+function glazeTotals(p) {
+  const rules = GlazeUsage.rules();
+  const list = apps().map((a) => GlazeUsage.estimate(a, p, st.ctx.glazesById[a.glaze_id], rules)).filter(Boolean);
+  if (!list.length) return null;
+  return {
+    dryG: list.reduce((s, e) => s + e.dryG, 0), ml: list.reduce((s, e) => s + e.ml, 0),
+    cost: list.reduce((s, e) => s + (e.cost || 0), 0), unpriced: list.filter((e) => e.cost == null).length,
+  };
+}
+
+function estCost(p) { return clayCost(p) + (glazeTotals(p)?.cost || 0); }
 
 // ---------- Markup ----------
 function draw() {
@@ -162,6 +176,12 @@ function aboutHtml() {
       ${row('DIMENSIONS', esc(dimsText(p)) || '—')}
       ${fired}${kilnHtml}
       ${row('CUSTOMER', esc(p.customer_tag))}${row('ORDER #', esc(p.order_number))}
+      ${(() => {
+    const gt = glazeTotals(p);
+    if (!gt) return '';
+    const note = gt.unpriced ? ` <span class="muted">(${gt.unpriced} without price)</span>` : '';
+    return row('GLAZE (EST.)', `${esc(GlazeUsage.describe(gt))}${gt.cost > 0 ? ` · ${Money.both(gt.cost)}` : ''}${note}`);
+  })()}
       ${cost > 0 ? row('EST. COST', Money.both(cost), 'terracotta') : ''}
       ${p.sale_price > 0 ? row('SALE PRICE', Money.both(p.sale_price), 'sage') : ''}
       ${profit !== null ? row('PROFIT', Money.both(profit), profit >= 0 ? 'sage' : 'danger') : ''}
@@ -220,14 +240,16 @@ export function firingHtml(list, v) {
       ${en.location ? `<span class="muted">${esc(en.location)}</span>` : ''}</div>`).join('')}</div></section>`;
 }
 
-export function glazeCard(a, ctx) {
+export function glazeCard(a, ctx, piece = null) {
   const g = ctx.glazesById[a.glaze_id];
   const shots = ctx.photosByApp[a.id] || [];
+  const use = piece ? GlazeUsage.estimate(a, piece, g) : null;
   return `<button type="button" class="ga-card" data-app="${a.id}">
     <div class="ga-head"><span class="ga-seq">#${a.sequence}</span>
       <span class="ga-name"><strong>${esc(g ? g.name : 'Unknown Glaze')}</strong>${g?.brand ? `<span>${esc(g.brand)}</span>` : ''}</span>
       <span class="caption">${dateOf(a.created_at, { month: 'short', day: 'numeric' })}</span></div>
     <div class="ga-summary">${esc(applicationSummary(a))}</div>
+    ${use ? `<div class="ga-summary ga-use">${esc(GlazeUsage.describe(use))}${use.cost != null ? ` · ${Money.vnd(use.cost)}` : ''}</div>` : ''}
     ${a.notes ? `<div class="ga-notes">${esc(a.notes)}</div>` : ''}
     ${a.result ? `<div class="ga-result">&#9733; ${esc(a.result)}</div>` : ''}
     ${shots.length ? `<div class="result-row">${shots.map((ph) => `<span class="result-img">${Images.tag(ph.thumbnail_path)}</span>`).join('')}</div>` : ''}
@@ -238,7 +260,8 @@ function glazesHtml() {
   const list = apps();
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">GLAZES</span>
       <button type="button" class="icon-link" id="pd-add-glaze" aria-label="Add glaze" style="margin-left:auto">${icon('plusCircle', 22)}</button></div>
-    ${list.length ? `<div class="ga-list">${list.map((a) => glazeCard(a, st.ctx)).join('')}</div>` : '<div class="caption">No glazes applied yet</div>'}</section>`;
+    ${list.length ? `<div class="ga-list">${list.map((a) => glazeCard(a, st.ctx, st.draft)).join('')}</div>` : '<div class="caption">No glazes applied yet</div>'}
+    ${list.length && !(GlazeUsage.area(st.draft) > 0) ? '<div class="caption">Add the dimensions to estimate how much glaze each layer uses.</div>' : ''}</section>`;
 }
 
 function galleryHtml() {

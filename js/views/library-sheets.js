@@ -213,7 +213,7 @@ export const LibrarySheets = {
   async newGlaze() {
     const materials = await Library.materials();
     return new Promise((resolve) => {
-      const state = { image: null, foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g' };
+      const state = { image: null, foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml' };
       openSheet({
         title: 'New Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -235,6 +235,18 @@ export const LibrarySheets = {
             </div>
           </div>
           <div id="ng-recipe"></div>
+          <div>
+            <span class="field-label">COST</span>
+            <div class="field-toggle"><span>Track cost for this glaze</span>${toggle('ng-track', false)}</div>
+            <div id="ng-cost" hidden>
+              <div class="cost-line">
+                <span class="unit">₫</span><input class="field" id="ng-cost-val" inputmode="decimal" placeholder="0">
+                <span class="unit">for</span><input class="field" id="ng-cost-pack" inputmode="decimal" placeholder="1" value="473" aria-label="Pack size">
+                ${selectField('ng-cost-unit', Pack.GLAZE_UNITS, 'ml')}
+              </div>
+              <div class="caption">Price of one pack and its size, for example 250.000 ₫ for 473 ml, or 120.000 ₫ for 500 g of dry glaze.</div>
+            </div>
+          </div>
           ${photoField('ng')}
           <div><label class="field-label" for="ng-notes">NOTES</label><textarea class="textarea" id="ng-notes"></textarea></div>
         </div>`,
@@ -246,6 +258,7 @@ export const LibrarySheets = {
             state.foodSafe = e.target.checked;
             el.querySelector('#ng-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
           };
+          el.querySelector('#ng-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#ng-cost').hidden = !state.trackCost; };
           bindPhoto(el, 'ng', state);
           bindTags(el, state);
           bindRecipe(el, state, materials);
@@ -285,6 +298,8 @@ export const LibrarySheets = {
             cone_temp: val(el, 'ng-cone'), is_food_safe: state.foodSafe, notes: val(el, 'ng-notes'),
             tags_raw: state.tags.length ? state.tags.join(',') : null,
           });
+          const f = state.trackCost && Pack.fields(val(el, 'ng-cost-val'), val(el, 'ng-cost-pack'), val(el, 'ng-cost-unit'));
+          if (f) Object.assign(glaze, { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit });
           if (state.image) {
             const paths = await Images.save('glaze', glaze.id, state.image);
             glaze.display_image_path = paths.imagePath;

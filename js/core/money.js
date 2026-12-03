@@ -45,12 +45,16 @@ export const Money = {
  */
 export const Pack = {
   UNITS: ['g', 'kg', 'lb'],
+  /** Men còn bán theo thể tích (chai ml, can L): giá quy về mỗi L. */
+  GLAZE_UNITS: ['g', 'kg', 'lb', 'ml', 'L'],
   /** Returns the record fields, or null when the price or size is not above 0. */
   fields(price, size, unit) {
     const p = Money.parse(price);
     const n = Money.parse(size) || 1;
     if (!(p > 0) || !(n > 0)) return null;
-    const per = unit === 'g' ? { cost_per_unit: (p / n) * 1000, unit: 'kg' } : { cost_per_unit: p / n, unit };
+    const per = unit === 'g' ? { cost_per_unit: (p / n) * 1000, unit: 'kg' }
+      : unit === 'ml' ? { cost_per_unit: (p / n) * 1000, unit: 'L' }
+        : { cost_per_unit: p / n, unit };
     return { ...per, pack_price: p, pack_size: n, pack_unit: unit };
   },
   /** "12.5 kg = 500.000 ₫", or '' when the record has no pack or it is a single unit. */

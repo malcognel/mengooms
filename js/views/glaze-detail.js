@@ -67,8 +67,8 @@ function costHtml() {
     return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
       <div class="cost-line"><span class="unit">₫</span><input class="field" id="gd-cost" inputmode="decimal" placeholder="0" value="${has ? esc(g.cost_price ?? g.cost_per_unit) : ''}">
         <span class="unit">for</span><input class="field" id="gd-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(g.cost_pack ?? 1) : 1}" aria-label="Pack size">
-        ${selectField('gd-cost-unit', Pack.UNITS, g.cost_pack_unit || g.cost_unit || 'kg')}</div>
-      <div class="caption">Price of one pack and its size, for example 120.000 ₫ for 500 g.</div></section>`;
+        ${selectField('gd-cost-unit', Pack.GLAZE_UNITS, g.cost_pack_unit || g.cost_unit || 'kg')}</div>
+      <div class="caption">Price of one pack and its size, for example 120.000 ₫ for 500 g, or 250.000 ₫ for 473 ml.</div></section>`;
   }
   if (!has) return '';
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
