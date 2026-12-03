@@ -1,19 +1,20 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=81ee31da96';
-import { esc } from '../core/dom.js?v=81ee31da96';
-import { Store } from '../core/store.js?v=81ee31da96';
-import { Images } from '../core/images.js?v=81ee31da96';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=81ee31da96';
-import { Library } from '../data/library.js?v=81ee31da96';
-import { icon } from '../ui/icons.js?v=81ee31da96';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=81ee31da96';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=81ee31da96';
-import { Records } from '../data/records.js?v=81ee31da96';
-import { Firing } from '../data/firing.js?v=81ee31da96';
-import { LibrarySheets } from './library-sheets.js?v=81ee31da96';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=81ee31da96';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=81ee31da96';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=81ee31da96';
+import { Money, Pack } from '../core/money.js?v=dd58a99715';
+import { esc } from '../core/dom.js?v=dd58a99715';
+import { Store } from '../core/store.js?v=dd58a99715';
+import { Images } from '../core/images.js?v=dd58a99715';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=dd58a99715';
+import { Library } from '../data/library.js?v=dd58a99715';
+import { icon } from '../ui/icons.js?v=dd58a99715';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=dd58a99715';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=dd58a99715';
+import { Records } from '../data/records.js?v=dd58a99715';
+import { Firing } from '../data/firing.js?v=dd58a99715';
+import { LibrarySheets } from './library-sheets.js?v=dd58a99715';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=dd58a99715';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=dd58a99715';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=dd58a99715';
+import { layoutPref } from '../ui/layout-pref.js?v=dd58a99715';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -136,11 +137,13 @@ let clays = [];
 let costs = [];
 let photos = []; // ảnh album của đất (clay_id), 2026-12-03
 
+const clLayout = layoutPref('pp_clay_layout');
+
 function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-id="${esc(c.id)}" role="button" tabindex="0">
-    <span class="pj-thumb">${icon('shapes', 20)}${thumbImgs(c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
+    <span class="pj-thumb">${icon('shapes', 20)}${thumbImgs(clLayout.get() === 'cards' ? c.image_path || c.thumbnail_path : c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -168,7 +171,8 @@ function draw() {
   const sortLabel = SORTS.find((s) => s.v === state.sort)?.l;
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Clay Library</h1>
-      <button type="button" class="btn btn-primary btn-sm" id="cl-new">${icon('plus', 14)} Clay</button></div>
+      <span class="head-actions"><button type="button" class="icon-btn" id="cl-layout" aria-label="Change view" aria-haspopup="menu">${icon(clLayout.get() === 'list' ? 'list' : 'cards', 17)}</button>
+      <button type="button" class="gz-add-btn" id="cl-new" aria-label="Add clay" title="Add clay">${icon('plus', 18)}</button></span></div>
     <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="cl-q" placeholder="Search clays…" value="${esc(state.search)}" aria-label="Search clays">
       <button type="button" class="search-clear" id="cl-q-clear" aria-label="Clear search" ${state.search ? '' : 'hidden'}>${icon('xCircle', 16)}</button>
@@ -179,7 +183,7 @@ function draw() {
       ${fires.map((f) => `<button type="button" class="pj-chip ${state.fire === f.v ? 'is-on' : ''}" aria-pressed="${state.fire === f.v}" data-fire="${f.v}">${esc(f.l)}</button>`).join('')}
     </div>
     <div class="lb-list">${list.length
-    ? `<div class="pj-count caption">${list.length} of ${clays.length} clay${clays.length === 1 ? '' : 's'}</div><div class="pj-grid">${list.map(card).join('')}</div>`
+    ? `<div class="pj-count caption">${list.length} of ${clays.length} clay${clays.length === 1 ? '' : 's'}</div><div class="pj-grid ${clLayout.get() === 'cards' ? 'pj-grid--big' : ''}">${list.map(card).join('')}</div>`
     : emptyHtml(q || state.fire !== 'all' || activeCount()
       ? { icon: 'search', title: 'No matches', text: q ? `Nothing matches "${state.search.trim()}".` : activeCount() ? 'No clay fits these filters. Try removing one.' : `No ${Firing.label(state.fire === 'none' ? '' : state.fire).toLowerCase()} clays yet.` }
       : { icon: 'shapes', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
@@ -188,6 +192,10 @@ function draw() {
   const fclear = host.querySelector('#cl-fclear');
   if (fclear) fclear.onclick = () => { state.filters = {}; draw(); };
   host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
+  const layoutBtn = host.querySelector('#cl-layout');
+  layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: ['cards', 'list'].map((v) => ({
+    label: v === 'cards' ? 'Cards' : 'List', selected: clLayout.get() === v, onSelect: () => { clLayout.set(v); draw(); },
+  })) }]);
   const sortBtn = host.querySelector('#cl-sort');
   sortBtn.onclick = (e) => {
     e.stopPropagation();

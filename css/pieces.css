@@ -310,3 +310,11 @@ label.row { cursor: pointer; }
   background: rgb(255 255 255 / .9); color: #333;
 }
 .pj-grid--big .pj-check { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px; border-radius: 50%; background: rgb(255 255 255 / .9); }
+/* Cards lớn dùng cho Glazes (Individual, Combinations) và Clays: nút chấm/ẩn góc ảnh, bỏ mũi tên cuối thẻ. */
+.pj-grid--big .pj-card > [data-hide] {
+  position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; padding: 6px; border-radius: 50%;
+  background: rgb(255 255 255 / .9); color: #333;
+}
+.pj-grid--big .pj-card > svg { display: none; }
+.pj-grid--big .pj-main { padding-bottom: 14px; }
+.pj-grid--big .pj-next + .pj-main, .pj-grid--big .pj-main:has(+ .pj-next) { padding-bottom: 4px; }

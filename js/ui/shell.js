@@ -1,7 +1,7 @@
 // App shell: collapsible sidebar on wide screens, floating bottom tab bar on narrow ones (like the iPhone app).
-import { icon } from './icons.js?v=81ee31da96';
-import { APP } from '../data/constants.js?v=81ee31da96';
-import { navGroupOf } from '../core/router.js?v=81ee31da96';
+import { icon } from './icons.js?v=dd58a99715';
+import { APP } from '../data/constants.js?v=dd58a99715';
+import { navGroupOf } from '../core/router.js?v=dd58a99715';
 
 const COLLAPSED_KEY = 'pp_sidebar_collapsed';
 const narrow = window.matchMedia('(max-width: 899px)');
