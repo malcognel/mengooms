@@ -76,6 +76,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Album ảnh cho men, đất, món: chọn ảnh bìa, ảnh hover (đổi khi rê chuột lên thẻ), bấm ảnh xem album (ADR-009, `js/ui/album.js`). Số file JS: 67, 0 lỗi cú pháp. Chưa thử Save thật khi đăng nhập.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
+00. (Mới, 2026-12-03) Cậu quyết có làm cache busting (số phiên bản trên đường dẫn module) không: lần push album gây trang trắng ở Chrome vì trộn `album.js` cũ với `clays.js` mới. Cậu tự kiểm khi đăng nhập: Save album, Edit Glaze, ô FIRING của Collection, phí nung trên dự án.
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
 2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Đã kiểm 7 trang con thật trên localhost ở 375px. Chưa xem trên iPhone thật.
