@@ -340,6 +340,7 @@ export const LibrarySheets = {
         root.innerHTML = `
           ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
             <div class="row"><span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(detail(l))}</span></span>
+            <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit ${esc(l.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${pending.length && !editing ? 'Add Another Layer' : 'Glaze'}</div>
             <div class="group">${glazes.length ? `
@@ -371,6 +372,8 @@ export const LibrarySheets = {
         if (!editing) sheet.setCancelLabel(st.added ? 'Skip' : 'Cancel');
 
         root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { pending.splice(+b.dataset.rm, 1); render(); }; });
+        // Bút chì (2026-12-03): mở popup sửa riêng lớp đã thêm, chồng lên sheet này.
+        root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await this.glazeLayers({ glazes, pending, forTile, editIndex: +b.dataset.edit }); render(); }; });
         root.querySelectorAll('[data-loc]').forEach((b) => { b.onclick = () => { st.location = b.dataset.loc; render(); }; });
         root.querySelectorAll('[data-method]').forEach((b) => { b.onclick = () => { st.method = b.dataset.method; render(); }; });
         const notes = root.querySelector('#gl-notes');

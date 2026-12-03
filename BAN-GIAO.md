@@ -84,7 +84,7 @@ Còn dở hoặc chưa kiểm:
 - **Làm nốt (2026-12-03):** Collection có MATERIAL COST và ước lượng men (tính từng item, gộp dòng); cân nặng Wet/Fired (cần điền "Weight lost wet → fired" trong Settings > Glaze Usage Rules, mặc định để trống); số hình học (7%, 12%, thành, đế, chân, quai) sửa được trong Settings; chế độ sửa trực tiếp trang dự án và Collection có ô độ dày, quai, Measured, Weighed. Đã kiểm trên localhost. Chưa xem trên iPhone thật.
 - **Quy tắc ở Settings (2026-12-03):** mọi số của cách tính men và đất (lượng men theo cách tráng, vùng tráng, SG, chất rắn, co ngót, độ dày, chân, quai, hao hụt cân, hệ số công thức theo hình dáng) sửa trong Settings > Glaze Usage Rules; nhóm hình dáng của từng form sửa trong Settings > Forms. Lưu ý khi thử: dọn cả `pp_prefs` trong localStorage.
 - **Ví dụ tính trong Settings (2026-12-03):** Glaze Usage Rules có mục "Ví dụ tính từng bước" bằng tiếng Việt, tính lại ngay theo số đang gõ. Cột % lost đang 0 là có chủ ý (bảng số của cậu đã là lượng dùng thực tế).
-- **Sửa lớp men trong Test Tile (2026-12-03):** nút bút chì ở từng lớp trong form New/Edit Test Tile, mở popup sửa riêng lớp đó. Đã kiểm trên localhost. Chưa thử lưu cả tile sau khi sửa.
+- **Sửa lớp men trong Test Tile (2026-12-03):** nút bút chì ở từng lớp trong form New/Edit Test Tile, mở popup sửa riêng lớp đó. Đã kiểm trên localhost, kể cả lưu cả tile sau khi sửa. Danh sách "Added Glazes" trong sheet Add Glaze Layer cũng có bút chì (dùng chung cho Test Tile, New Piece, New Collection).
 
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
