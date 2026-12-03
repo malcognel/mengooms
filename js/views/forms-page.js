@@ -1,14 +1,14 @@
 // Settings > Forms: thêm, sửa, xóa dạng FORM gốm và nhóm của nó (js/data/forms.js). Lưu theo tài khoản (Prefs 'formList').
 // Đổi tên một form thì các món, collection, món trong collection đang dùng tên cũ được đổi theo.
 // Xóa một form thì các món đang dùng vẫn giữ chữ cũ (hiện ở mục "Current" khi chọn Form).
-import { esc } from '../core/dom.js?v=1148dbfb1f';
-import { Store } from '../core/store.js?v=1148dbfb1f';
-import { Router } from '../core/router.js?v=1148dbfb1f';
-import { formGroups, Forms, SHAPES, SHAPE_LABELS } from '../data/forms.js?v=1148dbfb1f';
-import { icon } from '../ui/icons.js?v=1148dbfb1f';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=1148dbfb1f';
-import { toggle } from '../ui/controls.js?v=1148dbfb1f';
-import { mount, backHeader, bindBack } from './support.js?v=1148dbfb1f';
+import { esc } from '../core/dom.js?v=597f3025e6';
+import { Store } from '../core/store.js?v=597f3025e6';
+import { Router } from '../core/router.js?v=597f3025e6';
+import { formGroups, Forms, SHAPES, SHAPE_LABELS } from '../data/forms.js?v=597f3025e6';
+import { icon } from '../ui/icons.js?v=597f3025e6';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=597f3025e6';
+import { toggle } from '../ui/controls.js?v=597f3025e6';
+import { mount, backHeader, bindBack } from './support.js?v=597f3025e6';
 
 const clone = (groups) => groups.map((g) => ({ title: g.title, items: g.items.map((f) => ({ ...f })) }));
 

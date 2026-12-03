@@ -13,13 +13,13 @@
 
 :root {
   /* Moon / Light */
-  --moon-piccolo: #4e46b4;
-  --moon-jiren: #e9e8f6;
+  --moon-piccolo: #5a636c; /* xanh xám chủ đạo (cậu chọn 2026-12-03) */
+  --moon-jiren: #e3e6e9;
   --moon-hit: #40a69f;
   --moon-heles: rgba(0, 0, 0, 0.04);
-  --moon-beerus: #e2e2e2;
-  --moon-goku: #f5f5f5;
-  --moon-gohan: #ffffff;
+  --moon-beerus: #e4dfd5;
+  --moon-goku: #ede8df;
+  --moon-gohan: #f7f4ef; /* nền be thay cho trắng (cậu chọn 2026-12-03) */
   --moon-zeno: rgba(0, 0, 0, 0.56);
   --moon-bulma: #000000;
   --moon-trunks: #595d62;
@@ -44,7 +44,7 @@
   --text-3: var(--moon-zeno);
   --border: var(--moon-beerus);
   --accent: var(--moon-piccolo);
-  --accent-hover: #3f3993;
+  --accent-hover: #4a525a;
   --accent-soft: var(--moon-jiren);
   --danger: var(--moon-dodoria);
   --success: var(--moon-roshi);
@@ -77,7 +77,7 @@
   --shadow-lg: 0 8px 24px -6px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 32px 32px -8px rgba(0, 0, 0, 0.08), 0 0 32px -8px rgba(0, 0, 0, 0.12), 0 0 1px rgba(0, 0, 0, 0.2);
   /* Vòng focus Moon: 4px, piccolo 20%. */
-  --focus-ring: 0 0 0 4px rgba(78, 70, 180, 0.2);
+  --focus-ring: 0 0 0 4px rgba(90, 99, 108, 0.25);
   /* Thang chữ Moon (cỡ / dòng): xs 12/16, sm 14/20, md 16/24, lg 18/28, xl 20/28, 2xl 24/32, 3xl 32/40, 5xl 48/56. */
   --fs-xs: 12px; --fs-sm: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 32px;
 
@@ -94,7 +94,8 @@
 /* Moon / Dark. Khai báo một lần cho cả [data-theme="dark"] và chế độ System. */
 :root[data-theme="dark"],
 :root:not([data-theme="light"]).is-system-dark {
-  --moon-jiren: #201d41;
+  --moon-piccolo: #707a84; /* sáng hơn một chút để đọc được trên nền tối, chữ trắng trên nút vẫn đủ rõ */
+  --moon-jiren: #262b30;
   --moon-heles: rgba(255, 255, 255, 0.08);
   --moon-beerus: #444444;
   --moon-goku: #0b0b0b;
@@ -104,7 +105,7 @@
   --moon-goten: #ffffff;
 
   --text-2: rgba(255, 255, 255, 0.72);
-  --accent-hover: #6159d3;
+  --accent-hover: #8d97a1;
   --fill: rgba(255, 255, 255, 0.1);
   --fill-strong: rgba(255, 255, 255, 0.18);
   --stage-planning: var(--moon-trunks);
