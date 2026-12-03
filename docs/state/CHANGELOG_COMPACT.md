@@ -124,3 +124,4 @@ Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-
 | 2026-12-03 | `views/settings.js`, `ui/icons-phosphor.js`, `css/components.css` | Mỗi mục Settings có icon ở tiêu đề (Phosphor: listChecks, sliders, cube, chartBar, info, palette, coins, sparkle, cloudArrowUp, lifebuoy, person); `.section-title` thành flex | Cậu yêu cầu |
 | 2026-12-03 | `views/library-sheets.js` | Sheet Edit Glaze Layer (bút chì) dùng cỡ medium (vừa nội dung) thay cho large; Add Glaze Layer giữ large | Cậu muốn popup nhỏ hơn khi sửa layer |
 | 2026-12-03 | `ui/overlay.js`, `css/components.css`, `views/library-sheets.js` | Thêm `size: 'compact'` (rộng tối đa 440px, chip tự xuống dòng); Edit Glaze Layer dùng compact (trước đó medium vẫn rộng 560px) | Cậu báo popup sửa layer vẫn to |
+| 2026-12-03 | `css/components.css` | `.sheet--compact` thấp hơn sheet cha (tối đa 640px, trừ 140px màn hình) | Popup sửa layer cao bằng sheet cha, cậu muốn thấp hơn |

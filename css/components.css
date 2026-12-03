@@ -13,7 +13,8 @@
   animation: rise-in 0.2s ease-out;
 }
 .sheet--large { height: calc(100dvh - 40px); }
-.sheet--compact { max-width: 440px; }
+.sheet--compact { max-width: 440px; max-height: calc(100dvh - 120px); }
+@media (min-width: 700px) { .sheet--compact { max-height: min(640px, calc(100dvh - 140px)); } }
 .sheet--compact .chips { flex-wrap: wrap; overflow: visible; }
 @media (min-width: 700px) {
   .sheet-backdrop { align-items: center; padding: 24px; }
