@@ -1,24 +1,24 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc } from '../core/dom.js?v=c1e5d32e19';
-import { Store } from '../core/store.js?v=c1e5d32e19';
-import { Router } from '../core/router.js?v=c1e5d32e19';
-import { Auth } from '../core/auth.js?v=c1e5d32e19';
-import { Prefs } from '../core/prefs.js?v=c1e5d32e19';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=c1e5d32e19';
-import { Library } from '../data/library.js?v=c1e5d32e19';
-import { icon } from '../ui/icons.js?v=c1e5d32e19';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=c1e5d32e19';
-import { segmented, bindSegmented } from '../ui/controls.js?v=c1e5d32e19';
-import { AiConfig, aiHealth } from '../core/ai.js?v=c1e5d32e19';
-import { Money } from '../core/money.js?v=c1e5d32e19';
-import { openTwoFactor } from '../ui/two-factor.js?v=c1e5d32e19';
-import { openHelpfulTips } from './helpful-tips.js?v=c1e5d32e19';
-import { LibrarySheets } from './library-sheets.js?v=c1e5d32e19';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=c1e5d32e19';
-import { openFiringCosts } from './firing-cost-sheet.js?v=c1e5d32e19';
-import { formGroups } from '../data/forms.js?v=c1e5d32e19';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=c1e5d32e19';
+import { esc, reloadApp } from '../core/dom.js?v=b1167f1019';
+import { Store } from '../core/store.js?v=b1167f1019';
+import { Router } from '../core/router.js?v=b1167f1019';
+import { Auth } from '../core/auth.js?v=b1167f1019';
+import { Prefs } from '../core/prefs.js?v=b1167f1019';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=b1167f1019';
+import { Library } from '../data/library.js?v=b1167f1019';
+import { icon } from '../ui/icons.js?v=b1167f1019';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=b1167f1019';
+import { segmented, bindSegmented } from '../ui/controls.js?v=b1167f1019';
+import { AiConfig, aiHealth } from '../core/ai.js?v=b1167f1019';
+import { Money } from '../core/money.js?v=b1167f1019';
+import { openTwoFactor } from '../ui/two-factor.js?v=b1167f1019';
+import { openHelpfulTips } from './helpful-tips.js?v=b1167f1019';
+import { LibrarySheets } from './library-sheets.js?v=b1167f1019';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=b1167f1019';
+import { openFiringCosts } from './firing-cost-sheet.js?v=b1167f1019';
+import { formGroups } from '../data/forms.js?v=b1167f1019';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=b1167f1019';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -57,7 +57,8 @@ function draw(data) {
     <div class="section"><div class="section-title">${icon('chartBar', 16)}<span>Stats</span></div><div class="group">
       ${[['Projects', counts.projects], ['Glazes', counts.glazes], ['Kilns', counts.studios], ['Clays', counts.clays], ['Forms', formCount]]
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
-    <div class="section"><div class="section-title">${icon('info', 16)}<span>About</span></div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
+    <div class="section"><div class="section-title">${icon('info', 16)}<span>About</span></div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div>
+      <button type="button" class="row row-link row-btn" id="set-reload"><span class="grow"><span>Reload app</span><span class="caption">Fetch the latest version. Your data stays.</span></span>${icon('refresh', 14)}</button></div></div>
     <div class="section"><div class="section-title">${icon('palette', 16)}<span>Appearance</span></div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>
     <div class="section"><div class="section-title">${icon('coins', 16)}<span>Currency</span></div><div class="group">
       <div class="row"><label class="row-label" for="set-rate">1 USD =</label><span class="row-value"><input class="row-input" id="set-rate" inputmode="decimal" autocomplete="off" value="${esc(Money.rate())}"><span class="unit">₫</span></span></div></div>
@@ -94,6 +95,7 @@ function draw(data) {
   };
   bindSegmented(host, 'set-appearance', (v) => setPref({ appAppearance: v }, false));
   $('set-tips').onclick = () => openHelpfulTips();
+  $('set-reload').onclick = () => reloadApp();
   $('set-glaze-rules').onclick = () => openGlazeRules();
   $('set-firing-costs').onclick = () => openFiringCosts();
   $('set-rate').onchange = (e) => { e.target.value = Money.setRate(e.target.value); };

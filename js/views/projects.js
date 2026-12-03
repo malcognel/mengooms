@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=c1e5d32e19';
-import { Store } from '../core/store.js?v=c1e5d32e19';
-import { Router } from '../core/router.js?v=c1e5d32e19';
-import { Images } from '../core/images.js?v=c1e5d32e19';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=c1e5d32e19';
-import { Library } from '../data/library.js?v=c1e5d32e19';
+import { esc, debounce } from '../core/dom.js?v=b1167f1019';
+import { Store } from '../core/store.js?v=b1167f1019';
+import { Router } from '../core/router.js?v=b1167f1019';
+import { Images } from '../core/images.js?v=b1167f1019';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=b1167f1019';
+import { Library } from '../data/library.js?v=b1167f1019';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=c1e5d32e19';
-import { icon } from '../ui/icons.js?v=c1e5d32e19';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=c1e5d32e19';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c1e5d32e19';
-import { deleteRecord } from './piece-actions.js?v=c1e5d32e19';
-import { StageSheets } from './stage-sheets.js?v=c1e5d32e19';
-import { openCombineSheet } from './combine-sheet.js?v=c1e5d32e19';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=c1e5d32e19';
+} from '../data/derive.js?v=b1167f1019';
+import { icon } from '../ui/icons.js?v=b1167f1019';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=b1167f1019';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=b1167f1019';
+import { deleteRecord } from './piece-actions.js?v=b1167f1019';
+import { StageSheets } from './stage-sheets.js?v=b1167f1019';
+import { openCombineSheet } from './combine-sheet.js?v=b1167f1019';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=b1167f1019';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 

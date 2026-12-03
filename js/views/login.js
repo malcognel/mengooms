@@ -1,12 +1,13 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { LANDING } from '../core/router.js?v=c1e5d32e19';
-import { Auth } from '../core/auth.js?v=c1e5d32e19';
-import { toast, confirmDialog } from '../ui/overlay.js?v=c1e5d32e19';
-import { FolderBackup } from '../core/folder-backup.js?v=c1e5d32e19';
-import { server } from '../mock/server.js?v=c1e5d32e19';
-import { DriveSync } from '../core/drive-sync.js?v=c1e5d32e19';
-import { mount } from './support.js?v=c1e5d32e19';
+import { reloadApp } from '../core/dom.js?v=b1167f1019';
+import { LANDING } from '../core/router.js?v=b1167f1019';
+import { Auth } from '../core/auth.js?v=b1167f1019';
+import { toast, confirmDialog } from '../ui/overlay.js?v=b1167f1019';
+import { FolderBackup } from '../core/folder-backup.js?v=b1167f1019';
+import { server } from '../mock/server.js?v=b1167f1019';
+import { DriveSync } from '../core/drive-sync.js?v=b1167f1019';
+import { mount } from './support.js?v=b1167f1019';
 
 export const LoginView = {
   async render() {
@@ -41,6 +42,7 @@ export const LoginView = {
           </form>
           ${(state.allowed || state.firstRun) && DriveSync.supported() ? `<div class="login-switch"><button type="button" id="from-drive">Already have an account? Find it in my Google Drive</button></div>` : ''}
           ${(state.allowed || state.firstRun) && FolderBackup.supported() ? `<div class="login-switch"><button type="button" id="from-folder">Already have an account on another device? Load it from your backup folder</button></div>` : ''}
+          <div class="login-switch"><button type="button" id="reload-app">Reload app</button></div>
           <div class="login-footer"><p>Your data is saved in this browser, separately for each account.</p></div>
         </div>
       </div>`;
@@ -60,6 +62,7 @@ export const LoginView = {
       showError('');
     };
 
+    host.querySelector('#reload-app').onclick = () => reloadApp();
     const fromDrive = host.querySelector('#from-drive');
     const runDrive = async () => {
       if (busy) return;

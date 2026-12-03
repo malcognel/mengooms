@@ -40,3 +40,12 @@ export const debounce = (fn, ms) => {
 
 export const byName = (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
 
+/**
+ * Tải lại app lấy bản mới nhất (app cài ở Màn hình chính của iPhone không có nút tải lại).
+ * Đổi địa chỉ bằng tham số r để trình duyệt hỏi lại máy chủ thay vì dùng bản đã nhớ. Dữ liệu không mất.
+ */
+export function reloadApp() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('r', String(Date.now()));
+  window.location.replace(url.href);
+}
