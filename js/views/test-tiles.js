@@ -1,23 +1,23 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=d8bbe9896d';
-import { Store } from '../core/store.js?v=d8bbe9896d';
-import { Images } from '../core/images.js?v=d8bbe9896d';
-import { Records } from '../data/records.js?v=d8bbe9896d';
-import { Library } from '../data/library.js?v=d8bbe9896d';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=d8bbe9896d';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=d8bbe9896d';
-import { icon } from '../ui/icons.js?v=d8bbe9896d';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=d8bbe9896d';
-import { segmented, bindSegmented } from '../ui/controls.js?v=d8bbe9896d';
-import { openLightbox } from '../ui/lightbox.js?v=d8bbe9896d';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=d8bbe9896d';
-import { emptyHtml } from './support.js?v=d8bbe9896d';
-import { LibrarySheets } from './library-sheets.js?v=d8bbe9896d';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=d8bbe9896d';
-import { oneOf, text } from '../core/ai.js?v=d8bbe9896d';
-import { duplicateTile } from './piece-actions.js?v=d8bbe9896d';
-import { layoutFix } from '../ui/layout-pref.js?v=d8bbe9896d';
+import { esc, fmtDate } from '../core/dom.js?v=dd30a0320f';
+import { Store } from '../core/store.js?v=dd30a0320f';
+import { Images } from '../core/images.js?v=dd30a0320f';
+import { Records } from '../data/records.js?v=dd30a0320f';
+import { Library } from '../data/library.js?v=dd30a0320f';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=dd30a0320f';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=dd30a0320f';
+import { icon } from '../ui/icons.js?v=dd30a0320f';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=dd30a0320f';
+import { segmented, bindSegmented } from '../ui/controls.js?v=dd30a0320f';
+import { openLightbox } from '../ui/lightbox.js?v=dd30a0320f';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=dd30a0320f';
+import { emptyHtml } from './support.js?v=dd30a0320f';
+import { LibrarySheets } from './library-sheets.js?v=dd30a0320f';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=dd30a0320f';
+import { oneOf, text } from '../core/ai.js?v=dd30a0320f';
+import { duplicateTile } from './piece-actions.js?v=dd30a0320f';
+import { layoutFix } from '../ui/layout-pref.js?v=dd30a0320f';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';

@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=d8bbe9896d';
-import { esc } from '../core/dom.js?v=d8bbe9896d';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=d8bbe9896d';
+import { Store } from '../core/store.js?v=dd30a0320f';
+import { esc } from '../core/dom.js?v=dd30a0320f';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=dd30a0320f';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 
@@ -110,6 +110,7 @@ export async function glazeContext() {
 /** The picture for a glaze card: its own, else a piece it was used on, else its newest test tile. */
 /** Đường dẫn ảnh nhỏ của từng men (id → path) để hiện thumbnail trong danh sách chọn men. */
 export async function glazeThumbs(glazes) {
+  if (!glazes.length) return {};
   const ctx = await glazeContext();
   const out = {};
   for (const g of glazes) out[g.id] = glazeImage(g, ctx, 'thumb') || '';
