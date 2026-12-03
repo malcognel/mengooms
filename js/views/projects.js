@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=cf0d2ff76f';
-import { Store } from '../core/store.js?v=cf0d2ff76f';
-import { Router } from '../core/router.js?v=cf0d2ff76f';
-import { Images } from '../core/images.js?v=cf0d2ff76f';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=cf0d2ff76f';
-import { Library } from '../data/library.js?v=cf0d2ff76f';
+import { esc, debounce } from '../core/dom.js?v=e26f55796f';
+import { Store } from '../core/store.js?v=e26f55796f';
+import { Router } from '../core/router.js?v=e26f55796f';
+import { Images } from '../core/images.js?v=e26f55796f';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=e26f55796f';
+import { Library } from '../data/library.js?v=e26f55796f';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=cf0d2ff76f';
-import { icon } from '../ui/icons.js?v=cf0d2ff76f';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=cf0d2ff76f';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=cf0d2ff76f';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=cf0d2ff76f';
-import { StageSheets } from './stage-sheets.js?v=cf0d2ff76f';
-import { openCombineSheet } from './combine-sheet.js?v=cf0d2ff76f';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=cf0d2ff76f';
+} from '../data/derive.js?v=e26f55796f';
+import { icon } from '../ui/icons.js?v=e26f55796f';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=e26f55796f';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e26f55796f';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=e26f55796f';
+import { StageSheets } from './stage-sheets.js?v=e26f55796f';
+import { openCombineSheet } from './combine-sheet.js?v=e26f55796f';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=e26f55796f';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -108,18 +108,20 @@ function matchesFilters({ kind, rec }) {
   return true;
 }
 
+/** Đường dẫn ảnh bìa: thumbnail; ở kiểu Cards lớn dùng ảnh gốc cho nét (thumbnail chỉ 200-300px). */
+const pick = (o) => (state.layout === 'cards' ? o.image_path || o.thumbnail_path : o.thumbnail_path || o.image_path);
 function thumbPath({ kind, rec }) {
   if (kind === 'project') {
     const p = displayPhoto(rec, ctx.photosByProject[rec.id]);
-    return p && (p.thumbnail_path || p.image_path);
+    return p && pick(p);
   }
   const ownList = ctx.photosByCollection[rec.id] || [];
   const own = (rec.display_photo_id && ownList.find((p) => p.id === rec.display_photo_id)) || [...ownList].sort(byPhotoOrder)[0];
-  if (own) return own.thumbnail_path || own.image_path;
+  if (own) return pick(own);
   const items = [...(ctx.itemsByCollection[rec.id] || [])].sort((a, b) => a.item_index - b.item_index);
   const chosen = rec.display_photo_item_index != null ? items.find((i) => i.item_index === rec.display_photo_item_index) : null;
   const item = chosen?.thumbnail_path || chosen?.image_path ? chosen : items.find((i) => i.thumbnail_path || i.image_path);
-  return item && (item.thumbnail_path || item.image_path);
+  return item && pick(item);
 }
 
 /** Ảnh hover của thẻ (2026-12-03): ảnh đã chọn trong trang món (hover_photo_id); chưa chọn thì ảnh kế tiếp sau ảnh bìa. */
@@ -127,10 +129,10 @@ function hoverPath(entry) {
   const { kind, rec } = entry;
   const list = (kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [];
   const p = rec.hover_photo_id && list.find((x) => x.id === rec.hover_photo_id);
-  if (p) return p.thumbnail_path || p.image_path;
+  if (p) return pick(p);
   const cover = thumbPath(entry);
   const next = [...list].sort(byPhotoOrder).find((x) => x.thumbnail_path !== cover && x.image_path !== cover);
-  return next ? next.thumbnail_path || next.image_path : null;
+  return next ? pick(next) : null;
 }
 
 /** Album của thẻ: ảnh bìa trước, rồi các ảnh khác (cũ trước). Collection chưa có ảnh riêng thì dùng ảnh các item. */

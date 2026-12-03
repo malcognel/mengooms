@@ -2,10 +2,10 @@
 // Cột: Main | NCC | giá | cho (số lượng) | đơn vị | giá quy đổi | link.
 // Lưu trong bản ghi: suppliers = [{ supplier, price, size, unit, url, is_default }].
 // Dòng có is_default (tối đa một) là giá dùng để tính MATERIAL COST; không còn ô giá riêng ở form.
-import { esc } from '../core/dom.js?v=cf0d2ff76f';
-import { Money, Pack } from '../core/money.js?v=cf0d2ff76f';
-import { icon } from './icons.js?v=cf0d2ff76f';
-import { confirmRemove } from './photo-tools.js?v=cf0d2ff76f';
+import { esc } from '../core/dom.js?v=e26f55796f';
+import { Money, Pack } from '../core/money.js?v=e26f55796f';
+import { icon } from './icons.js?v=e26f55796f';
+import { confirmRemove } from './photo-tools.js?v=e26f55796f';
 
 /** Chỉ nhận link http/https (không nhận javascript:, data:). Trả '' khi không hợp lệ. */
 export function safeUrl(u) {
