@@ -59,7 +59,7 @@ Cách làm: mở bản clone đang chạy trên GitHub Pages (`https://malcognel
 - **Projects:** chữ khớp ("My Pieces", 11 chip lọc cùng thứ tự, "No pieces yet", "Tap + to track your first piece"; đọc từ cây trang). Chưa đo vị trí và kích thước.
 - **Glazes, tab Test Tiles:** lệch 3 chỗ, đã sửa: (1) nút Add ở gốc là nút tròn cobalt chỉ có dấu +, clone là nút "+ Add" trắng; (2) tab Individual/Combinations/Test Tiles ở gốc là viên thuốc rộng vừa nội dung (~329px), tab chọn nền cobalt, clone kéo giãn hết cột; (3) bộ Feed/Favorites/Clay Body ở gốc gọn (~231px), clone kéo giãn.
 - **Đã kiểm lại trên mã thật** sau khi đẩy lên Pages (commit `fa1859a`): tabs 329px, Feed/Favorites/Clay Body 231px, nút Add 34px, nút là `.gz-add-btn`. Chưa kiểm màu và bo góc từng chi tiết. Community chưa so (là trang tạm).
-- **2026-12-03:** tab và Feed/Favorites/Clay Body đổi sang kích thước Moon (cậu chọn), nên không còn khớp 329px và 231px. Số đo mới ghi ở `BAN-GIAO.md` sau khi kiểm trên Pages.
+- **2026-12-03:** tab và Feed/Favorites/Clay Body đổi sang kích thước Moon (cậu chọn), nên không còn khớp 329px và 231px. Số đo mới (đợt 5, font DM Sans): tab 329x48px, Feed/Favorites/Clay Body 271x48px.
 
 ## 4. Lệch cách gọi "Piece" và "Project"
 Bản gốc dùng cả hai (đếm chuỗi trong 5 file chính: gốc 100 "project" và 26 "piece"; clone 60 và 35). Ví dụ: gốc "Delete Project", "Converted to project", "Remove & Create Project"; clone "Delete Piece?", "Converted to piece", "Remove & Create Piece", "Remove & Convert to Piece". Menu "New Piece", "Filter Pieces", "Edit Piece" khớp. Cần quyết một quy ước hoặc đổi theo từng chuỗi gốc.
