@@ -5,6 +5,7 @@ import { Prefs } from './core/prefs.js';
 import { Identity } from './core/identity.js';
 import { Router, LANDING } from './core/router.js';
 import { Shell } from './ui/shell.js';
+import { enableSelectSearch } from './ui/overlay.js';
 import { FolderBackup } from './core/folder-backup.js';
 import { DriveSync } from './core/drive-sync.js';
 import { registerRoutes } from './routes.js';
@@ -22,6 +23,7 @@ async function boot() {
   if (Auth.isLoggedIn() && !(await Auth.me())) Auth.signOut();
   await loadAccountState();
   Shell.init();
+  enableSelectSearch();
   FolderBackup.install();
   DriveSync.install();
   registerRoutes(Router);

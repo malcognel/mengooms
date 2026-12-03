@@ -82,24 +82,35 @@ export function openSheet({
 export const topSheet = () => sheets[sheets.length - 1];
 
 // ---------- Menu ----------
+/** Từ lúc menu có từ chừng này mục trở lên thì hiện ô tìm (và ô <select> dài mở menu có ô tìm). */
+export const MENU_SEARCH_MIN = 7;
+
+/** Chữ thường, bỏ dấu tiếng Việt, để "men" khớp "Mén", "do" khớp "Đỏ". */
+const fold = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+
 /**
  * Popover menu anchored to `anchor`.
  * sections: [{ title?, items: [{ label, sublabel?, icon?, selected?, destructive?, onSelect }] }]
+ * Menu có từ MENU_SEARCH_MIN mục trở lên thì có ô tìm ở đầu (lọc theo tên, chú thích và tên nhóm; Enter chọn mục đầu).
  */
-export function openMenu(anchor, sections, { align = 'right' } = {}) {
+export function openMenu(anchor, sections, { align = 'right', search } = {}) {
   closeMenu();
   const shown = sections.filter((s) => s.items.length);
+  const total = shown.reduce((n, s) => n + s.items.length, 0);
+  const withSearch = search ?? total >= MENU_SEARCH_MIN;
   const menu = document.createElement('div');
   menu.className = 'menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = shown.map((s, si) => `
+  menu.innerHTML = `${withSearch ? `<div class="menu-search">${icon('search', 14)}<input type="search" placeholder="Search…" aria-label="Search the list" autocomplete="off" spellcheck="false"></div>` : ''}
+    ${shown.map((s, si) => `<div class="menu-group" data-s="${si}">
     ${s.title ? `<div class="menu-section">${esc(s.title)}</div>` : si > 0 ? '<div class="menu-divider"></div>' : ''}
     ${s.items.map((it, ii) => `
-      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}">
+      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-q="${esc(fold(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
         <span class="menu-check">${it.selected ? '&#10003;' : ''}</span>
         ${it.icon ? `<span class="menu-icon">${icon(it.icon, 16)}</span>` : ''}
         <span class="menu-label">${esc(it.label)}${it.sublabel ? `<span class="menu-sub">${esc(it.sublabel)}</span>` : ''}</span>
-      </button>`).join('')}`).join('');
+      </button>`).join('')}</div>`).join('')}
+    ${withSearch ? '<div class="menu-empty" hidden>No matches</div>' : ''}`;
   document.body.append(menu);
 
   // Place under the anchor, or above it when there is little room below.
@@ -114,20 +125,76 @@ export function openMenu(anchor, sections, { align = 'right' } = {}) {
   if (up) menu.style.bottom = `${window.innerHeight - r.top + 4}px`;
   else menu.style.top = `${r.bottom + 4}px`;
 
+  const pick = (btn) => {
+    const item = shown[+btn.dataset.s].items[+btn.dataset.i];
+    closeMenu();
+    item.onSelect?.();
+  };
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('.menu-item');
     if (!btn) return;
     e.stopPropagation();
-    const item = shown[+btn.dataset.s].items[+btn.dataset.i];
-    closeMenu();
-    item.onSelect?.();
+    pick(btn);
   });
+
+  const input = menu.querySelector('.menu-search input');
+  if (input) {
+    menu.style.width = `${width}px`; // giữ bề rộng khi lọc bớt mục
+    const visible = () => [...menu.querySelectorAll('.menu-item')].filter((b) => !b.hidden);
+    input.addEventListener('input', () => {
+      const q = fold(input.value).trim();
+      const words = q.split(/\s+/).filter(Boolean);
+      menu.querySelectorAll('.menu-item').forEach((b) => { b.hidden = !words.every((w) => b.dataset.q.includes(w)); });
+      menu.querySelectorAll('.menu-group').forEach((g) => { g.hidden = !g.querySelector('.menu-item:not([hidden])'); });
+      // Khi đang lọc thì bỏ vạch ngăn giữa các nhóm cho gọn.
+      menu.querySelectorAll('.menu-divider').forEach((d) => { d.hidden = !!q; });
+      menu.querySelector('.menu-empty').hidden = visible().length > 0;
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); const first = visible()[0]; if (first) pick(first); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); visible()[0]?.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeMenu(); anchor.focus?.(); }
+    });
+  }
+
   const first = menu.querySelector('.is-selected') || menu.querySelector('.menu-item');
-  first?.focus({ preventScroll: true });
+  // Chuột: con trỏ vào ô tìm luôn. Cảm ứng: không tự bật bàn phím, chỉ cuộn tới mục đang chọn.
+  if (input && window.matchMedia?.('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  else first?.focus({ preventScroll: true });
   first?.classList.contains('is-selected') && first.scrollIntoView({ block: 'nearest' });
 
   activeMenu = { menu, anchor };
   setTimeout(() => document.addEventListener('mousedown', outsideMenu), 0);
+}
+
+/**
+ * Ô <select> có từ MENU_SEARCH_MIN lựa chọn trở lên: bấm chuột hoặc chạm thì mở menu có ô tìm thay cho danh sách gốc.
+ * Bàn phím (Tab rồi phím mũi tên) vẫn dùng danh sách gốc. Chọn xong thì gán value và phát 'input', 'change' như bình thường.
+ */
+export function enableSelectSearch() {
+  const open = (sel) => {
+    const opts = [...sel.options].filter((o) => !o.hidden);
+    openMenu(sel, [{ items: opts.map((o) => ({
+      label: o.textContent, selected: o.selected && (o.value !== '' || sel.selectedIndex === o.index),
+      onSelect: () => {
+        if (o.disabled) return;
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+    })) }], { align: 'left', search: true });
+  };
+  const handler = (e) => {
+    const sel = e.target.closest?.('select');
+    if (!sel || sel.disabled || sel.multiple || sel.options.length < MENU_SEARCH_MIN || e.button > 0) return;
+    e.preventDefault();
+    if (activeMenu?.anchor === sel) { closeMenu(); return; }
+    sel.focus({ preventScroll: true });
+    open(sel);
+  };
+  document.addEventListener('pointerdown', handler, true);
+  // Một số trình duyệt mở danh sách gốc ở mousedown dù pointerdown đã chặn.
+  document.addEventListener('mousedown', (e) => { if (e.target.closest?.('select')?.options.length >= MENU_SEARCH_MIN) e.preventDefault(); }, true);
 }
 
 function outsideMenu(e) {

@@ -49,6 +49,15 @@
   padding: 8px 8px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3);
 }
 .menu-divider { height: 1px; margin: 4px 0; background: var(--border); }
+/* Ô tìm ở đầu menu dài (overlay.js, MENU_SEARCH_MIN). Dính trên cùng khi cuộn. */
+.menu-search {
+  position: sticky; top: -4px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -4px -4px 4px; padding: 8px 12px;
+  border-bottom: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+}
+.menu-search input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-md); outline: none; }
+.menu-search input::-webkit-search-cancel-button { cursor: pointer; }
+.menu-empty { padding: 12px 8px; color: var(--text-2); font-size: var(--fs-sm); text-align: center; }
+.menu-item[hidden], .menu-group[hidden], .menu-divider[hidden] { display: none; }
 .menu-item {
   display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px;
   border: none; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 24px; text-align: left; cursor: pointer;
