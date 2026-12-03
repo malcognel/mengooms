@@ -11,7 +11,7 @@ import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js
 import { Records } from '../data/records.js';
 import { Firing } from '../data/firing.js';
 import { LibrarySheets } from './library-sheets.js';
-import { thumbImgs, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
@@ -51,7 +51,7 @@ function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-id="${esc(c.id)}" role="button" tabindex="0">
-    <span class="pj-thumb">${icon('stack', 20)}${thumbImgs(c.thumbnail_path || c.image_path, c.hover_thumbnail_path)}</span>
+    <span class="pj-thumb">${icon('stack', 20)}${thumbImgs(c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}

@@ -53,6 +53,20 @@ export function albumPaths(kind, owner, photos) {
   return all;
 }
 
+/**
+ * Ảnh hover trên thẻ (thumbnail): ảnh đã chọn làm hover; chưa chọn thì ảnh kế tiếp sau ảnh bìa trong album
+ * (2026-12-03, chủ dự án muốn rê chuột là thấy ảnh thứ hai). null khi album chỉ có một ảnh.
+ */
+export function albumHover(kind, owner, photos) {
+  if (owner.hover_thumbnail_path) return owner.hover_thumbnail_path;
+  const k = ALBUM_KINDS[kind];
+  const cover = [owner[k.thumb], owner[k.full]].filter(Boolean);
+  const next = (photos || []).filter((p) => p[k.link] === owner.id)
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .find((p) => !cover.includes(p.thumbnail_path) && !cover.includes(p.image_path));
+  return next ? next.thumbnail_path || next.image_path : null;
+}
+
 /** Trạng thái album để sửa trong sheet: { items: [{ key, photo, image, thumb, full, legacy }], cover, hover, removed }. */
 export function loadAlbum(kind, owner, photos) {
   const k = ALBUM_KINDS[kind];

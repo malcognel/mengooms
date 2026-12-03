@@ -105,11 +105,15 @@ function thumbPath({ kind, rec }) {
   return item && (item.thumbnail_path || item.image_path);
 }
 
-/** Ảnh hover của thẻ (2026-12-03): ảnh đã chọn trong trang món (hover_photo_id). */
-function hoverPath({ kind, rec }) {
+/** Ảnh hover của thẻ (2026-12-03): ảnh đã chọn trong trang món (hover_photo_id); chưa chọn thì ảnh kế tiếp sau ảnh bìa. */
+function hoverPath(entry) {
+  const { kind, rec } = entry;
   const list = (kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [];
   const p = rec.hover_photo_id && list.find((x) => x.id === rec.hover_photo_id);
-  return p ? p.thumbnail_path || p.image_path : null;
+  if (p) return p.thumbnail_path || p.image_path;
+  const cover = thumbPath(entry);
+  const next = [...list].sort((a, b) => time(a) - time(b)).find((x) => x.thumbnail_path !== cover && x.image_path !== cover);
+  return next ? next.thumbnail_path || next.image_path : null;
 }
 
 /** Album của thẻ: ảnh bìa trước, rồi các ảnh khác (cũ trước). Collection chưa có ảnh riêng thì dùng ảnh các item. */

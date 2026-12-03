@@ -17,7 +17,7 @@ import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overla
 import { toggle } from '../ui/controls.js';
 import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
 import { LibrarySheets } from './library-sheets.js';
-import { thumbImgs, bindAlbumThumbs, albumPaths } from '../ui/album.js';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js';
 import {
   TileState, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
 } from './test-tiles.js';
@@ -102,7 +102,7 @@ function glazeCard(g) {
   const tags = glazeTags(g);
   const sub = [g.brand, g.firing_range].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-glaze="${esc(g.id)}" role="link" tabindex="0">
-    <span class="pj-thumb">${icon('photo', 20)}${thumbImgs(glazeImage(g, ctx), g.hover_thumbnail_path)}</span>
+    <span class="pj-thumb">${icon('photo', 20)}${thumbImgs(glazeImage(g, ctx), albumHover('glaze', g, ctx.photos))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(g.name || 'Unnamed Glaze')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
