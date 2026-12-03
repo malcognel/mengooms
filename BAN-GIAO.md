@@ -67,6 +67,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **FORM dạng menu, diện tích men theo hình dáng (2026-12-03, đã đẩy GitHub tới 0ba5161, đã kiểm trên Pages):** danh sách ở `js/data/forms.js`, công thức ở `GlazeUsage.area`. Ô Glaze area (cm²) để nhập tay. Món cũ có form tự gõ giữ công thức cũ cho tới khi chọn form trong danh sách.
 
+- **Dropdown có ô tìm (2026-12-03, đã đẩy GitHub tới 5856252, đã kiểm trên Pages):** menu từ 7 mục và ô select từ 7 lựa chọn có ô Search (không phân biệt dấu, tên Form có tiếng Việt). Ngưỡng ở `MENU_SEARCH_MIN` trong `js/ui/overlay.js`. Chưa thử iPhone thật cho ô select.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
