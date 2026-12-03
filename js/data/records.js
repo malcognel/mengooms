@@ -1,5 +1,6 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js?v=a62d65036b';
+import { TIMED_METHODS } from './constants.js?v=fdb1bdc1b9';
+import { cleanSuppliers } from '../ui/suppliers.js?v=fdb1bdc1b9';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
@@ -108,6 +109,7 @@ export const Records = {
       color_fired: f.color_fired || '', shrinkage: f.shrinkage || '', is_food_safe: f.is_food_safe !== false,
       notes: f.notes || '', image_path: f.image_path ?? null, thumbnail_path: f.thumbnail_path ?? null,
       last_used_at: f.last_used_at ?? null,
+      suppliers: cleanSuppliers(f.suppliers), // bảng nhà cung cấp (2026-12-03)
     };
   },
 
@@ -117,6 +119,7 @@ export const Records = {
       cone_temp: f.cone_temp || 'Cone 6', is_food_safe: !!f.is_food_safe, notes: f.notes || '',
       tags_raw: f.tags_raw || null, display_image_path: f.display_image_path ?? null,
       display_thumbnail_path: f.display_thumbnail_path ?? null,
+      suppliers: cleanSuppliers(f.suppliers), // bảng nhà cung cấp (2026-12-03)
     };
   },
 

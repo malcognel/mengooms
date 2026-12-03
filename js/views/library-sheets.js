@@ -1,23 +1,24 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=a62d65036b';
-import { esc } from '../core/dom.js?v=a62d65036b';
-import { Store } from '../core/store.js?v=a62d65036b';
-import { Router } from '../core/router.js?v=a62d65036b';
-import { Images } from '../core/images.js?v=a62d65036b';
-import { Records } from '../data/records.js?v=a62d65036b';
-import { Library } from '../data/library.js?v=a62d65036b';
-import { layerDetail } from '../data/derive.js?v=a62d65036b';
+import { Pack } from '../core/money.js?v=fdb1bdc1b9';
+import { esc } from '../core/dom.js?v=fdb1bdc1b9';
+import { Store } from '../core/store.js?v=fdb1bdc1b9';
+import { Router } from '../core/router.js?v=fdb1bdc1b9';
+import { Images } from '../core/images.js?v=fdb1bdc1b9';
+import { Records } from '../data/records.js?v=fdb1bdc1b9';
+import { Library } from '../data/library.js?v=fdb1bdc1b9';
+import { layerDetail } from '../data/derive.js?v=fdb1bdc1b9';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=a62d65036b';
-import { icon } from '../ui/icons.js?v=a62d65036b';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=a62d65036b';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=a62d65036b';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=a62d65036b';
-import { oneOf, text } from '../core/ai.js?v=a62d65036b';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=a62d65036b';
+} from '../data/constants.js?v=fdb1bdc1b9';
+import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=fdb1bdc1b9';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=fdb1bdc1b9';
+import { oneOf, text } from '../core/ai.js?v=fdb1bdc1b9';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=fdb1bdc1b9';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=fdb1bdc1b9';
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 
@@ -66,7 +67,7 @@ export const LibrarySheets = {
   // ---------- New Clay ----------
   newClay() {
     return new Promise((resolve) => {
-      const state = { album: loadAlbum('clay', {}, []), trackCost: false, foodSafe: true, costUnit: 'kg' };
+      const state = { album: loadAlbum('clay', {}, []), trackCost: false, foodSafe: true, costUnit: 'kg', suppliers: [] };
       openSheet({
         title: 'New Clay', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -92,6 +93,7 @@ export const LibrarySheets = {
               ${segmented('nc-cost-unit', Pack.UNITS, 'kg')}
             </div>
           </div>
+          ${suppliersHtml('nc-sup')}
           <div>
             <span class="field-label">FOOD SAFE</span>
             <div class="field-toggle"><span id="nc-food-label">Food Safe</span>${toggle('nc-food', true)}</div>
@@ -110,6 +112,7 @@ export const LibrarySheets = {
           };
           bindSegmented(el, 'nc-cost-unit', (v) => { state.costUnit = v; });
           bindAlbum(el, 'nc-album', state.album);
+          bindSuppliers(el, 'nc-sup', state.suppliers, Pack.UNITS);
           el.querySelector('#nc-ai').onclick = async () => {
             const r = await openAiImport('clay');
             if (!r) return;
@@ -148,7 +151,7 @@ export const LibrarySheets = {
           const clay = Records.clay({
             name: val(el, 'nc-name'), brand: val(el, 'nc-brand'), clay_type: val(el, 'nc-type'), cone_temp: val(el, 'nc-cone'),
             firing_range: val(el, 'nc-range'), color_wet: val(el, 'nc-wet'), color_fired: val(el, 'nc-fired'),
-            shrinkage: val(el, 'nc-shrink'), is_food_safe: state.foodSafe, notes: val(el, 'nc-notes'),
+            shrinkage: val(el, 'nc-shrink'), is_food_safe: state.foodSafe, notes: val(el, 'nc-notes'), suppliers: state.suppliers,
           });
           if (state.album.items.length) {
             Object.assign(clay, await saveAlbum(state.album, clay.id));
@@ -213,7 +216,7 @@ export const LibrarySheets = {
   async newGlaze() {
     const materials = await Library.materials();
     return new Promise((resolve) => {
-      const state = { album: loadAlbum('glaze', {}, []), foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml' };
+      const state = { album: loadAlbum('glaze', {}, []), foodSafe: false, tags: [], recipe: [], showRecipe: false, adding: false, custom: false, material: null, unit: 'g', trackCost: false, costUnit: 'ml', suppliers: [] };
       openSheet({
         title: 'New Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -247,6 +250,7 @@ export const LibrarySheets = {
               <div class="caption">Price of one pack and its size, for example 250.000 ₫ for 473 ml, or 120.000 ₫ for 500 g of dry glaze.</div>
             </div>
           </div>
+          ${suppliersHtml('ng-sup')}
           ${albumHtml('ng-album')}
           <div><label class="field-label" for="ng-notes">NOTES</label><textarea class="textarea" id="ng-notes"></textarea></div>
         </div>`,
@@ -260,6 +264,7 @@ export const LibrarySheets = {
           };
           el.querySelector('#ng-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#ng-cost').hidden = !state.trackCost; };
           bindAlbum(el, 'ng-album', state.album);
+          bindSuppliers(el, 'ng-sup', state.suppliers, Pack.GLAZE_UNITS);
           bindTags(el, state);
           bindRecipe(el, state, materials);
           el.querySelector('#ng-ai').onclick = async () => {
@@ -296,7 +301,7 @@ export const LibrarySheets = {
           const glaze = Records.glaze({
             name: val(el, 'ng-name'), brand: val(el, 'ng-brand'), code: val(el, 'ng-code') || null, firing_range: val(el, 'ng-range'),
             cone_temp: val(el, 'ng-cone'), is_food_safe: state.foodSafe, notes: val(el, 'ng-notes'),
-            tags_raw: state.tags.length ? state.tags.join(',') : null,
+            tags_raw: state.tags.length ? state.tags.join(',') : null, suppliers: state.suppliers,
           });
           const f = state.trackCost && Pack.fields(val(el, 'ng-cost-val'), val(el, 'ng-cost-pack'), val(el, 'ng-cost-unit'));
           if (f) Object.assign(glaze, { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit });
@@ -322,7 +327,7 @@ export const LibrarySheets = {
     const photos = await Store.list('photos').catch(() => []);
     return new Promise((resolve) => {
       const has = Number(glaze.cost_per_unit) > 0;
-      const state = { album: loadAlbum('glaze', glaze, photos), foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has };
+      const state = { album: loadAlbum('glaze', glaze, photos), foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has, suppliers: loadSuppliers(glaze) };
       openSheet({
         title: 'Edit Glaze', confirmLabel: 'Save', size: 'large',
         body: `<div class="field-group">
@@ -354,6 +359,7 @@ export const LibrarySheets = {
               <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze, 50))}` : ''}</div>
             </div>
           </div>
+          ${suppliersHtml('eg-sup')}
           ${albumHtml('eg-album')}
           <div><label class="field-label" for="eg-notes">NOTES</label><textarea class="textarea" id="eg-notes">${esc(glaze.notes)}</textarea></div>
           <button type="button" class="link-btn" id="eg-open">Open full page (recipe, results, test tiles)</button>
@@ -377,6 +383,7 @@ export const LibrarySheets = {
           bindTags(el, state);
           state.redrawTags();
           bindAlbum(el, 'eg-album', state.album);
+          bindSuppliers(el, 'eg-sup', state.suppliers, Pack.GLAZE_UNITS);
           el.querySelector('#eg-open').onclick = () => { sheet.close(); resolve(false); Router.navigate(`#glaze/${glaze.id}`); };
         },
         onCancel: () => resolve(false),
@@ -391,7 +398,7 @@ export const LibrarySheets = {
           await Store.save('glazes', {
             ...Store.editable(glaze), ...pics, name: val(el, 'eg-name'), brand: val(el, 'eg-brand'), code: val(el, 'eg-code') || null,
             firing_range: val(el, 'eg-range'), cone_temp: val(el, 'eg-cone'), is_food_safe: state.foodSafe,
-            tags_raw: state.tags.length ? state.tags.join(',') : null, notes: el.querySelector('#eg-notes').value, ...cost,
+            tags_raw: state.tags.length ? state.tags.join(',') : null, notes: el.querySelector('#eg-notes').value, suppliers: cleanSuppliers(state.suppliers), ...cost,
           });
           resolve(true);
           return true;

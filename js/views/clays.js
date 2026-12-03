@@ -1,18 +1,19 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=a62d65036b';
-import { esc } from '../core/dom.js?v=a62d65036b';
-import { Store } from '../core/store.js?v=a62d65036b';
-import { Images } from '../core/images.js?v=a62d65036b';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=a62d65036b';
-import { Library } from '../data/library.js?v=a62d65036b';
-import { icon } from '../ui/icons.js?v=a62d65036b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a62d65036b';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=a62d65036b';
-import { Records } from '../data/records.js?v=a62d65036b';
-import { Firing } from '../data/firing.js?v=a62d65036b';
-import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=a62d65036b';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a62d65036b';
+import { Money, Pack } from '../core/money.js?v=fdb1bdc1b9';
+import { esc } from '../core/dom.js?v=fdb1bdc1b9';
+import { Store } from '../core/store.js?v=fdb1bdc1b9';
+import { Images } from '../core/images.js?v=fdb1bdc1b9';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=fdb1bdc1b9';
+import { Library } from '../data/library.js?v=fdb1bdc1b9';
+import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=fdb1bdc1b9';
+import { Records } from '../data/records.js?v=fdb1bdc1b9';
+import { Firing } from '../data/firing.js?v=fdb1bdc1b9';
+import { LibrarySheets } from './library-sheets.js?v=fdb1bdc1b9';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=fdb1bdc1b9';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=fdb1bdc1b9';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fdb1bdc1b9';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name' };
@@ -142,7 +143,7 @@ async function editClay(clay) {
   return new Promise((resolve) => {
     const st = {
       album: loadAlbum('clay', clay, photos), foodSafe: clay.is_food_safe !== false,
-      trackCost: !!cost, costUnit: cost ? (cost.pack_unit || cost.unit || 'kg') : 'kg',
+      trackCost: !!cost, costUnit: cost ? (cost.pack_unit || cost.unit || 'kg') : 'kg', suppliers: loadSuppliers(clay),
     };
     openSheet({
       title: 'Edit Clay', confirmLabel: 'Save', size: 'large',
@@ -168,6 +169,7 @@ async function editClay(clay) {
             ${segmented('ec-cost-unit', Pack.UNITS, st.costUnit)}
           </div>
         </div>
+        ${suppliersHtml('ec-sup')}
         <div><span class="field-label">FOOD SAFE</span><div class="field-toggle"><span id="ec-food-label">${st.foodSafe ? 'Food Safe' : 'Not Food Safe'}</span>${toggle('ec-food', st.foodSafe)}</div></div>
         ${albumHtml('ec-album')}
         <div><label class="field-label" for="ec-notes">NOTES</label><textarea class="textarea" id="ec-notes">${esc(clay.notes)}</textarea></div>
@@ -184,6 +186,7 @@ async function editClay(clay) {
           el.querySelector('#ec-food-label').textContent = st.foodSafe ? 'Food Safe' : 'Not Food Safe';
         };
         bindAlbum(el, 'ec-album', st.album);
+        bindSuppliers(el, 'ec-sup', st.suppliers, Pack.UNITS);
         el.querySelector('#ec-delete').onclick = async () => {
           const ok = await confirmDialog(`Delete "${clay.name}"?`, 'This removes the clay from your library. Pieces that use it keep their clay body name.', 'Delete', true);
           if (!ok) return;
@@ -201,7 +204,7 @@ async function editClay(clay) {
           const rec = {
             ...Store.editable(clay), name: v('ec-name'), brand: v('ec-brand'), firing_range: v('ec-range'), clay_type: v('ec-type'),
             cone_temp: v('ec-cone'), color_wet: v('ec-wet'), color_fired: v('ec-fired'), shrinkage: v('ec-shrink'),
-            is_food_safe: st.foodSafe, notes: sheet.el.querySelector('#ec-notes').value,
+            is_food_safe: st.foodSafe, notes: sheet.el.querySelector('#ec-notes').value, suppliers: cleanSuppliers(st.suppliers),
           };
           // Album (2026-12-03): lưu ảnh, ghi bìa và ảnh hover vào bản ghi đất.
           Object.assign(rec, await saveAlbum(st.album, clay.id));

@@ -1,19 +1,19 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=a62d65036b';
-import { esc } from '../core/dom.js?v=a62d65036b';
-import { Store } from '../core/store.js?v=a62d65036b';
-import { Images } from '../core/images.js?v=a62d65036b';
-import { Records, uuid } from '../data/records.js?v=a62d65036b';
-import { Library } from '../data/library.js?v=a62d65036b';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=a62d65036b';
+import { Money } from '../core/money.js?v=fdb1bdc1b9';
+import { esc } from '../core/dom.js?v=fdb1bdc1b9';
+import { Store } from '../core/store.js?v=fdb1bdc1b9';
+import { Images } from '../core/images.js?v=fdb1bdc1b9';
+import { Records, uuid } from '../data/records.js?v=fdb1bdc1b9';
+import { Library } from '../data/library.js?v=fdb1bdc1b9';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=fdb1bdc1b9';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=a62d65036b';
-import { icon } from '../ui/icons.js?v=a62d65036b';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=a62d65036b';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=a62d65036b';
-import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
+} from '../data/constants.js?v=fdb1bdc1b9';
+import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=fdb1bdc1b9';
+import { LibrarySheets } from './library-sheets.js?v=fdb1bdc1b9';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {

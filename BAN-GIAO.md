@@ -158,3 +158,5 @@ File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placem
 - Sự cố: script push đã đẩy nhầm `server/.wrangler/cache/wrangler-account.json` (email và id Cloudflare) lên repo public. Đã gỡ khỏi `main`, vẫn còn trong lịch sử commit 5b840bb (xóa hẳn cần force push, chưa làm, chờ cậu quyết).
 - Chưa làm (cậu đang cân nhắc): service worker để cập nhật không cần xóa cache (hiện Pages cache 10 phút, điện thoại giữ bản cũ).
 - Chưa thử trên iPhone thật: thanh tab, hàng chip, giá theo gói, tỉ giá.
+
+**Bảng nhà cung cấp (2026-12-03):** mục SUPPLIERS trong New/Edit Clay và New/Edit Glaze: mỗi dòng NCC, giá, cỡ gói + đơn vị, giá quy đổi, link sản phẩm (nút mở link). Lưu ở trường `suppliers` của đất/men. Chưa xem giao diện (không chạy được server từ phiên Claude), chưa hiện ở trang men `#glaze/<id>`; chưa so giá tự động giữa các NCC. Cậu thử: Edit một đất, Add supplier ×2, Save, mở lại.

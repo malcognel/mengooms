@@ -96,3 +96,4 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 ## Việc chưa kiểm
 - Hiển thị pixel với bản gốc (không mở bản gốc trên mạng). Chỉ có 6 ảnh gốc trong `scrape\screenshots\`.
 - (Xong 2026-12-03) Hai chỗ gán `innerHTML` không qua `esc()`: `js/ui/lightbox.js` (`urls[i]`, có thể là chuỗi `https:`/`data:` lấy nguyên từ dữ liệu, có rủi ro thật) và `js/views/clays.js` (ảnh xem trước `blob:`, vốn an toàn). Đã bọc `esc()` cả hai. 7 chỗ `src="${…preview}"` khác là `blob:` nên giữ nguyên. Chưa mở lightbox trong trình duyệt sau khi sửa.
+- (2026-12-03) Bảng nhà cung cấp (nhiều link mua, giá theo gói, giá quy đổi) cho đất và men ở New/Edit Clay, New/Edit Glaze (`js/ui/suppliers.js`). Chưa có ở trang men (`glaze-detail`) và Collection; chưa xem giao diện.

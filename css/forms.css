@@ -82,3 +82,16 @@
 .fc-shelf-h { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
 .fc-shelf-row .gr-num:not(.fc-money) { width: 40px; flex: none; }
 .fc-shelf-row .unit { white-space: nowrap; }
+
+/* Bảng nhà cung cấp (2026-12-03): js/ui/suppliers.js */
+.sup-scroll { overflow-x: auto; margin-top: 8px; -webkit-overflow-scrolling: touch; }
+.sup-table { border-collapse: separate; border-spacing: 0 6px; min-width: 620px; width: 100%; }
+.sup-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted, inherit); opacity: .75; padding: 0 6px; white-space: nowrap; }
+.sup-table td { padding: 0 3px; vertical-align: middle; }
+.sup-table .field { width: 100%; max-width: none; padding-left: 10px; padding-right: 10px; }
+.sup-table .sup-num { min-width: 84px; }
+.sup-table .sup-size { min-width: 56px; }
+.sup-table select.field { width: auto; }
+.sup-table .sup-link { min-width: 180px; }
+.sup-table .sup-per { white-space: nowrap; font-size: 13px; opacity: .8; padding: 0 8px; }
+.sup-table .sup-act { white-space: nowrap; }

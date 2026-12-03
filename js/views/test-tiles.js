@@ -1,20 +1,20 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=a62d65036b';
-import { Store } from '../core/store.js?v=a62d65036b';
-import { Images } from '../core/images.js?v=a62d65036b';
-import { Records } from '../data/records.js?v=a62d65036b';
-import { Library } from '../data/library.js?v=a62d65036b';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=a62d65036b';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=a62d65036b';
-import { icon } from '../ui/icons.js?v=a62d65036b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a62d65036b';
-import { segmented, bindSegmented } from '../ui/controls.js?v=a62d65036b';
-import { openLightbox } from '../ui/lightbox.js?v=a62d65036b';
-import { emptyHtml } from './support.js?v=a62d65036b';
-import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=a62d65036b';
-import { oneOf, text } from '../core/ai.js?v=a62d65036b';
+import { esc, fmtDate } from '../core/dom.js?v=fdb1bdc1b9';
+import { Store } from '../core/store.js?v=fdb1bdc1b9';
+import { Images } from '../core/images.js?v=fdb1bdc1b9';
+import { Records } from '../data/records.js?v=fdb1bdc1b9';
+import { Library } from '../data/library.js?v=fdb1bdc1b9';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=fdb1bdc1b9';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=fdb1bdc1b9';
+import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
+import { segmented, bindSegmented } from '../ui/controls.js?v=fdb1bdc1b9';
+import { openLightbox } from '../ui/lightbox.js?v=fdb1bdc1b9';
+import { emptyHtml } from './support.js?v=fdb1bdc1b9';
+import { LibrarySheets } from './library-sheets.js?v=fdb1bdc1b9';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=fdb1bdc1b9';
+import { oneOf, text } from '../core/ai.js?v=fdb1bdc1b9';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';

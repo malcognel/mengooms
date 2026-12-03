@@ -1,22 +1,22 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=a62d65036b';
-import { Store } from '../core/store.js?v=a62d65036b';
-import { Router } from '../core/router.js?v=a62d65036b';
-import { Images } from '../core/images.js?v=a62d65036b';
-import { Records } from '../data/records.js?v=a62d65036b';
-import { Library } from '../data/library.js?v=a62d65036b';
+import { esc, fmtDate } from '../core/dom.js?v=fdb1bdc1b9';
+import { Store } from '../core/store.js?v=fdb1bdc1b9';
+import { Router } from '../core/router.js?v=fdb1bdc1b9';
+import { Images } from '../core/images.js?v=fdb1bdc1b9';
+import { Records } from '../data/records.js?v=fdb1bdc1b9';
+import { Library } from '../data/library.js?v=fdb1bdc1b9';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=a62d65036b';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=a62d65036b';
-import { icon } from '../ui/icons.js?v=a62d65036b';
-import { Money, Pack } from '../core/money.js?v=a62d65036b';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=a62d65036b';
-import { openLightbox } from '../ui/lightbox.js?v=a62d65036b';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=a62d65036b';
-import { openTileDetail } from './test-tiles.js?v=a62d65036b';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a62d65036b';
+} from '../data/derive.js?v=fdb1bdc1b9';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=fdb1bdc1b9';
+import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
+import { Money, Pack } from '../core/money.js?v=fdb1bdc1b9';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
+import { openLightbox } from '../ui/lightbox.js?v=fdb1bdc1b9';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=fdb1bdc1b9';
+import { openTileDetail } from './test-tiles.js?v=fdb1bdc1b9';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fdb1bdc1b9';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
