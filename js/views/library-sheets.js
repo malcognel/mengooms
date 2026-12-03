@@ -1,25 +1,25 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=03281e053f';
-import { esc } from '../core/dom.js?v=03281e053f';
-import { Store } from '../core/store.js?v=03281e053f';
-import { Router } from '../core/router.js?v=03281e053f';
-import { Images } from '../core/images.js?v=03281e053f';
-import { Records } from '../data/records.js?v=03281e053f';
-import { Library } from '../data/library.js?v=03281e053f';
-import { layerDetail } from '../data/derive.js?v=03281e053f';
+import { Pack } from '../core/money.js?v=fbfdaf2c2f';
+import { esc } from '../core/dom.js?v=fbfdaf2c2f';
+import { Store } from '../core/store.js?v=fbfdaf2c2f';
+import { Router } from '../core/router.js?v=fbfdaf2c2f';
+import { Images } from '../core/images.js?v=fbfdaf2c2f';
+import { Records } from '../data/records.js?v=fbfdaf2c2f';
+import { Library } from '../data/library.js?v=fbfdaf2c2f';
+import { layerDetail } from '../data/derive.js?v=fbfdaf2c2f';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=03281e053f';
-import { icon } from '../ui/icons.js?v=03281e053f';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=03281e053f';
-import { confirmRemove, removeListItem } from '../ui/photo-tools.js?v=03281e053f';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=03281e053f';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=03281e053f';
-import { oneOf, text } from '../core/ai.js?v=03281e053f';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=03281e053f';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=03281e053f';
+} from '../data/constants.js?v=fbfdaf2c2f';
+import { icon } from '../ui/icons.js?v=fbfdaf2c2f';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=fbfdaf2c2f';
+import { confirmRemove, removeListItem } from '../ui/photo-tools.js?v=fbfdaf2c2f';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=fbfdaf2c2f';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=fbfdaf2c2f';
+import { oneOf, text } from '../core/ai.js?v=fbfdaf2c2f';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=fbfdaf2c2f';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=fbfdaf2c2f';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {

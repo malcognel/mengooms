@@ -1,12 +1,12 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { LANDING } from '../core/router.js?v=03281e053f';
-import { Auth } from '../core/auth.js?v=03281e053f';
-import { toast, confirmDialog } from '../ui/overlay.js?v=03281e053f';
-import { FolderBackup } from '../core/folder-backup.js?v=03281e053f';
-import { server } from '../mock/server.js?v=03281e053f';
-import { DriveSync } from '../core/drive-sync.js?v=03281e053f';
-import { mount } from './support.js?v=03281e053f';
+import { LANDING } from '../core/router.js?v=fbfdaf2c2f';
+import { Auth } from '../core/auth.js?v=fbfdaf2c2f';
+import { toast, confirmDialog } from '../ui/overlay.js?v=fbfdaf2c2f';
+import { FolderBackup } from '../core/folder-backup.js?v=fbfdaf2c2f';
+import { server } from '../mock/server.js?v=fbfdaf2c2f';
+import { DriveSync } from '../core/drive-sync.js?v=fbfdaf2c2f';
+import { mount } from './support.js?v=fbfdaf2c2f';
 
 export const LoginView = {
   async render() {
@@ -14,15 +14,21 @@ export const LoginView = {
     let signUp = false;
     let busy = false;
     const state = await Auth.signupState().catch(() => ({ firstRun: false, allowed: false }));
-    signUp = state.firstRun;
+    // Máy chưa có tài khoản nào: không cho tạo tài khoản ở đây (2026-12-03, chủ dự án không muốn ai tạo tài khoản).
+    // Chỉ nạp tài khoản có sẵn từ Google Drive hoặc thư mục sao lưu. Lối thoát cho lần cài đầu tiên: thêm ?setup=1 vào địa chỉ.
+    const setup = new URLSearchParams(window.location.search).get('setup') === '1';
+    const noAccounts = state.firstRun && !setup;
+    signUp = state.firstRun && setup;
 
     host.innerHTML = `
       <div class="login">
-        <div class="login-title">MENGOOMS</div>
+        <img class="login-logo" src="img/brand-logo.png?v=2" alt="MENGOOMS">
         <div class="login-subtitle">Your pottery log</div>
         <div class="login-form">
-          <form id="login-form" novalidate>
-            <div class="callout ${state.firstRun ? '' : 'hidden'}" id="first-run"><span><strong>Create the first account</strong>
+          ${noAccounts ? `<div class="callout" id="no-accounts"><span><strong>No account on this device yet</strong>
+            <span class="caption">Accounts are created by the administrator. If you already have one, load it from your Google Drive below.</span></span></div>` : ''}
+          <form id="login-form" novalidate class="${noAccounts ? 'hidden' : ''}">
+            <div class="callout ${state.firstRun && !noAccounts ? '' : 'hidden'}" id="first-run"><span><strong>Create the first account</strong>
               <span class="caption">It becomes the administrator and can add other users.</span></span></div>
             <div class="form-group"><input type="text" class="form-input" name="login" placeholder="Login id" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
             <div class="form-group"><input type="password" class="form-input" name="password" placeholder="Password" autocomplete="current-password"></div>
@@ -78,6 +84,8 @@ export const LoginView = {
         try { await DriveSync.adopt(done.id); } catch { /* tài khoản đã vào, chỉ bật sao lưu nền thất bại: bật lại ở Settings > Backup history */ }
         status();
         host.querySelector('[name=login]').value = done.login;
+        host.querySelector('#login-form').classList.remove('hidden'); // máy trống: giờ có tài khoản rồi, hiện form đăng nhập
+        host.querySelector('#no-accounts')?.classList.add('hidden');
         setBusy(false);
         toast(`Account added with ${done.records} records. Now sign in.`, 6000);
         host.querySelector('[name=password]').focus();
@@ -111,6 +119,8 @@ export const LoginView = {
         if (!(await confirmDialog(`Add "${record.login}" to this browser?`, `Your records and ${photos.length} photo files are loaded too. Then sign in with the same password${record.totp?.enabled ? ' and your authenticator code' : ''}.`, 'Add Account'))) { setBusy(false); return; }
         const done = await server.importAccount(record, data, photos);
         host.querySelector('[name=login]').value = done.login;
+        host.querySelector('#login-form').classList.remove('hidden'); // máy trống: giờ có tài khoản rồi, hiện form đăng nhập
+        host.querySelector('#no-accounts')?.classList.add('hidden');
         setBusy(false);
         showError('');
         toast(`Account added with ${done.records} records. Now sign in.`, 6000);
