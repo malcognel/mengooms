@@ -1,6 +1,6 @@
 // Client data layer for the signed-in user's tables (`ud_*`). Writes are upserts; deletes are soft.
-import { rest } from './http.js?v=7f6f6940bf';
-import { Auth } from './auth.js?v=7f6f6940bf';
+import { rest } from './http.js?v=84a08663b5';
+import { Auth } from './auth.js?v=84a08663b5';
 
 const table = (name) => `ud_${name}`;
 

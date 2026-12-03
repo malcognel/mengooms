@@ -1,24 +1,24 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc } from '../core/dom.js?v=7f6f6940bf';
-import { Store } from '../core/store.js?v=7f6f6940bf';
-import { Router } from '../core/router.js?v=7f6f6940bf';
-import { Auth } from '../core/auth.js?v=7f6f6940bf';
-import { Prefs } from '../core/prefs.js?v=7f6f6940bf';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=7f6f6940bf';
-import { Library } from '../data/library.js?v=7f6f6940bf';
-import { icon } from '../ui/icons.js?v=7f6f6940bf';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=7f6f6940bf';
-import { segmented, bindSegmented } from '../ui/controls.js?v=7f6f6940bf';
-import { AiConfig, aiHealth } from '../core/ai.js?v=7f6f6940bf';
-import { Money } from '../core/money.js?v=7f6f6940bf';
-import { openTwoFactor } from '../ui/two-factor.js?v=7f6f6940bf';
-import { openHelpfulTips } from './helpful-tips.js?v=7f6f6940bf';
-import { LibrarySheets } from './library-sheets.js?v=7f6f6940bf';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=7f6f6940bf';
-import { openFiringCosts } from './firing-cost-sheet.js?v=7f6f6940bf';
-import { formGroups } from '../data/forms.js?v=7f6f6940bf';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=7f6f6940bf';
+import { esc } from '../core/dom.js?v=84a08663b5';
+import { Store } from '../core/store.js?v=84a08663b5';
+import { Router } from '../core/router.js?v=84a08663b5';
+import { Auth } from '../core/auth.js?v=84a08663b5';
+import { Prefs } from '../core/prefs.js?v=84a08663b5';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=84a08663b5';
+import { Library } from '../data/library.js?v=84a08663b5';
+import { icon } from '../ui/icons.js?v=84a08663b5';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=84a08663b5';
+import { segmented, bindSegmented } from '../ui/controls.js?v=84a08663b5';
+import { AiConfig, aiHealth } from '../core/ai.js?v=84a08663b5';
+import { Money } from '../core/money.js?v=84a08663b5';
+import { openTwoFactor } from '../ui/two-factor.js?v=84a08663b5';
+import { openHelpfulTips } from './helpful-tips.js?v=84a08663b5';
+import { LibrarySheets } from './library-sheets.js?v=84a08663b5';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=84a08663b5';
+import { openFiringCosts } from './firing-cost-sheet.js?v=84a08663b5';
+import { formGroups } from '../data/forms.js?v=84a08663b5';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=84a08663b5';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -45,32 +45,32 @@ function draw(data) {
   const formCount = formGroups().reduce((n, g) => n + g.items.length, 0);
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Settings</h1></div>
-    <div class="section"><div class="section-title">Workflow</div><div class="group">${link('#edit-stages', 'Edit Stages', `${visible} of ${stages.length} stages visible`)}${link('#forms', 'Forms', `${formCount} forms in ${formGroups().length} groups: add, rename or delete`)}</div></div>
-    <div class="section"><div class="section-title">Defaults</div><div class="group">
+    <div class="section"><div class="section-title">${icon('listChecks', 16)}<span>Workflow</span></div><div class="group">${link('#edit-stages', 'Edit Stages', `${visible} of ${stages.length} stages visible`)}${link('#forms', 'Forms', `${formCount} forms in ${formGroups().length} groups: add, rename or delete`)}</div></div>
+    <div class="section"><div class="section-title">${icon('sliders', 16)}<span>Defaults</span></div><div class="group">
       ${picker('set-clay', 'Default Clay', Prefs.get('onboardingDefaultClay'))}
       ${picker('set-method', 'Default Method', Prefs.get('onboardingDefaultFormingMethod'))}
       ${link('#kilns', 'My Kilns')}</div></div>
-    <div class="section"><div class="section-title">Materials Tracking</div><div class="group">
+    <div class="section"><div class="section-title">${icon('cube', 16)}<span>Materials Tracking</span></div><div class="group">
       ${link('#clays', 'Clay Library')}${link('#glaze-components', 'Glaze Components')}${link('#clay-costs', 'Clay Costs')}
       <button type="button" class="row row-link row-btn" id="set-glaze-rules"><span class="grow"><span>Glaze Usage Rules</span><span class="caption">How much glaze each method uses, for glaze cost</span></span>${icon('chevronRight', 14)}</button>
       <button type="button" class="row row-link row-btn" id="set-firing-costs"><span class="grow"><span>Firing Costs</span><span class="caption">Rented kiln price by piece size</span></span>${icon('chevronRight', 14)}</button></div></div>
-    <div class="section"><div class="section-title">Stats</div><div class="group">
+    <div class="section"><div class="section-title">${icon('chartBar', 16)}<span>Stats</span></div><div class="group">
       ${[['Projects', counts.projects], ['Glazes', counts.glazes], ['Kilns', counts.studios], ['Clays', counts.clays], ['Forms', formCount]]
     .map(([l, n]) => `<div class="row"><span>${l}</span><span class="row-value">${n}</span></div>`).join('')}</div></div>
-    <div class="section"><div class="section-title">About</div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
-    <div class="section"><div class="section-title">Appearance</div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>
-    <div class="section"><div class="section-title">Currency</div><div class="group">
+    <div class="section"><div class="section-title">${icon('info', 16)}<span>About</span></div><div class="group"><div class="row"><span>Version</span><span class="row-value">${APP.version}</span></div></div></div>
+    <div class="section"><div class="section-title">${icon('palette', 16)}<span>Appearance</span></div><div class="group"><div class="row">${segmented('set-appearance', ['System', 'Light', 'Dark'], appearance, 'segmented--full')}</div></div></div>
+    <div class="section"><div class="section-title">${icon('coins', 16)}<span>Currency</span></div><div class="group">
       <div class="row"><label class="row-label" for="set-rate">1 USD =</label><span class="row-value"><input class="row-input" id="set-rate" inputmode="decimal" autocomplete="off" value="${esc(Money.rate())}"><span class="unit">₫</span></span></div></div>
       <div class="section-footer">All prices are in Vietnamese dong (₫). The dollar amount shown next to each price uses this rate. It stays on this device.</div></div>
-    <div class="section"><div class="section-title">AI Import</div><div class="group">
+    <div class="section"><div class="section-title">${icon('sparkle', 16)}<span>AI Import</span></div><div class="group">
       <div class="row"><label class="row-label" for="set-ai-url">Server</label><span class="row-value"><input class="row-input" id="set-ai-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mengooms-token.lmlengvn.workers.dev" value="${esc(AiConfig.get().url)}"></span></div>
       <div class="row"><label class="row-label" for="set-ai-token">Token</label><span class="row-value"><input class="row-input" id="set-ai-token" type="password" autocomplete="off" placeholder="Optional" value="${esc(AiConfig.get().token)}"></span></div>
       <button type="button" class="row row-link row-btn" id="set-ai-test"><span class="grow">Test connection</span>${icon('chevronRight', 14)}</button></div>
       <div class="section-footer">The Fill with AI button on New Clay, New Glaze and New Test Tile sends the link, photo and note to an AI service (Google Gemini or OpenAI) through this server, only when you tap Extract. The AI key stays on the server. The default server is your Cloudflare helper; it works on phones too, once Google Drive is connected on that device.</div></div>
-    ${loggedIn ? `<div class="section"><div class="section-title">Backup</div><div class="group">${link('#backups', 'Backup history', 'Live snapshots of your data, restore and download')}</div></div>` : ''}
-    <div class="section"><div class="section-title">Help</div><div class="group">
+    ${loggedIn ? `<div class="section"><div class="section-title">${icon('cloudArrowUp', 16)}<span>Backup</span></div><div class="group">${link('#backups', 'Backup history', 'Live snapshots of your data, restore and download')}</div></div>` : ''}
+    <div class="section"><div class="section-title">${icon('lifebuoy', 16)}<span>Help</span></div><div class="group">
       <button type="button" class="row row-link row-btn" id="set-tips"><span class="grow">Helpful Tips</span>${icon('chevronRight', 14)}</button></div></div>
-    ${loggedIn ? `<div class="section"><div class="section-title">Account</div><div class="group">
+    ${loggedIn ? `<div class="section"><div class="section-title">${icon('person', 16)}<span>Account</span></div><div class="group">
       <div class="row"><span>Login id</span><span class="row-value">${esc(Auth.email() || '—')}</span></div>
       <button type="button" class="row row-link row-btn" id="set-2fa"><span class="grow"><span>Two-step verification</span><span class="caption">${data.twoFactor ? 'On: asks for a code from your authenticator app' : 'Off: add a code from Google Authenticator or a similar app'}</span></span>${icon('chevronRight', 14)}</button>
       ${data.isAdmin ? link('#admin', 'Administration', 'Users, sign-up and their backups') : ''}
