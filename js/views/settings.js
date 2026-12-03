@@ -1,24 +1,24 @@
 // Settings and My Kilns.
 // Left out on purpose (internal-only build): Pro upgrade, cloud sync, store review and policy links, Studio rows.
-import { esc, reloadApp } from '../core/dom.js?v=4f21007003';
-import { Store } from '../core/store.js?v=4f21007003';
-import { Router } from '../core/router.js?v=4f21007003';
-import { Auth } from '../core/auth.js?v=4f21007003';
-import { Prefs } from '../core/prefs.js?v=4f21007003';
-import { APP, FORMING_METHODS } from '../data/constants.js?v=4f21007003';
-import { Library } from '../data/library.js?v=4f21007003';
-import { icon } from '../ui/icons.js?v=4f21007003';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=4f21007003';
-import { segmented, bindSegmented } from '../ui/controls.js?v=4f21007003';
-import { AiConfig, aiHealth } from '../core/ai.js?v=4f21007003';
-import { Money } from '../core/money.js?v=4f21007003';
-import { openTwoFactor } from '../ui/two-factor.js?v=4f21007003';
-import { openHelpfulTips } from './helpful-tips.js?v=4f21007003';
-import { LibrarySheets } from './library-sheets.js?v=4f21007003';
-import { openGlazeRules } from './glaze-rules-sheet.js?v=4f21007003';
-import { openFiringCosts } from './firing-cost-sheet.js?v=4f21007003';
-import { formGroups } from '../data/forms.js?v=4f21007003';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=4f21007003';
+import { esc, reloadApp } from '../core/dom.js?v=3714439895';
+import { Store } from '../core/store.js?v=3714439895';
+import { Router } from '../core/router.js?v=3714439895';
+import { Auth } from '../core/auth.js?v=3714439895';
+import { Prefs } from '../core/prefs.js?v=3714439895';
+import { APP, FORMING_METHODS } from '../data/constants.js?v=3714439895';
+import { Library } from '../data/library.js?v=3714439895';
+import { icon } from '../ui/icons.js?v=3714439895';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=3714439895';
+import { segmented, bindSegmented } from '../ui/controls.js?v=3714439895';
+import { AiConfig, aiHealth } from '../core/ai.js?v=3714439895';
+import { Money } from '../core/money.js?v=3714439895';
+import { openTwoFactor } from '../ui/two-factor.js?v=3714439895';
+import { openHelpfulTips } from './helpful-tips.js?v=3714439895';
+import { LibrarySheets } from './library-sheets.js?v=3714439895';
+import { openGlazeRules } from './glaze-rules-sheet.js?v=3714439895';
+import { openFiringCosts } from './firing-cost-sheet.js?v=3714439895';
+import { formGroups } from '../data/forms.js?v=3714439895';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=3714439895';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -158,7 +158,7 @@ function drawKilns() {
         <button type="button" class="kiln-main grow" data-edit="${esc(k.id)}">
           <span class="kiln-name">${esc(k.name)}${k.is_selected ? '<span class="badge badge--sage">Active</span>' : ''}</span>
           <span class="caption">Bisque ${esc(k.bisque_cone_temp)} · Firing ${esc(k.firing_cone_temp)} · ${esc(k.firing_type)}</span></button>
-        <button type="button" class="icon-link" data-more="${esc(k.id)}" aria-label="Options for ${esc(k.name)}">${icon('dotsThree', 20)}</button>
+        <button type="button" class="icon-link" data-more="${esc(k.id)}" aria-label="Options for ${esc(k.name)}">${icon('dotsRing', 22)}</button>
       </div>`).join('')}</div>`
     : emptyHtml({ icon: 'flame', title: 'No Kilns', text: 'Add your first kiln to set default cone temps and firing type.' })}`;
   bindBack(kHost, go);

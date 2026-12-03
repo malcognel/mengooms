@@ -296,3 +296,5 @@ label.row { cursor: pointer; }
   background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 700; line-height: 15px; text-align: center;
 }
 .pj-count { margin: 0 0 8px; }
+/* Nút ba chấm nằm góc trên phải thẻ (không giữa cạnh phải) */
+.pj-card > [data-more] { align-self: flex-start; margin: -4px -4px 0 0; }
