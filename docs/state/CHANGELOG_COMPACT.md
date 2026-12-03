@@ -130,3 +130,4 @@ Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-
 | 2026-12-03 | `ui/photo-tools.js`, `css/pieces.css` | Nút X xóa ảnh: nền tối tròn 22px, dấu X trắng, viền trắng mảnh (trước đó dùng icon xCircle trắng trên nền trắng nên mất dấu X) | Cậu báo nút chỉ là vòng tròn trắng |
 | 2026-12-03 | `ui/ai-import.js` | Bỏ ô SEARCH BY KEYWORDS khỏi Fill with AI (chỉ còn link, ảnh, ghi chú) | Gemini báo hết quota khi dùng Google Search; cậu muốn bỏ. Worker vẫn hỗ trợ `query`, bật lại bằng cách thêm ô |
 | 2026-12-03 | `css/tokens.css` | Nền trang `--moon-goku` đổi từ #ede8df về #f5f5f5 (thẻ và sheet giữ be #f7f4ef) | Cậu không thích nền be đậm |
+| 2026-12-03 | `index.html`, `manifest.webmanifest` (mới) | PWA cho iPhone: manifest (standalone, nền #f5f5f5), meta apple-mobile-web-app-*, theme-color, viewport-fit=cover | Cậu muốn dùng như app trên iPhone; cài bằng Safari > Chia sẻ > Thêm vào Màn hình chính |
