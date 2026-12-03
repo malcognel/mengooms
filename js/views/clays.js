@@ -1,19 +1,19 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=2540246b9b';
-import { esc } from '../core/dom.js?v=2540246b9b';
-import { Store } from '../core/store.js?v=2540246b9b';
-import { Images } from '../core/images.js?v=2540246b9b';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=2540246b9b';
-import { Library } from '../data/library.js?v=2540246b9b';
-import { icon } from '../ui/icons.js?v=2540246b9b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=2540246b9b';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=2540246b9b';
-import { Records } from '../data/records.js?v=2540246b9b';
-import { Firing } from '../data/firing.js?v=2540246b9b';
-import { LibrarySheets } from './library-sheets.js?v=2540246b9b';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=2540246b9b';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=2540246b9b';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2540246b9b';
+import { Money, Pack } from '../core/money.js?v=7f6f6940bf';
+import { esc } from '../core/dom.js?v=7f6f6940bf';
+import { Store } from '../core/store.js?v=7f6f6940bf';
+import { Images } from '../core/images.js?v=7f6f6940bf';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=7f6f6940bf';
+import { Library } from '../data/library.js?v=7f6f6940bf';
+import { icon } from '../ui/icons.js?v=7f6f6940bf';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=7f6f6940bf';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=7f6f6940bf';
+import { Records } from '../data/records.js?v=7f6f6940bf';
+import { Firing } from '../data/firing.js?v=7f6f6940bf';
+import { LibrarySheets } from './library-sheets.js?v=7f6f6940bf';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=7f6f6940bf';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=7f6f6940bf';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=7f6f6940bf';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name' };
@@ -52,7 +52,7 @@ function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-id="${esc(c.id)}" role="button" tabindex="0">
-    <span class="pj-thumb">${icon('stack', 20)}${thumbImgs(c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
+    <span class="pj-thumb">${icon('shapes', 20)}${thumbImgs(c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -92,7 +92,7 @@ function draw() {
     ? `<div class="pj-grid">${list.map(card).join('')}</div>`
     : emptyHtml(q || state.fire !== 'all'
       ? { icon: 'search', title: 'No matches', text: q ? `Nothing matches "${state.search.trim()}".` : `No ${Firing.label(state.fire === 'none' ? '' : state.fire).toLowerCase()} clays yet.` }
-      : { icon: 'stack', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
+      : { icon: 'shapes', title: 'No clays yet', text: 'Tap + to add your first clay body' })}</div>`;
   host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
   const sortBtn = host.querySelector('#cl-sort');
   sortBtn.onclick = (e) => {

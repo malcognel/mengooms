@@ -1,16 +1,16 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
-import { Pack } from '../core/money.js?v=2540246b9b';
-import { Money } from '../core/money.js?v=2540246b9b';
-import { esc } from '../core/dom.js?v=2540246b9b';
-import { Store } from '../core/store.js?v=2540246b9b';
-import { Router } from '../core/router.js?v=2540246b9b';
-import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=2540246b9b';
-import { Library } from '../data/library.js?v=2540246b9b';
-import { Records, uuid } from '../data/records.js?v=2540246b9b';
-import { icon } from '../ui/icons.js?v=2540246b9b';
-import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=2540246b9b';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=2540246b9b';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=2540246b9b';
+import { Pack } from '../core/money.js?v=7f6f6940bf';
+import { Money } from '../core/money.js?v=7f6f6940bf';
+import { esc } from '../core/dom.js?v=7f6f6940bf';
+import { Store } from '../core/store.js?v=7f6f6940bf';
+import { Router } from '../core/router.js?v=7f6f6940bf';
+import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=7f6f6940bf';
+import { Library } from '../data/library.js?v=7f6f6940bf';
+import { Records, uuid } from '../data/records.js?v=7f6f6940bf';
+import { icon } from '../ui/icons.js?v=7f6f6940bf';
+import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=7f6f6940bf';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=7f6f6940bf';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=7f6f6940bf';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -135,7 +135,7 @@ export const ClayCostsView = (() => {
     return `<button type="button" class="row cc-row" data-id="${esc(c.id)}">
       <span class="grow" style="text-align:left"><strong>${esc(c.material_name)}</strong><span class="caption">Clay${linked ? ' · Linked to Clay Library' : ''}${Pack.describe(c) ? ` · ${esc(Pack.describe(c))}` : ''}</span></span>
       <span class="gd-amt">${Money.both(c.cost_per_unit)}/${esc(c.unit)}</span>${icon('chevronRight', 14)}</button>`;
-  }).join('')}</div>` : emptyHtml({ icon: 'stack', title: 'No Clay Costs', text: 'Add your clay costs to track cost per piece.' })}`;
+  }).join('')}</div>` : emptyHtml({ icon: 'shapes', title: 'No Clay Costs', text: 'Add your clay costs to track cost per piece.' })}`;
     bindBack(host, go);
     host.querySelector('#cc-add').onclick = () => sheet(null);
     host.querySelectorAll('.cc-row').forEach((b) => { b.onclick = () => sheet(costs.find((c) => c.id === b.dataset.id)); });

@@ -5,11 +5,11 @@
 // keeps the long-lived Google permission. After that the app asks the helper for a fresh one-hour token whenever
 // it needs one, so nothing ever asks to reconnect and no Google window appears. The helper never sees the data:
 // the app talks to Google Drive directly.
-import { idb } from '../mock/idb.js?v=2540246b9b';
-import { server } from '../mock/server.js?v=2540246b9b';
-import { collect, onSnapshot, history, countRecords } from '../mock/history.js?v=2540246b9b';
-import { Auth } from './auth.js?v=2540246b9b';
-import { toast } from '../ui/overlay.js?v=2540246b9b';
+import { idb } from '../mock/idb.js?v=7f6f6940bf';
+import { server } from '../mock/server.js?v=7f6f6940bf';
+import { collect, onSnapshot, history, countRecords } from '../mock/history.js?v=7f6f6940bf';
+import { Auth } from './auth.js?v=7f6f6940bf';
+import { toast } from '../ui/overlay.js?v=7f6f6940bf';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';

@@ -167,3 +167,4 @@ File cấu hình: `server/wrangler.toml` (giữ biến dashboard, Secret, Placem
 - (2026-12-03) Logo/favicon mới ở `clone/img/` (nguồn gốc ở `../logo and favicon/`). Sidebar mở rộng hiện logo, thu gọn hiện chữ G. Muốn thay ảnh: ghi đè file trong `img/` rồi tăng `?v=` trong `index.html` và `js/ui/shell.js`. Chưa xem sidebar thật.
 - (2026-12-03) Icon đã đổi sang Phosphor (ADR-010), không phải bộ trong link Figma của cậu (Figma MCP hết hạn mức). Muốn dùng đúng bộ Figma: xuất SVG vào `G:\My Drive\MENGOOMS\icons-new\` (tên theo tên icon trong `js/ui/icons.js`), nhờ tớ ghép lại.
 - (2026-12-03) Mục Community đã ẩn khỏi sidebar và Settings; bật lại theo ghi chú ở đầu `LINKS` trong `js/ui/shell.js`.
+- (2026-12-03) Icon Glazes = `flask`, Clays = `shapes` (Phosphor, thay cho `circle/palette` và `stack`). `stack` còn dùng ở chỗ chung (Projects, combo, tip).

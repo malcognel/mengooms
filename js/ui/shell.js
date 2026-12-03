@@ -1,7 +1,7 @@
 // App shell: collapsible sidebar on wide screens, floating bottom tab bar on narrow ones (like the iPhone app).
-import { icon } from './icons.js?v=2540246b9b';
-import { APP } from '../data/constants.js?v=2540246b9b';
-import { navGroupOf } from '../core/router.js?v=2540246b9b';
+import { icon } from './icons.js?v=7f6f6940bf';
+import { APP } from '../data/constants.js?v=7f6f6940bf';
+import { navGroupOf } from '../core/router.js?v=7f6f6940bf';
 
 const COLLAPSED_KEY = 'pp_sidebar_collapsed';
 const narrow = window.matchMedia('(max-width: 899px)');
@@ -10,13 +10,13 @@ const LINKS = [
   // Community ẩn từ 2026-12-03, làm sau. Bật lại: thêm dòng { href: '#community', label: 'Community', icon: 'people' } vào đầu danh sách
   // và dòng link('#community', 'Community') ở js/views/settings.js. Đường dẫn #community vẫn còn trong router.
   { href: '#projects', label: 'Projects', icon: 'grid' },
-  { href: '#glazes', label: 'Glazes', icon: 'circle' },
-  { href: '#clays', label: 'Clays', icon: 'stack' },
+  { href: '#glazes', label: 'Glazes', icon: 'flask' },
+  { href: '#clays', label: 'Clays', icon: 'shapes' },
 ];
 const TABS = [
   { href: '#projects', label: 'Projects', icon: 'grid' },
-  { href: '#glazes', label: 'Glazes', icon: 'palette' },
-  { href: '#clays', label: 'Clays', icon: 'stack' },
+  { href: '#glazes', label: 'Glazes', icon: 'flask' },
+  { href: '#clays', label: 'Clays', icon: 'shapes' },
   { href: '#settings', label: 'Settings', icon: 'gear' },
 ];
 const FOOT_LINKS = [
