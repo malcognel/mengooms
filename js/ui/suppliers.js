@@ -1,8 +1,8 @@
 // Bảng nhà cung cấp (2026-12-03): nhiều dòng link mua hàng cho một đất hoặc một men, để so giá và bấm mua.
 // Cột: NCC | giá | cho (số lượng) | đơn vị | giá quy đổi | link. Lưu trong bản ghi: suppliers = [{ supplier, price, size, unit, url }].
-import { esc } from '../core/dom.js?v=fdb1bdc1b9';
-import { Money, Pack } from '../core/money.js?v=fdb1bdc1b9';
-import { icon } from './icons.js?v=fdb1bdc1b9';
+import { esc } from '../core/dom.js?v=ad1c352e17';
+import { Money, Pack } from '../core/money.js?v=ad1c352e17';
+import { icon } from './icons.js?v=ad1c352e17';
 
 /** Chỉ nhận link http/https (không nhận javascript:, data:). Trả '' khi không hợp lệ. */
 export function safeUrl(u) {
@@ -91,6 +91,17 @@ export function bindSuppliers(el, id, list, units) {
     const rm = e.target.closest('[data-rm]');
     if (rm) { list.splice(Number(rm.dataset.rm), 1); draw(); }
   });
+}
+
+/** Bảng chỉ xem: NCC, giá gói, giá quy đổi, nút mở link (mua hàng). */
+export function suppliersView(list) {
+  return `<div class="sup-scroll"><table class="sup-table sup-table--view">
+    <thead><tr><th>Supplier</th><th>Cost</th><th>Per unit</th><th></th></tr></thead>
+    <tbody>${list.map((r) => {
+    const u = safeUrl(r.url);
+    return `<tr><td>${esc(r.supplier || '—')}</td><td class="sup-per">${esc(Money.vnd(r.price))} / ${esc(r.size)} ${esc(r.unit)}</td><td class="sup-per">${esc(perText(r))}</td>
+      <td class="sup-act">${u ? `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buy ${icon('globe', 14)}</a>` : ''}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
 }
 
 /** Danh sách sửa được (bản sao) từ bản ghi. */

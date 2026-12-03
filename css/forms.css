@@ -95,3 +95,6 @@
 .sup-table .sup-link { min-width: 180px; }
 .sup-table .sup-per { white-space: nowrap; font-size: 13px; opacity: .8; padding: 0 8px; }
 .sup-table .sup-act { white-space: nowrap; }
+.sup-table--view { min-width: 0; }
+.sup-table--view td { padding: 6px 8px 6px 0; }
+.sup-table--view .sup-per { padding: 6px 8px 6px 0; }

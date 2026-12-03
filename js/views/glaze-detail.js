@@ -1,22 +1,23 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=fdb1bdc1b9';
-import { Store } from '../core/store.js?v=fdb1bdc1b9';
-import { Router } from '../core/router.js?v=fdb1bdc1b9';
-import { Images } from '../core/images.js?v=fdb1bdc1b9';
-import { Records } from '../data/records.js?v=fdb1bdc1b9';
-import { Library } from '../data/library.js?v=fdb1bdc1b9';
+import { esc, fmtDate } from '../core/dom.js?v=ad1c352e17';
+import { Store } from '../core/store.js?v=ad1c352e17';
+import { Router } from '../core/router.js?v=ad1c352e17';
+import { Images } from '../core/images.js?v=ad1c352e17';
+import { Records } from '../data/records.js?v=ad1c352e17';
+import { Library } from '../data/library.js?v=ad1c352e17';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=fdb1bdc1b9';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=fdb1bdc1b9';
-import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
-import { Money, Pack } from '../core/money.js?v=fdb1bdc1b9';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
-import { openLightbox } from '../ui/lightbox.js?v=fdb1bdc1b9';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=fdb1bdc1b9';
-import { openTileDetail } from './test-tiles.js?v=fdb1bdc1b9';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fdb1bdc1b9';
+} from '../data/derive.js?v=ad1c352e17';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=ad1c352e17';
+import { icon } from '../ui/icons.js?v=ad1c352e17';
+import { Money, Pack } from '../core/money.js?v=ad1c352e17';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=ad1c352e17';
+import { openLightbox } from '../ui/lightbox.js?v=ad1c352e17';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=ad1c352e17';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=ad1c352e17';
+import { openTileDetail } from './test-tiles.js?v=ad1c352e17';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=ad1c352e17';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -74,6 +75,17 @@ function costHtml() {
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
     <p class="gd-notes">${esc(Pack.glazeUnitText(g))}</p>
     ${g.cost_pack && g.cost_price && !(g.cost_pack === 1 && g.cost_pack_unit === g.cost_unit) ? `<div class="caption">${esc(g.cost_pack)} ${esc(g.cost_pack_unit)} = ${Money.vnd(g.cost_price)}</div>` : ''}</section>`;
+}
+
+/** Bảng nhà cung cấp (2026-12-03): sửa được khi bấm Edit, còn lại chỉ xem kèm nút mở link. */
+function suppliersSection() {
+  if (S.editing) {
+    if (!S.suppliers) S.suppliers = loadSuppliers(g);
+    return `<section class="gd-sec">${suppliersHtml('gd-sup')}</section>`;
+  }
+  const list = cleanSuppliers(g.suppliers);
+  if (!list.length) return '';
+  return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">SUPPLIERS</span><span class="count">${list.length}</span></div>${suppliersView(list)}</section>`;
 }
 
 function recipeHtml() {
@@ -214,6 +226,7 @@ function draw() {
       ${tags.length || e ? `<div class="tags">${tags.map((t) => `<span class="tag">${esc(t)}${e ? `<button type="button" data-untag="${esc(t)}" aria-label="Remove ${esc(t)}">${icon('close', 9)}</button>` : ''}</span>`).join('')}
         ${e ? `<span class="tag-input"><input class="field" id="gd-tag" placeholder="Add tag…"><button type="button" class="icon-link" id="gd-tag-btn" aria-label="Add tag">${icon('plusCircle', 20)}</button></span>` : ''}</div>` : ''}
       ${costHtml()}
+      ${suppliersSection()}
       ${recipeHtml()}
       ${resultsHtml()}
       ${tilesHtml()}
@@ -239,6 +252,7 @@ function bind() {
         name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
+        ...(S.suppliers ? { suppliers: cleanSuppliers(S.suppliers) } : {}),
         ...($('gd-cost') ? (() => {
           const f = Pack.fields($('gd-cost').value, $('gd-cost-pack').value, $('gd-cost-unit').value);
           return f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
@@ -252,6 +266,7 @@ function bind() {
       }
     }
     S.editing = !S.editing;
+    S.suppliers = null;
     draw();
   });
   const food = $('gd-food');
@@ -280,6 +295,7 @@ function bind() {
     if (path) openLightbox([path], 0);
   };
 
+  if ($('gd-sup')) bindSuppliers(host, 'gd-sup', S.suppliers, Pack.GLAZE_UNITS);
   $('gd-recipe-toggle').onclick = () => { S.showRecipe = !S.showRecipe; draw(); };
   bindSegmented(host, 'gd-unit', (u) => { S.unit = u; draw(); });
   if ($('gd-add-ing')) $('gd-add-ing').onclick = addIngredient;

@@ -1,24 +1,24 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=fdb1bdc1b9';
-import { esc } from '../core/dom.js?v=fdb1bdc1b9';
-import { Store } from '../core/store.js?v=fdb1bdc1b9';
-import { Router } from '../core/router.js?v=fdb1bdc1b9';
-import { Images } from '../core/images.js?v=fdb1bdc1b9';
-import { Records } from '../data/records.js?v=fdb1bdc1b9';
-import { Library } from '../data/library.js?v=fdb1bdc1b9';
-import { layerDetail } from '../data/derive.js?v=fdb1bdc1b9';
+import { Pack } from '../core/money.js?v=ad1c352e17';
+import { esc } from '../core/dom.js?v=ad1c352e17';
+import { Store } from '../core/store.js?v=ad1c352e17';
+import { Router } from '../core/router.js?v=ad1c352e17';
+import { Images } from '../core/images.js?v=ad1c352e17';
+import { Records } from '../data/records.js?v=ad1c352e17';
+import { Library } from '../data/library.js?v=ad1c352e17';
+import { layerDetail } from '../data/derive.js?v=ad1c352e17';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=fdb1bdc1b9';
-import { icon } from '../ui/icons.js?v=fdb1bdc1b9';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=fdb1bdc1b9';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=fdb1bdc1b9';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=fdb1bdc1b9';
-import { oneOf, text } from '../core/ai.js?v=fdb1bdc1b9';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=fdb1bdc1b9';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=fdb1bdc1b9';
+} from '../data/constants.js?v=ad1c352e17';
+import { icon } from '../ui/icons.js?v=ad1c352e17';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=ad1c352e17';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=ad1c352e17';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=ad1c352e17';
+import { oneOf, text } from '../core/ai.js?v=ad1c352e17';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers } from '../ui/suppliers.js?v=ad1c352e17';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=ad1c352e17';
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 
