@@ -1,24 +1,24 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js';
-import { Store } from '../core/store.js';
-import { Router } from '../core/router.js';
-import { Images } from '../core/images.js';
-import { Prefs } from '../core/prefs.js';
-import { Records, uuid } from '../data/records.js';
-import { Library } from '../data/library.js';
-import { sortIndex } from '../data/derive.js';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Router } from '../core/router.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { Prefs } from '../core/prefs.js?v=a62d65036b';
+import { Records, uuid } from '../data/records.js?v=a62d65036b';
+import { Library } from '../data/library.js?v=a62d65036b';
+import { sortIndex } from '../data/derive.js?v=a62d65036b';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js';
-import { icon } from '../ui/icons.js';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
-import { GlazeUsage } from '../data/glaze-usage.js';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js';
-import { mount, loadingHtml, errorHtml } from './support.js';
-import { LibrarySheets } from './library-sheets.js';
+} from '../data/constants.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=a62d65036b';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a62d65036b';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a62d65036b';
+import { GlazeUsage } from '../data/glaze-usage.js?v=a62d65036b';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=a62d65036b';
+import { mount, loadingHtml, errorHtml } from './support.js?v=a62d65036b';
+import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 

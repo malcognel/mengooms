@@ -1,19 +1,19 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js';
-import { esc } from '../core/dom.js';
-import { Store } from '../core/store.js';
-import { Images } from '../core/images.js';
-import { Records, uuid } from '../data/records.js';
-import { Library } from '../data/library.js';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js';
+import { Money } from '../core/money.js?v=a62d65036b';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { Records, uuid } from '../data/records.js?v=a62d65036b';
+import { Library } from '../data/library.js?v=a62d65036b';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=a62d65036b';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js';
-import { icon } from '../ui/icons.js';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js';
-import { toggle, stepper, bindStepper } from '../ui/controls.js';
-import { LibrarySheets } from './library-sheets.js';
+} from '../data/constants.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=a62d65036b';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=a62d65036b';
+import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {

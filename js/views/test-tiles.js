@@ -1,20 +1,20 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js';
-import { Store } from '../core/store.js';
-import { Images } from '../core/images.js';
-import { Records } from '../data/records.js';
-import { Library } from '../data/library.js';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js';
-import { icon } from '../ui/icons.js';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js';
-import { segmented, bindSegmented } from '../ui/controls.js';
-import { openLightbox } from '../ui/lightbox.js';
-import { emptyHtml } from './support.js';
-import { LibrarySheets } from './library-sheets.js';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js';
-import { oneOf, text } from '../core/ai.js';
+import { esc, fmtDate } from '../core/dom.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { Records } from '../data/records.js?v=a62d65036b';
+import { Library } from '../data/library.js?v=a62d65036b';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=a62d65036b';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a62d65036b';
+import { segmented, bindSegmented } from '../ui/controls.js?v=a62d65036b';
+import { openLightbox } from '../ui/lightbox.js?v=a62d65036b';
+import { emptyHtml } from './support.js?v=a62d65036b';
+import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=a62d65036b';
+import { oneOf, text } from '../core/ai.js?v=a62d65036b';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -28,7 +28,7 @@ const store = {
 
 export const TileState = { view: null, layout: null, filters: {} };
 
-export const tileView = () => {
+const tileView = () => {
   if (!TileState.view) { const v = store.get(KEYS.view); TileState.view = VIEWS.includes(v) ? v : 'feed'; }
   return TileState.view;
 };
@@ -373,7 +373,7 @@ async function confirmDelete(t, ctx, sheet, onChange) {
 // ---------- Add / edit form ----------
 export function addTile(ctx, onSaved) { return openTileForm({ ctx, tile: null, onSaved }); }
 
-export async function openTileForm({ ctx, tile, onSaved }) {
+async function openTileForm({ ctx, tile, onSaved }) {
   const [glazes, clays, kilns] = await Promise.all([Library.glazes().catch(() => []), Library.clays().catch(() => []), Library.kilns().catch(() => [])]);
   const editing = !!tile;
   const t = tile || {};

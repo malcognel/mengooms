@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js';
-import { esc } from '../core/dom.js';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=a62d65036b';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 
@@ -9,7 +9,7 @@ export function indexBy(rows) {
   return Object.fromEntries(rows.map((r) => [r.id, r]));
 }
 
-export function groupBy(rows, key) {
+function groupBy(rows, key) {
   const out = {};
   for (const r of rows) {
     if (!r[key]) continue;
@@ -204,7 +204,7 @@ export function tileTitle(t) {
 export const tilePhotos = (t, ctx) => [...(ctx.photosByTile[t.id] || [])].sort((a, b) => time(a) - time(b));
 
 /** A layer matches by glaze id when that id is a known glaze, otherwise by name ignoring case. */
-export function layerMatchesGlaze(l, glaze, ctx) {
+function layerMatchesGlaze(l, glaze, ctx) {
   if (l.glaze_id && ctx.glazesById[l.glaze_id]) return l.glaze_id === glaze.id;
   return !!glaze.name && (l.glaze_name || '').trim().toLowerCase() === glaze.name.trim().toLowerCase();
 }
@@ -212,7 +212,7 @@ export function layerMatchesGlaze(l, glaze, ctx) {
 export const tilesForGlaze = (glaze, ctx) =>
   ctx.test_tiles.filter((t) => tileLayers(t).some((l) => layerMatchesGlaze(l, glaze, ctx))).sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'));
 
-export function newestTilePhoto(tiles, ctx) {
+function newestTilePhoto(tiles, ctx) {
   for (const t of [...tiles].sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'))) {
     const photo = tilePhotos(t, ctx)[0];
     if (photo) return photo;

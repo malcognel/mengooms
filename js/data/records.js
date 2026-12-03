@@ -1,5 +1,5 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js';
+import { TIMED_METHODS } from './constants.js?v=a62d65036b';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
@@ -159,7 +159,7 @@ export const Records = {
 };
 
 /** Test-tile layers: timed methods keep seconds (coats 1); coated methods keep coats (0 seconds). */
-export function normalizeLayers(raw) {
+function normalizeLayers(raw) {
   let list = raw;
   if (typeof list === 'string') { try { list = JSON.parse(list); } catch { list = []; } }
   if (!Array.isArray(list)) return [];

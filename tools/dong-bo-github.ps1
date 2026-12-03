@@ -16,6 +16,15 @@ $textExt  = '.js','.css','.html','.md','.json','.txt','.ps1','.svg'
 git clone --quiet $repo $tmp
 if ($LASTEXITCODE -ne 0) { throw "Không clone được $repo" }
 
+# Số phiên bản = băm nội dung mọi file sẽ đẩy (không dùng giờ, để không đổi gì thì không có thay đổi).
+$hashes = Get-ChildItem $src -Recurse -File | Where-Object {
+  $r = $_.FullName.Substring($src.Length).TrimStart('\')
+  $skip = $false
+  foreach ($d in $skipDirs) { if ($r -like "$d\*" -or $r -eq $d) { $skip = $true } }
+  -not $skip -and $r -ne 'tools\dong-bo-github.ps1'
+} | Sort-Object FullName | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA1).Hash }
+$sha1 = [Security.Cryptography.SHA1]::Create()
+$ver  = ([BitConverter]::ToString($sha1.ComputeHash([Text.Encoding]::UTF8.GetBytes(($hashes -join ''))))).Replace('-','').Substring(0,10).ToLower()
 $utf8 = New-Object Text.UTF8Encoding($false)
 Get-ChildItem $src -Recurse -File | ForEach-Object {
   $rel = $_.FullName.Substring($src.Length).TrimStart('\')
@@ -24,6 +33,16 @@ Get-ChildItem $src -Recurse -File | ForEach-Object {
   New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
   if ($textExt -contains $_.Extension.ToLower()) {
     $t = [IO.File]::ReadAllText($_.FullName).Replace("`r`n", "`n")
+    # Cache busting: chỉ áp dụng cho bản đẩy lên GitHub, file trên Drive giữ nguyên.
+    # Gắn ?v=<phiên bản> vào import module, script, css để trình duyệt không trộn file cũ và mới.
+    $ext = $_.Extension.ToLower()
+    if ($rel -like 'js\*' -and $ext -eq '.js') {
+      $t = [regex]::Replace($t, "(\bfrom\s+')(\.{1,2}/[^']+\.js)(')", "`$1`$2?v=$ver`$3")
+    } elseif ($rel -eq 'index.html') {
+      $t = [regex]::Replace($t, '(src|href)="((?:js|css)/[^"?]+\.(?:js|css))"', "`$1=`"`$2?v=$ver`"")
+    } elseif ($rel -eq 'css\base.css') {
+      $t = [regex]::Replace($t, '(@import url\("[^"?]+\.css)("\))', "`$1?v=$ver`$2")
+    }
     [IO.File]::WriteAllText($dst, $t, $utf8)
   } else {
     Copy-Item $_.FullName $dst -Force

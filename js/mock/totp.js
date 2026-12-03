@@ -5,7 +5,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const PERIOD = 30;
 const DIGITS = 6;
 
-export function base32Encode(bytes) {
+function base32Encode(bytes) {
   let bits = 0;
   let value = 0;
   let out = '';
@@ -18,7 +18,7 @@ export function base32Encode(bytes) {
   return out;
 }
 
-export function base32Decode(text) {
+function base32Decode(text) {
   const clean = String(text).toUpperCase().replace(/[^A-Z2-7]/g, '');
   let bits = 0;
   let value = 0;
@@ -34,7 +34,7 @@ export function base32Decode(text) {
 export const newSecret = () => base32Encode(crypto.getRandomValues(new Uint8Array(20)));
 
 /** The code for one 30-second step. */
-export async function codeForStep(secret, step) {
+async function codeForStep(secret, step) {
   const key = await crypto.subtle.importKey('raw', base32Decode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
   const counter = new Uint8Array(8);
   new DataView(counter.buffer).setUint32(4, step >>> 0);
@@ -45,7 +45,7 @@ export async function codeForStep(secret, step) {
   return String(n % 10 ** DIGITS).padStart(DIGITS, '0');
 }
 
-export const stepAt = (ms = Date.now()) => Math.floor(ms / 1000 / PERIOD);
+const stepAt = (ms = Date.now()) => Math.floor(ms / 1000 / PERIOD);
 
 /**
  * Check a typed code against the current step and one step either side (clock drift).

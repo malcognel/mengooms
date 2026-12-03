@@ -12,9 +12,9 @@
 // handle: món có quai, cộng diện tích quai (60 cm² hoặc theo kích thước quai). vi: tên tiếng Việt, hiện dưới tên và dùng để tìm.
 // Nhóm cũ (bản 1) đổi khi đọc: open → cup, narrow → vase.
 // Danh sách sửa được ở Settings > Forms (2026-12-03): bản đã sửa lưu trong Prefs 'formList' theo tài khoản; chưa sửa thì dùng DEFAULT_FORM_GROUPS.
-import { Prefs } from '../core/prefs.js';
+import { Prefs } from '../core/prefs.js?v=a62d65036b';
 
-export const DEFAULT_FORM_GROUPS = [
+const DEFAULT_FORM_GROUPS = [
   { title: 'Drinkware', items: [
     { name: 'Mug', vi: 'Cốc có quai', shape: 'cup', handle: true },
     { name: 'Cup / Tumbler', vi: 'Ly không quai', shape: 'cup' },

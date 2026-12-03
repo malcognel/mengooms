@@ -1,24 +1,24 @@
 // Tiền vật liệu của một món: một dòng đất, một dòng mỗi lớp men (2026-12-03).
 // Dùng ở trang dự án (js/views/project-detail.js) và trang Collection (js/views/collection-detail.js).
 // Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
-import { Money, Pack } from '../core/money.js';
-import { GlazeUsage } from './glaze-usage.js';
-import { applicationSummary } from './derive.js';
-import { FiringCost } from './firing-cost.js';
+import { Money, Pack } from '../core/money.js?v=a62d65036b';
+import { GlazeUsage } from './glaze-usage.js?v=a62d65036b';
+import { applicationSummary } from './derive.js?v=a62d65036b';
+import { FiringCost } from './firing-cost.js?v=a62d65036b';
 
 /** Cân nặng đã nhập, đổi ra kg (chưa quy về ướt). */
-export const enteredKg = (p) => ((p.weight_unit || 'lb') === 'kg'
+const enteredKg = (p) => ((p.weight_unit || 'lb') === 'kg'
   ? Number(p.weight_kg) || 0
   : ((Number(p.weight_pounds) || 0) * 16 + (Number(p.weight_ounces) || 0)) / 35.274);
 
 /** Cân nặng quai (kg ướt) khi món có quai và đã nhập. */
-export const handleKg = (p) => (GlazeUsage.hasHandle(p) && p.handle_weight_g > 0 ? p.handle_weight_g / 1000 : 0);
+const handleKg = (p) => (GlazeUsage.hasHandle(p) && p.handle_weight_g > 0 ? p.handle_weight_g / 1000 : 0);
 
 /**
  * Cân đất ướt (kg) dùng tính tiền đất: cân đã nhập (quy về ướt nếu cân sau nung) cộng quai.
  * null khi cân sau nung mà chưa điền hao hụt trong Settings.
  */
-export function wetClayKg(p) {
+function wetClayKg(p) {
   const raw = enteredKg(p);
   const f = GlazeUsage.wetWeightFactor(p);
   if (raw > 0 && f == null) return null;
@@ -26,7 +26,7 @@ export function wetClayKg(p) {
 }
 
 /** Giá đất mỗi kg theo Clay Costs, hoặc null. */
-export function clayPerKg(p, costs) {
+function clayPerKg(p, costs) {
   const rec = (costs || []).find((m) => m.category === 'Clay' && m.material_name === p.clay_body);
   if (!rec) return null;
   return rec.unit === 'lb' ? rec.cost_per_unit / 0.453592 : rec.cost_per_unit;

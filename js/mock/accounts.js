@@ -1,9 +1,9 @@
 // Accounts for the in-browser backend: login id + password, roles, disabling, admin rules.
 // Everything lives in this browser's IndexedDB, so it separates people who share one browser but is not
 // a security boundary against someone who opens the developer tools.
-import { idb } from './idb.js';
-import { HttpError } from './errors.js';
-import { newSecret, verifyCode, otpauthUri, newRecoveryCodes, normalizeRecovery } from './totp.js';
+import { idb } from './idb.js?v=a62d65036b';
+import { HttpError } from './errors.js?v=a62d65036b';
+import { newSecret, verifyCode, otpauthUri, newRecoveryCodes, normalizeRecovery } from './totp.js?v=a62d65036b';
 
 const USERS = '__users';
 const SETTINGS = '__settings';
@@ -24,7 +24,7 @@ async function sha256(text) {
   return hex(await crypto.subtle.digest('SHA-256', enc(text)));
 }
 
-export async function hashPassword(password) {
+async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   return `pbkdf2$${ITERATIONS}$${hex(salt)}$${await pbkdf2(password, salt, ITERATIONS)}`;
 }
@@ -38,7 +38,7 @@ async function passwordMatches(password, stored) {
   return (await sha256(password)) === stored; // older unsalted accounts, upgraded on next sign-in
 }
 
-export const normalizeLogin = (raw) => String(raw || '').trim().toLowerCase();
+const normalizeLogin = (raw) => String(raw || '').trim().toLowerCase();
 
 function checkLogin(login) {
   if (!ID_RE.test(login)) throw new HttpError(422, 'Use 3 to 64 letters, numbers or . _ @ + - for the login id.');

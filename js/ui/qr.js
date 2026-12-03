@@ -45,7 +45,7 @@ function rsRemainder(data, divisor) {
 
 const bit = (x, i) => ((x >>> i) & 1) !== 0;
 
-export function qrMatrix(text) {
+function qrMatrix(text) {
   const bytes = [...new TextEncoder().encode(text)];
   let ver = 1;
   const countBits = (v) => (v < 10 ? 8 : 16);

@@ -1,6 +1,6 @@
 # MENGOOMS: bàn giao (đọc file này trước khi làm gì)
 
-Cập nhật: 2026-12-03. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
+Cập nhật: 2026-12-03 (cuối phiên). Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
 
 ## Dự án là gì
 - MENGOOMS: bản clone web của app gốc (tên cũ Pottery Pal), ES modules thuần, không bước build.
@@ -51,7 +51,9 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 Còn dở hoặc chưa kiểm (phiên này):
 - Chưa thử khi đăng nhập: Save album ảnh, nút Save của Edit Glaze, ô FIRING trong Collection, dòng phí nung trên trang dự án. Hệ thống chặn Claude tạo tài khoản thử; cậu nói sẽ tự kiểm.
 - Sự cố trang trắng sau lần push album (cậu gặp ở Chrome trên Pages): lỗi "The requested module '../ui/album.js' does not provide an export named 'albumHover'" do trình duyệt giữ `album.js` cũ (Pages cache 10 phút), mã trên GitHub không lỗi. Cách xử lý: chuột phải nút tải lại khi DevTools mở, chọn "Empty cache and hard reload". Chưa xác nhận cậu đã hết trắng.
-- **Chờ cậu quyết:** gắn số phiên bản vào đường dẫn module mỗi lần push (cache busting) để không lặp lại lỗi trên. Đổi cách tải module của cả app, chưa làm.
+- **Cache busting (xong 2026-12-03, chờ kiểm trên Pages sau push):** `tools/dong-bo-github.ps1` gắn `?v=<băm nội dung>` vào import, script, link, @import ở bản đẩy lên GitHub (Drive giữ nguyên). Lần đầu sau push, trình duyệt tải lại cả bộ.
+- **Dọn export (xong 2026-12-03):** gỡ `export` khỏi 26 tên chỉ dùng nội bộ (giữ `$`, `$$`, `el` ở dom.js). `node --check` 67 file 0 lỗi, quét import 0 thiếu. Chưa mở app trong trình duyệt.
+- **Chờ cậu quyết (chưa làm):** gỡ `wrangler-account.json` khỏi lịch sử commit 5b840bb cần force push, ghi lại lịch sử repo public.
 
 **Album ảnh (2026-12-03, ADR-009):** men, đất, món có nhiều ảnh; trong Edit Clay, New Clay, New Glaze, Edit Glaze và mục PHOTOS khi Edit trang món: bấm ảnh để chọn Cover, Hover. Thẻ ở Clays, Glazes, My Pieces đổi sang ảnh hover khi rê chuột (chưa chọn thì ảnh kế tiếp sau ảnh bìa), bấm ảnh mở album. Đã thử giao diện trên localhost, chưa đăng nhập nên chưa thử Save thật. Cậu thử: Edit một men, thêm 2–3 ảnh, chọn bìa và hover, Save, rê chuột lên thẻ.
 

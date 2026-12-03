@@ -1,18 +1,18 @@
 // Route table: one entry per hash route. Views are loaded here so main.js stays small.
-import { LoginView } from './views/login.js';
-import { ProjectsView } from './views/projects.js';
-import { ProjectDetailView } from './views/project-detail.js';
-import { CollectionDetailView } from './views/collection-detail.js';
-import { ProjectFormView, CollectionFormView } from './views/piece-form.js';
-import { ClaysView } from './views/clays.js';
-import { GlazesView } from './views/glazes.js';
-import { GlazeDetailView } from './views/glaze-detail.js';
-import { GlazeComponentsView, ClayCostsView, EditStagesView } from './views/library-pages.js';
-import { CommunityView } from './views/community.js';
-import { SettingsView, KilnsView } from './views/settings.js';
-import { AdminView } from './views/admin.js';
-import { BackupsView } from './views/backups.js';
-import { FormsView } from './views/forms-page.js';
+import { LoginView } from './views/login.js?v=a62d65036b';
+import { ProjectsView } from './views/projects.js?v=a62d65036b';
+import { ProjectDetailView } from './views/project-detail.js?v=a62d65036b';
+import { CollectionDetailView } from './views/collection-detail.js?v=a62d65036b';
+import { ProjectFormView, CollectionFormView } from './views/piece-form.js?v=a62d65036b';
+import { ClaysView } from './views/clays.js?v=a62d65036b';
+import { GlazesView } from './views/glazes.js?v=a62d65036b';
+import { GlazeDetailView } from './views/glaze-detail.js?v=a62d65036b';
+import { GlazeComponentsView, ClayCostsView, EditStagesView } from './views/library-pages.js?v=a62d65036b';
+import { CommunityView } from './views/community.js?v=a62d65036b';
+import { SettingsView, KilnsView } from './views/settings.js?v=a62d65036b';
+import { AdminView } from './views/admin.js?v=a62d65036b';
+import { BackupsView } from './views/backups.js?v=a62d65036b';
+import { FormsView } from './views/forms-page.js?v=a62d65036b';
 
 export function registerRoutes(router) {
   router.register('#login', LoginView);

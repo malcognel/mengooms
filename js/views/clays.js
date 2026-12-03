@@ -1,18 +1,18 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js';
-import { esc } from '../core/dom.js';
-import { Store } from '../core/store.js';
-import { Images } from '../core/images.js';
-import { CONES, CLAY_TYPES } from '../data/constants.js';
-import { Library } from '../data/library.js';
-import { icon } from '../ui/icons.js';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js';
-import { Records } from '../data/records.js';
-import { Firing } from '../data/firing.js';
-import { LibrarySheets } from './library-sheets.js';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
+import { Money, Pack } from '../core/money.js?v=a62d65036b';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=a62d65036b';
+import { Library } from '../data/library.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a62d65036b';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=a62d65036b';
+import { Records } from '../data/records.js?v=a62d65036b';
+import { Firing } from '../data/firing.js?v=a62d65036b';
+import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=a62d65036b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a62d65036b';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name' };
@@ -135,7 +135,7 @@ export const ClaysView = {
 };
 
 /** Edit Clay sheet. Changes apply on Save. Resolves true when saved or deleted. */
-export async function editClay(clay) {
+async function editClay(clay) {
   // Giá của đất nằm ở bảng material_costs, nối với đất bằng tên (như New Clay và trang Clay Costs).
   const cost = (await Store.list('material_costs').catch(() => []))
     .find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === clay.name) || null;

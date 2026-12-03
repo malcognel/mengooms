@@ -1,23 +1,23 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js';
-import { esc } from '../core/dom.js';
-import { Store } from '../core/store.js';
-import { Router } from '../core/router.js';
-import { Images } from '../core/images.js';
-import { Records } from '../data/records.js';
-import { Library } from '../data/library.js';
-import { layerDetail } from '../data/derive.js';
+import { Pack } from '../core/money.js?v=a62d65036b';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Router } from '../core/router.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { Records } from '../data/records.js?v=a62d65036b';
+import { Library } from '../data/library.js?v=a62d65036b';
+import { layerDetail } from '../data/derive.js?v=a62d65036b';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js';
-import { icon } from '../ui/icons.js';
-import { openSheet, openMenu, toast } from '../ui/overlay.js';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js';
-import { oneOf, text } from '../core/ai.js';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js';
+} from '../data/constants.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=a62d65036b';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=a62d65036b';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=a62d65036b';
+import { oneOf, text } from '../core/ai.js?v=a62d65036b';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=a62d65036b';
 
 const val = (root, id) => root.querySelector(`#${id}`).value.trim();
 

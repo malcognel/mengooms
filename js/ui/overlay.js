@@ -1,6 +1,6 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js';
-import { icon } from './icons.js';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { icon } from './icons.js?v=a62d65036b';
 
 const sheets = [];
 let activeMenu = null;
@@ -79,11 +79,11 @@ export function openSheet({
   return handle;
 }
 
-export const topSheet = () => sheets[sheets.length - 1];
+const topSheet = () => sheets[sheets.length - 1];
 
 // ---------- Menu ----------
 /** Từ lúc menu có từ chừng này mục trở lên thì hiện ô tìm (và ô <select> dài mở menu có ô tìm). */
-export const MENU_SEARCH_MIN = 7;
+const MENU_SEARCH_MIN = 7;
 
 /** Chữ thường, bỏ dấu tiếng Việt, để "men" khớp "Mén", "do" khớp "Đỏ". */
 const fold = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();

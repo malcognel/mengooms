@@ -1,26 +1,26 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js';
-import { Pack } from '../core/money.js';
-import { openTileImport, canImportTiles } from './test-tile-import.js';
-import { Store } from '../core/store.js';
-import { Router } from '../core/router.js';
-import { Images } from '../core/images.js';
-import { CONES } from '../data/constants.js';
-import { Records } from '../data/records.js';
+import { esc } from '../core/dom.js?v=a62d65036b';
+import { Pack } from '../core/money.js?v=a62d65036b';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=a62d65036b';
+import { Store } from '../core/store.js?v=a62d65036b';
+import { Router } from '../core/router.js?v=a62d65036b';
+import { Images } from '../core/images.js?v=a62d65036b';
+import { CONES } from '../data/constants.js?v=a62d65036b';
+import { Records } from '../data/records.js?v=a62d65036b';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js';
-import { icon } from '../ui/icons.js';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js';
-import { toggle } from '../ui/controls.js';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js';
-import { LibrarySheets } from './library-sheets.js';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js';
+} from '../data/derive.js?v=a62d65036b';
+import { icon } from '../ui/icons.js?v=a62d65036b';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=a62d65036b';
+import { toggle } from '../ui/controls.js?v=a62d65036b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a62d65036b';
+import { LibrarySheets } from './library-sheets.js?v=a62d65036b';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=a62d65036b';
 import {
   TileState, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js';
+} from './test-tiles.js?v=a62d65036b';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {} };
@@ -281,7 +281,7 @@ function deleteGlaze(g) {
 }
 
 /** Detach a glaze from its applications, drop its recipe rows, then delete it. Shared with the detail screen. */
-export async function deleteGlazeRecord(g, context) {
+async function deleteGlazeRecord(g, context) {
   for (const a of context.appsByGlaze[g.id] || []) await Store.save('glaze_applications', { ...Store.editable(a), glaze_id: null });
   for (const c of context.componentsByGlaze[g.id] || []) await Store.remove('glaze_recipe_components', c.id);
   for (const ph of (context.photos || []).filter((x) => x.glaze_id === g.id)) await Store.remove('photos', ph.id); // ảnh album

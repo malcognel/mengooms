@@ -76,7 +76,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Album ảnh cho men, đất, món: chọn ảnh bìa, ảnh hover (đổi khi rê chuột lên thẻ), bấm ảnh xem album (ADR-009, `js/ui/album.js`). Số file JS: 67, 0 lỗi cú pháp. Chưa thử Save thật khi đăng nhập.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
-00. (Mới, 2026-12-03) Cậu quyết có làm cache busting (số phiên bản trên đường dẫn module) không: lần push album gây trang trắng ở Chrome vì trộn `album.js` cũ với `clays.js` mới. Cậu tự kiểm khi đăng nhập: Save album, Edit Glaze, ô FIRING của Collection, phí nung trên dự án.
+00. (Xong 2026-12-03) Cache busting: script push gắn `?v=<băm>` vào import. Cậu tự kiểm khi đăng nhập: Save album, Edit Glaze, ô FIRING của Collection, phí nung trên dự án.
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
 2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Đã kiểm 7 trang con thật trên localhost ở 375px. Chưa xem trên iPhone thật.
@@ -86,7 +86,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 5. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
 6. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
 7. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
-8. Đã gỡ 10 export không ai dùng (2026-12-02). Còn 16 export chỉ dùng nội bộ trong file định nghĩa. Đã gỡ 3 import thừa (displayPhoto, tileLayers, tilePhotos) ngày 2026-12-02; `Records` ở library.js và `FORMING_METHODS` ở settings.js có dùng nên giữ (ghi chú cũ sai).
+8. Đã gỡ 10 export không ai dùng (2026-12-02). Đã gỡ nốt 26 export chỉ dùng nội bộ ngày 2026-12-03 (giữ `$`, `$$`, `el` ở dom.js). Đã gỡ 3 import thừa (displayPhoto, tileLayers, tilePhotos) ngày 2026-12-02; `Records` ở library.js và `FORMING_METHODS` ở settings.js có dùng nên giữ (ghi chú cũ sai).
 
 ## Bẫy đã gặp
 - Lỗi console "does not provide an export named …" ngay sau khi sửa code là do cache module cũ, không phải lỗi thật. Nạp lại cứng.

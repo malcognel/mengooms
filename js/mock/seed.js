@@ -5,7 +5,7 @@ const HOUR = 3600e3;
 const ago = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
 
 /** A simple vase silhouette as a data URL, tinted per piece. */
-export function potImage(body, glaze) {
+function potImage(body, glaze) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${glaze}"/><stop offset="1" stop-color="${body}"/></linearGradient></defs>
     <rect width="400" height="400" fill="#efe7da"/>

@@ -21,15 +21,15 @@
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
-import { Prefs } from '../core/prefs.js';
-import { GLAZE_METHODS, TIMED_METHODS } from './constants.js';
-import { formInfo } from './forms.js';
+import { Prefs } from '../core/prefs.js?v=a62d65036b';
+import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=a62d65036b';
+import { formInfo } from './forms.js?v=a62d65036b';
 
 const KEY = 'glazeUsageRules';
 const RULES_VERSION = 2;
 
 // Hình học món (cm), theo quy tắc của chủ dự án (2026-12-03). Món có ô riêng thì dùng số của món.
-export const GEOMETRY = {
+const GEOMETRY = {
   bisqueShrink: 7, // % co từ kích thước ướt về mộc; tráng men ở giai đoạn mộc
   wall: 0.5,       // độ dày thành mặc định
   base: 1.0,       // độ dày đế mặc định

@@ -17,7 +17,7 @@ const ORTON = {
   '7': 1239, '8': 1249, '9': 1260, '10': 1285, '11': 1294, '12': 1306,
 };
 
-export const LOW_FIRE_MAX = 1155;
+const LOW_FIRE_MAX = 1155;
 
 const TYPE_GUESS = { Earthenware: 'low', Terracotta: 'low', Stoneware: 'high', Porcelain: 'high', 'Mid-Fire': 'high' };
 
