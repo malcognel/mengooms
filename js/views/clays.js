@@ -57,7 +57,7 @@ function card(c) {
         ${fireBadge(c)}
         ${c.cone_temp ? `<span class="badge badge--terracotta">${esc(c.cone_temp)}</span>` : ''}
         ${c.color_fired ? `<span class="badge badge--muted">${esc(c.color_fired)}</span>` : ''}
-        ${cost ? `<span class="badge badge--cobalt">${Money.both(cost.cost_per_unit)}/${esc(cost.unit)}</span>` : ''}
+        ${cost ? `<span class="badge badge--price">${Money.both(cost.cost_per_unit)}/${esc(cost.unit)}</span>` : ''}
       </span>
     </span>${icon('chevronRight', 14)}</div>`;
 }

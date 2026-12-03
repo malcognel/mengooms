@@ -108,7 +108,7 @@ function glazeCard(g) {
       <span class="pj-badges">
         ${g.is_food_safe ? `<span class="badge badge--sage">${icon('check', 11)}Food Safe</span>` : ''}
         ${matches ? `<span class="badge badge--cobalt">${icon('house', 11)}Matches Studio</span>` : ''}
-        ${Pack.glazeUnitPrice(g) ? `<span class="badge badge--cobalt">${esc(Pack.glazeUnitText(g))}</span>` : ''}
+        ${Pack.glazeUnitPrice(g) ? `<span class="badge badge--price">${esc(Pack.glazeUnitText(g))}</span>` : ''}
         <span class="badge badge--muted">${uses} use${uses === 1 ? '' : 's'}</span>
       </span>
       ${tags.length ? `<span class="tags tags--inline">${tags.slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}${tags.length > 3 ? `<span class="tag">+${tags.length - 3}</span>` : ''}</span>` : ''}
