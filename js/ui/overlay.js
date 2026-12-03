@@ -91,7 +91,7 @@ const fold = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 /**
  * Popover menu anchored to `anchor`.
  * sections: [{ title?, items: [{ label, sublabel?, icon?, selected?, destructive?, onSelect }] }]
- * Menu có từ MENU_SEARCH_MIN mục trở lên thì có ô tìm ở đầu (lọc theo tên, chú thích và tên nhóm; Enter chọn mục đầu).
+ * Menu có từ MENU_SEARCH_MIN mục trở lên thì có ô tìm ở đầu (lọc theo tên và chú thích, không có thì theo cả tên nhóm; Enter chọn mục đầu).
  */
 export function openMenu(anchor, sections, { align = 'right', search } = {}) {
   closeMenu();
@@ -105,7 +105,7 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
     ${shown.map((s, si) => `<div class="menu-group" data-s="${si}">
     ${s.title ? `<div class="menu-section">${esc(s.title)}</div>` : si > 0 ? '<div class="menu-divider"></div>' : ''}
     ${s.items.map((it, ii) => `
-      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-q="${esc(fold(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
+      <button type="button" class="menu-item ${it.selected ? 'is-selected' : ''} ${it.destructive ? 'is-destructive' : ''}" role="menuitem" data-s="${si}" data-i="${ii}" data-l="${esc(fold(`${it.label} ${it.sublabel || ''}`))}" data-q="${esc(fold(`${it.label} ${it.sublabel || ''} ${s.title || ''}`))}">
         <span class="menu-check">${it.selected ? '&#10003;' : ''}</span>
         ${it.icon ? `<span class="menu-icon">${icon(it.icon, 16)}</span>` : ''}
         <span class="menu-label">${esc(it.label)}${it.sublabel ? `<span class="menu-sub">${esc(it.sublabel)}</span>` : ''}</span>
@@ -144,7 +144,11 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
     input.addEventListener('input', () => {
       const q = fold(input.value).trim();
       const words = q.split(/\s+/).filter(Boolean);
-      menu.querySelectorAll('.menu-item').forEach((b) => { b.hidden = !words.every((w) => b.dataset.q.includes(w)); });
+      // Ưu tiên khớp tên mục; chỉ khi không mục nào khớp mới tính cả tên nhóm (ví dụ "drinkware cup").
+      const items = [...menu.querySelectorAll('.menu-item')];
+      const hit = (b, key) => words.every((w) => b.dataset[key].includes(w));
+      const key = items.some((b) => hit(b, 'l')) ? 'l' : 'q';
+      items.forEach((b) => { b.hidden = !hit(b, key); });
       menu.querySelectorAll('.menu-group').forEach((g) => { g.hidden = !g.querySelector('.menu-item:not([hidden])'); });
       // Khi đang lọc thì bỏ vạch ngăn giữa các nhóm cho gọn.
       menu.querySelectorAll('.menu-divider').forEach((d) => { d.hidden = !!q; });
