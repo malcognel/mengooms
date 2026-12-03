@@ -186,7 +186,7 @@ export async function editClay(clay) {
           const box = el.querySelector('#ec-photo');
           box.hidden = !hasPhoto();
           if (!hasPhoto()) { box.innerHTML = ''; return; }
-          const src = st.image ? `<img src="${st.image.preview}" alt="">` : Images.tag(clay.image_path || clay.thumbnail_path);
+          const src = st.image ? `<img src="${esc(st.image.preview)}" alt="">` : Images.tag(clay.image_path || clay.thumbnail_path);
           box.innerHTML = `${src}<button type="button" class="photo-field-remove" aria-label="Remove photo">${icon('xCircle', 22)}</button>`;
           Images.hydrate(box);
           box.querySelector('.photo-field-remove').onclick = () => { st.image = null; st.removePhoto = true; photo(); };

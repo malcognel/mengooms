@@ -1,6 +1,7 @@
 // Full-screen photo viewer: arrows, keys, backdrop click to close.
 import { Images } from '../core/images.js';
 import { icon } from './icons.js';
+import { esc } from '../core/dom.js';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
@@ -15,7 +16,7 @@ export async function openLightbox(paths, start = 0) {
 
   const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
   const draw = () => {
-    box.innerHTML = `<img src="${urls[i]}" alt="">
+    box.innerHTML = `<img src="${esc(urls[i])}" alt="">
       <button type="button" class="lightbox-close" aria-label="Close">${icon('close', 20)}</button>
       ${urls.length > 1 ? `<button type="button" class="lightbox-nav prev" aria-label="Previous">${icon('chevronRight', 24)}</button>
         <button type="button" class="lightbox-nav next" aria-label="Next">${icon('chevronRight', 24)}</button>
