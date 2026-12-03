@@ -1,6 +1,6 @@
 // Client data layer for the signed-in user's tables (`ud_*`). Writes are upserts; deletes are soft.
-import { rest } from './http.js?v=597f3025e6';
-import { Auth } from './auth.js?v=597f3025e6';
+import { rest } from './http.js?v=8a3530fa19';
+import { Auth } from './auth.js?v=8a3530fa19';
 
 const table = (name) => `ud_${name}`;
 
@@ -37,6 +37,12 @@ export const Store = {
   async remove(name, id) {
     const now = new Date().toISOString();
     await rest(`${table(name)}?id=eq.${id}`, { method: 'PATCH', body: { deleted_at: now, updated_at: now }, headers: { Prefer: 'return=minimal' } });
+  },
+
+  /** Undo of remove(): clears deleted_at on the row, without rewriting its other columns. */
+  async restore(name, id) {
+    const now = new Date().toISOString();
+    await rest(`${table(name)}?id=eq.${id}`, { method: 'PATCH', body: { deleted_at: null, updated_at: now }, headers: { Prefer: 'return=minimal' } });
   },
 
   /** A row ready to re-save: without the server-owned columns. */

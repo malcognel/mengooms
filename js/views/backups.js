@@ -1,15 +1,15 @@
 // Backup history: a snapshot of the account's data is saved a few seconds after every change.
 // Restore a snapshot, back up now, download a file, or restore from a file.
 // `#backups` is your own history; `#backups/<id>` is another account's (administrators only).
-import { esc, fmtDateTime } from '../core/dom.js?v=597f3025e6';
-import { Auth } from '../core/auth.js?v=597f3025e6';
-import { Router } from '../core/router.js?v=597f3025e6';
-import { server } from '../mock/server.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=597f3025e6';
-import { FolderBackup } from '../core/folder-backup.js?v=597f3025e6';
-import { DriveSync } from '../core/drive-sync.js?v=597f3025e6';
-import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=597f3025e6';
+import { esc, fmtDateTime } from '../core/dom.js?v=8a3530fa19';
+import { Auth } from '../core/auth.js?v=8a3530fa19';
+import { Router } from '../core/router.js?v=8a3530fa19';
+import { server } from '../mock/server.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { FolderBackup } from '../core/folder-backup.js?v=8a3530fa19';
+import { DriveSync } from '../core/drive-sync.js?v=8a3530fa19';
+import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=8a3530fa19';
 
 const REASONS = { auto: 'Automatic', manual: 'Manual', 'before restore': 'Before a restore', 'before import': 'Before a file import' };
 const POLL_MS = 5000;
@@ -168,7 +168,7 @@ function draw(items) {
       openMenu(b, [{ items: [
         { label: 'Restore this backup', onSelect: () => restore(m) },
         { label: 'Download this backup', onSelect: () => guarded(async () => saveFile(await server.backups.exportFile(me.id, target, m.id), m.at.slice(0, 16).replace(/[-:T]/g, ''))) },
-        { label: 'Delete this backup', destructive: true, onSelect: () => guarded(async () => { await server.backups.remove(me.id, target, m.id); BackupsView.refresh(true); }) },
+        { label: 'Delete this backup', destructive: true, onSelect: async () => { if (!(await confirmDialog('Delete this backup?', 'This backup cannot be restored afterwards.', 'Delete', true))) return; guarded(async () => { await server.backups.remove(me.id, target, m.id); BackupsView.refresh(true); }); } },
       ] }]);
     };
   });

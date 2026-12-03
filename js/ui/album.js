@@ -3,13 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { Records } from '../data/records.js?v=597f3025e6';
-import { icon } from './icons.js?v=597f3025e6';
-import { openMenu, toast } from './overlay.js?v=597f3025e6';
-import { openLightbox } from './lightbox.js?v=597f3025e6';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { Records } from '../data/records.js?v=8a3530fa19';
+import { icon } from './icons.js?v=8a3530fa19';
+import { openMenu, toast } from './overlay.js?v=8a3530fa19';
+import { openLightbox } from './lightbox.js?v=8a3530fa19';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=8a3530fa19';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -45,7 +46,7 @@ export function bindAlbumThumbs(root, paths) {
 /** Ảnh album của một bản ghi men hoặc đất, bìa trước rồi theo thứ tự thêm. Có cả ảnh cũ chưa vào album. */
 export function albumPaths(kind, owner, photos) {
   const k = ALBUM_KINDS[kind];
-  const own = (photos || []).filter((p) => p[k.link] === owner.id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const own = (photos || []).filter((p) => p[k.link] === owner.id).sort(byPhotoOrder);
   const all = own.map((p) => p.image_path || p.thumbnail_path);
   const cover = owner[k.full] || owner[k.thumb];
   if (cover && !own.some((p) => p.image_path === owner[k.full] || p.thumbnail_path === owner[k.thumb])) all.unshift(cover);
@@ -62,7 +63,7 @@ export function albumHover(kind, owner, photos) {
   const k = ALBUM_KINDS[kind];
   const cover = [owner[k.thumb], owner[k.full]].filter(Boolean);
   const next = (photos || []).filter((p) => p[k.link] === owner.id)
-    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .sort(byPhotoOrder)
     .find((p) => !cover.includes(p.thumbnail_path) && !cover.includes(p.image_path));
   return next ? next.thumbnail_path || next.image_path : null;
 }
@@ -71,7 +72,7 @@ export function albumHover(kind, owner, photos) {
 export function loadAlbum(kind, owner, photos) {
   const k = ALBUM_KINDS[kind];
   const items = (photos || []).filter((p) => p[k.link] === owner.id)
-    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .sort(byPhotoOrder)
     .map((p) => ({ key: key(), photo: p, thumb: p.thumbnail_path || p.image_path, full: p.image_path || p.thumbnail_path }));
   const coverThumb = owner[k.thumb] || owner[k.full];
   let cover = items.find((i) => (owner[k.thumb] && i.photo.thumbnail_path === owner[k.thumb]) || (owner[k.full] && i.photo.image_path === owner[k.full]));
@@ -81,7 +82,7 @@ export function loadAlbum(kind, owner, photos) {
     items.unshift(cover);
   }
   const hover = items.find((i) => owner.hover_thumbnail_path && i.thumb === owner.hover_thumbnail_path);
-  return { kind, items, cover: cover?.key || items[0]?.key || null, hover: hover?.key || null, removed: [] };
+  return { kind, items, cover: cover?.key || items[0]?.key || null, hover: hover?.key || null, removed: [], orig: items.map((i) => i.key) };
 }
 
 /** Thêm một ảnh mới (ví dụ ảnh từ Fill with AI) vào album đang sửa. */
@@ -99,20 +100,36 @@ export function albumHtml(id) {
       <button type="button" class="photo-btn" id="${id}-lib">${icon('photo', 16)}<span>Add from Library</span></button>
       <button type="button" class="photo-btn" id="${id}-cam">${icon('camera', 16)}<span>Camera</span></button>
     </div>
-    <div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card).</div></div>`;
+    <div class="caption">Tap a photo to set the cover (shown on the card) or the hover photo (shown when the pointer is over the card). Drag photos to change their order.</div></div>`;
 }
 
 /** Vẽ và gắn sự kiện cho khung album. */
 export function bindAlbum(el, id, st) {
   const box = el.querySelector(`#${id}`);
+  // Xóa trong sheet chỉ ghi vào danh sách chờ; có Undo đến khi lưu.
+  const removeItem = async (it) => {
+    if (!it || !(await askRemovePhoto())) return;
+    const at = st.items.indexOf(it);
+    st.items = st.items.filter((x) => x !== it);
+    if (it.photo) st.removed.push(it.photo);
+    draw();
+    undoToast('Photo removed', () => {
+      if (!box.isConnected) { toast('Already saved. Add the photo again if you need it.'); return; }
+      st.items.splice(Math.min(at, st.items.length), 0, it);
+      st.removed = st.removed.filter((p) => p !== it.photo);
+      draw();
+    });
+  };
   const draw = () => {
     if (st.cover && !st.items.some((i) => i.key === st.cover)) st.cover = st.items[0]?.key || null;
     if (st.hover && (st.hover === st.cover || !st.items.some((i) => i.key === st.hover))) st.hover = null;
-    box.innerHTML = st.items.length ? st.items.map((i) => `<button type="button" class="album-tile ${i.key === st.cover ? 'is-cover' : ''} ${i.key === st.hover ? 'is-hover' : ''}" data-k="${i.key}" aria-label="Photo options">
+    box.innerHTML = st.items.length ? st.items.map((i) => `<button type="button" class="album-tile ${i.key === st.cover ? 'is-cover' : ''} ${i.key === st.hover ? 'is-hover' : ''}" data-k="${i.key}" data-sort="${i.key}" aria-label="Photo options">
         ${i.image ? `<img src="${esc(i.image.preview)}" alt="">` : Images.tag(i.thumb)}
         ${i.key === st.cover ? '<span class="album-tag">Cover</span>' : i.key === st.hover ? '<span class="album-tag album-tag--hover">Hover</span>' : ''}
+        ${photoXHtml()}
       </button>`).join('') : '<span class="caption">No photos yet</span>';
     Images.hydrate(box);
+    bindPhotoX(box, (tile) => removeItem(st.items.find((x) => x.key === tile.dataset.k)));
     box.querySelectorAll('[data-k]').forEach((b) => {
       b.onclick = () => {
         const it = st.items.find((x) => x.key === b.dataset.k);
@@ -125,11 +142,7 @@ export function bindAlbum(el, id, st) {
             const urls = st.items.map((x) => (x.image ? x.image.preview : x.full));
             openLightbox(urls, st.items.indexOf(it));
           } },
-          { label: 'Remove', destructive: true, onSelect: () => {
-            st.items = st.items.filter((x) => x !== it);
-            if (it.photo) st.removed.push(it.photo);
-            draw();
-          } },
+          { label: 'Remove', destructive: true, onSelect: () => removeItem(it) },
         ] }]);
       };
     });
@@ -142,6 +155,9 @@ export function bindAlbum(el, id, st) {
     if (!st.cover) st.cover = st.items[0]?.key || null;
     draw();
   };
+  enableDragSort(box, {
+    onSort: (keys) => { st.items = keys.map((k) => st.items.find((x) => x.key === k)).filter(Boolean); draw(); },
+  });
   el.querySelector(`#${id}-lib`).onclick = () => add(false);
   el.querySelector(`#${id}-cam`).onclick = () => add(true);
   st.redraw = draw;
@@ -155,15 +171,28 @@ export function bindAlbum(el, id, st) {
 export async function saveAlbum(st, ownerId) {
   const k = ALBUM_KINDS[st.kind];
   for (const p of st.removed) await Store.remove('photos', p.id);
+  // Thứ tự: ảnh mới thêm tự nằm cuối (theo thời gian). Khi đã kéo thả, hoặc có ảnh cũ chưa vào album, hoặc ảnh mới đứng trước ảnh cũ,
+  // gán sort_order cho cả album theo thứ tự đang xem.
+  const had = st.items.filter((i) => i.photo);
+  const origOrder = (st.orig || []).filter((kk) => had.some((i) => i.key === kk));
+  const reorder = st.items.some((i) => i.legacy)
+    || had.map((i) => i.key).join() !== origOrder.join()
+    || st.items.some((it, idx) => it.image && st.items.slice(idx + 1).some((x) => x.photo));
+  const base = Date.now();
+  const stampOf = (it) => base - (st.items.length - 1 - st.items.indexOf(it)) * 1000;
   for (const it of st.items) {
+    const sort_order = reorder ? stampOf(it) : null;
     if (it.image) {
       const pid = Records.photo({}).id;
       const paths = await Images.save('photo', pid, it.image);
-      it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath });
+      it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath, sort_order });
       await Store.save('photos', it.photo);
     } else if (it.legacy) {
-      it.photo = Records.photo({ [k.link]: ownerId, category: 'Album', image_path: it.full, thumbnail_path: it.thumb });
+      it.photo = Records.photo({ [k.link]: ownerId, category: 'Album', image_path: it.full, thumbnail_path: it.thumb, sort_order });
       await Store.save('photos', it.photo);
+    } else if (reorder && it.photo) {
+      it.photo = { ...it.photo, sort_order };
+      await Store.save('photos', Store.editable(it.photo));
     }
   }
   const pick = (kk) => st.items.find((i) => i.key === kk)?.photo || null;
@@ -182,7 +211,7 @@ export function pieceGalleryTiles(list, owner, editing) {
   return list.map((ph) => {
     const cover = editing && owner.display_photo_id === ph.id;
     const hover = editing && owner.hover_photo_id === ph.id;
-    return `<button type="button" class="pd-gthumb ${cover ? 'is-display' : ''} ${hover ? 'is-hover' : ''}" data-gphoto="${ph.id}">${Images.tag(ph.thumbnail_path)}${cover ? '<span class="album-tag">Cover</span>' : hover ? '<span class="album-tag album-tag--hover">Hover</span>' : ''}</button>`;
+    return `<button type="button" class="pd-gthumb ${cover ? 'is-display' : ''} ${hover ? 'is-hover' : ''}" data-gphoto="${ph.id}" data-sort="${ph.id}">${Images.tag(ph.thumbnail_path)}${cover ? '<span class="album-tag">Cover</span>' : hover ? '<span class="album-tag album-tag--hover">Hover</span>' : ''}${editing ? photoXHtml() : ''}</button>`;
   }).join('');
 }
 
@@ -197,4 +226,25 @@ export function pieceGalleryMenu(anchor, list, owner, onChange) {
       : { label: 'Set as hover photo', onSelect: () => { owner.hover_photo_id = id; onChange(); } }]),
     { label: 'View', onSelect: () => openLightbox(list.map((ph) => ph.image_path || ph.thumbnail_path), Math.max(0, list.findIndex((p) => p.id === id))) },
   ] }]);
+}
+
+/**
+ * Khi sửa trang món: nút X xóa ảnh (hỏi xác nhận, có Undo) và kéo thả đổi thứ tự.
+ * shown(): ảnh theo thứ tự đang hiển thị trong lưới. reload(): lưu phần đang sửa, nạp lại dữ liệu rồi vẽ lại.
+ */
+export function bindPieceGalleryEdit(root, { shown, reload }) {
+  const box = root.querySelector('.pd-gallery');
+  if (!box) return;
+  bindPhotoX(box, async (tile) => {
+    const ph = shown().find((p) => p.id === tile.dataset.gphoto);
+    if (ph) await removePhotoWithUndo(ph, { after: () => reload() });
+  });
+  enableDragSort(box, {
+    onSort: async (keys) => {
+      const byId = new Map(shown().map((p) => [p.id, p]));
+      // Lưới hiển thị mới nhất trước; thứ tự lưu là cũ trước mới sau.
+      await savePhotoOrder(keys.map((k) => byId.get(k)).filter(Boolean).reverse());
+      await reload();
+    },
+  });
 }

@@ -2,9 +2,10 @@
 // Cột: Main | NCC | giá | cho (số lượng) | đơn vị | giá quy đổi | link.
 // Lưu trong bản ghi: suppliers = [{ supplier, price, size, unit, url, is_default }].
 // Dòng có is_default (tối đa một) là giá dùng để tính MATERIAL COST; không còn ô giá riêng ở form.
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { Money, Pack } from '../core/money.js?v=597f3025e6';
-import { icon } from './icons.js?v=597f3025e6';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { Money, Pack } from '../core/money.js?v=8a3530fa19';
+import { icon } from './icons.js?v=8a3530fa19';
+import { confirmRemove } from './photo-tools.js?v=8a3530fa19';
 
 /** Chỉ nhận link http/https (không nhận javascript:, data:). Trả '' khi không hợp lệ. */
 export function safeUrl(u) {
@@ -116,7 +117,7 @@ export function bindSuppliers(el, id, list, units) {
     refreshPer(tr, r);
   });
   // Chọn dòng chính. Bấm lại dòng đang chọn thì bỏ chọn (không theo dõi giá).
-  host.addEventListener('click', (e) => {
+  host.addEventListener('click', async (e) => {
     const radio = e.target.closest('[data-main]');
     if (radio) {
       const i = Number(radio.closest('tr').dataset.i);
@@ -134,6 +135,8 @@ export function bindSuppliers(el, id, list, units) {
     }
     const rm = e.target.closest('[data-rm]');
     if (rm) {
+      const row = list[Number(rm.dataset.rm)];
+      if (row && !isBlankRow(row) && !(await confirmRemove(`Remove ${row.supplier || 'this supplier'}?`))) return;
       const [gone] = list.splice(Number(rm.dataset.rm), 1);
       // Xóa dòng Main: chuyển Main sang dòng có giá đầu tiên còn lại, để giá cost không mất âm thầm.
       if (gone?.is_default) { const next = list.find((r) => Money.parse(r.price) > 0); if (next) next.is_default = true; }

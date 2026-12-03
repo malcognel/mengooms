@@ -1,6 +1,6 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js?v=597f3025e6';
-import { cleanSuppliers } from '../ui/suppliers.js?v=597f3025e6';
+import { TIMED_METHODS } from './constants.js?v=8a3530fa19';
+import { cleanSuppliers } from '../ui/suppliers.js?v=8a3530fa19';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
@@ -86,6 +86,7 @@ export const Records = {
       glaze_application_id: f.glaze_application_id || null, test_tile_id: f.test_tile_id || null, glaze_result_id: f.glaze_result_id || null,
       // Album ảnh của men và đất (2026-12-03, js/ui/album.js).
       glaze_id: f.glaze_id || null, clay_id: f.clay_id || null,
+      sort_order: Number.isFinite(f.sort_order) ? f.sort_order : null, // thứ tự kéo thả trong album (js/ui/photo-tools.js)
       category: f.category || 'Process', captured_at: f.captured_at || now(), notes: f.notes || '',
       crop_offset_x: f.crop_offset_x ?? null, crop_offset_y: f.crop_offset_y ?? null, crop_scale: f.crop_scale ?? null,
       image_path: f.image_path ?? null, thumbnail_path: f.thumbnail_path ?? null,

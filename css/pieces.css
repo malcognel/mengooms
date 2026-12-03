@@ -275,3 +275,14 @@ label.row { cursor: pointer; }
   background: var(--cobalt); color: #fff; font-size: 10px; font-weight: 700; line-height: 1.5;
 }
 .album-tag--hover { background: var(--moon-krillin); color: #2a1d00; }
+
+/* Xóa ảnh (nút X) và kéo thả thứ tự (js/ui/photo-tools.js), 2026-12-03. */
+.ph-x {
+  position: absolute; top: 3px; right: 3px; z-index: 2; display: inline-flex; border-radius: 50%; cursor: pointer;
+  background: rgba(0, 0, 0, 0.35); color: #fff; line-height: 0;
+}
+.ph-x:hover, .ph-x:focus-visible { background: var(--danger); outline: none; }
+.is-sortable > [data-sort] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.is-sortable.is-sorting, .is-sortable.is-sorting > [data-sort] { cursor: grabbing; touch-action: none; }
+.is-sortable [data-sort].is-dragging { opacity: 0.45; outline: 2px dashed var(--accent); outline-offset: -2px; }
+.is-sortable img { -webkit-user-drag: none; pointer-events: none; }

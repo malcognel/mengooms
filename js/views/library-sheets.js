@@ -1,24 +1,25 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=597f3025e6';
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Router } from '../core/router.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { Records } from '../data/records.js?v=597f3025e6';
-import { Library } from '../data/library.js?v=597f3025e6';
-import { layerDetail } from '../data/derive.js?v=597f3025e6';
+import { Pack } from '../core/money.js?v=8a3530fa19';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Router } from '../core/router.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { Records } from '../data/records.js?v=8a3530fa19';
+import { Library } from '../data/library.js?v=8a3530fa19';
+import { layerDetail } from '../data/derive.js?v=8a3530fa19';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=597f3025e6';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=597f3025e6';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=597f3025e6';
-import { oneOf, text } from '../core/ai.js?v=597f3025e6';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=597f3025e6';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=597f3025e6';
+} from '../data/constants.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { confirmRemove, removeListItem } from '../ui/photo-tools.js?v=8a3530fa19';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField } from '../ui/controls.js?v=8a3530fa19';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=8a3530fa19';
+import { oneOf, text } from '../core/ai.js?v=8a3530fa19';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=8a3530fa19';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=8a3530fa19';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -51,7 +52,7 @@ function bindPhoto(root, prefix, state) {
       ? `<img src="${state.image.preview}" alt=""><button type="button" class="photo-field-remove" aria-label="Remove photo">${icon('xCircle', 22)}</button>`
       : '';
     const remove = preview.querySelector('.photo-field-remove');
-    if (remove) remove.onclick = () => { state.image = null; show(); };
+    if (remove) remove.onclick = async () => { if (await confirmRemove('Remove this photo?')) { state.image = null; show(); } };
   };
   state.redrawPhoto = show;
   const choose = async (capture) => {
@@ -423,7 +424,7 @@ export const LibrarySheets = {
         if (nextBtn) nextBtn.disabled = !st.glaze;
         if (!editing) sheet.setCancelLabel(st.added ? 'Skip' : 'Cancel');
 
-        root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { pending.splice(+b.dataset.rm, 1); render(); }; });
+        root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => removeListItem(pending, +b.dataset.rm, { what: 'glaze layer', after: render }); });
         // Bút chì (2026-12-03): mở popup sửa riêng lớp đã thêm, chồng lên sheet này.
         root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await this.glazeLayers({ glazes, pending, forTile, editIndex: +b.dataset.edit }); render(); }; });
         root.querySelectorAll('[data-loc]').forEach((b) => { b.onclick = () => { st.location = b.dataset.loc; render(); }; });
@@ -537,7 +538,7 @@ function bindRecipe(el, state, materials) {
       </button>
       ${state.showRecipe ? `<div class="recipe">${state.recipe.length ? `<div class="group">${rows}</div>` : '<div class="caption">No recipe components yet. Tap below to add.</div>'}${adder}</div>` : ''}`;
     host.querySelector('#ng-recipe-toggle').onclick = () => { state.showRecipe = !state.showRecipe; draw(); };
-    host.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { state.recipe.splice(+b.dataset.rm, 1); draw(); }; });
+    host.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => removeListItem(state.recipe, +b.dataset.rm, { what: 'component', after: draw }); });
     const open = host.querySelector('#ng-add-open');
     if (open) open.onclick = () => { state.adding = true; draw(); };
     if (!state.adding) return;

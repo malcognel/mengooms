@@ -1,19 +1,20 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=597f3025e6';
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { Records, uuid } from '../data/records.js?v=597f3025e6';
-import { Library } from '../data/library.js?v=597f3025e6';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=597f3025e6';
+import { Money } from '../core/money.js?v=8a3530fa19';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { Records, uuid } from '../data/records.js?v=8a3530fa19';
+import { Library } from '../data/library.js?v=8a3530fa19';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy } from '../data/derive.js?v=8a3530fa19';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=597f3025e6';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=597f3025e6';
-import { LibrarySheets } from './library-sheets.js?v=597f3025e6';
+} from '../data/constants.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast } from '../ui/photo-tools.js?v=8a3530fa19';
+import { toggle, stepper, bindStepper } from '../ui/controls.js?v=8a3530fa19';
+import { LibrarySheets } from './library-sheets.js?v=8a3530fa19';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -65,7 +66,7 @@ function bindPhotoPicker(root, key, onSet) {
   const rm = root.querySelector(`[data-photo-rm="${key}"]`);
   if (lib) lib.onclick = () => pick(false);
   if (cam) cam.onclick = () => pick(true);
-  if (rm) rm.onclick = () => onSet(null);
+  if (rm) rm.onclick = async () => { if (await confirmRemove('Remove this photo?')) onSet(null); };
 }
 
 const stepRow = (label, id, value, min, max, suffix = '') => `<div class="row"><span>${label}</span><span class="row-value"><span class="unit">${value}${suffix}</span>${stepper(id, value, min, max)}</span></div>`;
@@ -243,7 +244,7 @@ export const StageSheets = {
       bindKilnSection(r, st, libs, cfg, 'as', draw);
       bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); });
       if (type === 'glazing') bindLayerForm(r, st.layer, libs.glazes, draw);
-      r.querySelectorAll('[data-rm-layer]').forEach((b) => { b.onclick = () => { st.pending.splice(+b.dataset.rmLayer, 1); draw(); }; });
+      r.querySelectorAll('[data-rm-layer]').forEach((b) => { b.onclick = () => removeListItem(st.pending, +b.dataset.rmLayer, { what: 'glaze layer', after: draw }); });
       if ($('as-next-layer')) $('as-next-layer').onclick = () => { st.pending.push(st.layer); st.layer = layerDefaults(); draw(); };
       r.querySelectorAll('[data-color]').forEach((b) => { b.onclick = () => { st.finalColor = st.finalColor === b.dataset.color ? null : b.dataset.color; draw(); }; });
       r.querySelectorAll('[data-result]').forEach((i) => { i.oninput = () => { st.results[i.dataset.result] = i.value; }; });
@@ -359,9 +360,18 @@ export const StageSheets = {
       bindLayerForm(r, L, libs.glazes, draw);
       r.querySelectorAll('[data-rm]').forEach((b) => {
         b.onclick = async () => {
-          await Store.remove('photos', b.dataset.rm);
-          photos.splice(photos.findIndex((p) => p.id === b.dataset.rm), 1);
+          const ph = photos.find((p) => p.id === b.dataset.rm);
+          if (!ph || !(await askRemovePhoto('result photo'))) return;
+          await Store.remove('photos', ph.id);
+          const at = photos.indexOf(ph);
+          photos.splice(at, 1);
           draw();
+          undoToast('Result photo deleted', async () => {
+            if (!(await Store.get('glaze_applications', app.id))) { toast('This glaze layer was deleted, so the photo cannot be restored.'); return; }
+            await Store.restore('photos', ph.id);
+            photos.splice(Math.min(at, photos.length), 0, ph);
+            try { draw(); } catch { /* sheet đã đóng */ }
+          });
         };
       });
       r.querySelector('#eg-delete').onclick = () => alertDialog({

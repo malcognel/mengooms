@@ -1,9 +1,13 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=597f3025e6';
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=597f3025e6';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=8a3530fa19';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
+
+/** Khóa sắp xếp ảnh: thứ tự đã kéo (sort_order, mili giây) nếu có, không thì thời gian chụp. Ảnh mới thêm luôn nằm cuối. */
+export const photoKey = (p) => (Number.isFinite(p?.sort_order) ? p.sort_order : time(p));
+export const byPhotoOrder = (a, b) => photoKey(a) - photoKey(b);
 
 export function indexBy(rows) {
   return Object.fromEntries(rows.map((r) => [r.id, r]));
@@ -25,7 +29,7 @@ export function displayPhoto(owner, photos) {
   const chosen = owner.display_photo_id && photos.find((p) => p.id === owner.display_photo_id);
   if (chosen) return chosen;
   const finished = photos.filter((p) => p.category === 'Finished').sort((a, b) => time(b) - time(a));
-  return finished[0] || [...photos].sort((a, b) => time(a) - time(b))[0];
+  return finished[0] || [...photos].sort(byPhotoOrder)[0];
 }
 
 export const latestPhoto = (photos) => (photos?.length ? [...photos].sort((a, b) => time(b) - time(a))[0] : null);
@@ -201,7 +205,7 @@ export function tileTitle(t) {
   return labels.length ? labels.reverse().join(' over ') : 'Untitled tile';
 }
 
-export const tilePhotos = (t, ctx) => [...(ctx.photosByTile[t.id] || [])].sort((a, b) => time(a) - time(b));
+export const tilePhotos = (t, ctx) => [...(ctx.photosByTile[t.id] || [])].sort(byPhotoOrder);
 
 /** A layer matches by glaze id when that id is a known glaze, otherwise by name ignoring case. */
 function layerMatchesGlaze(l, glaze, ctx) {

@@ -1,5 +1,5 @@
 /* Reset, typography, app shell (sidebar / topbar / drawer) and page-level primitives. */
-@import url("tokens.css?v=597f3025e6");
+@import url("tokens.css?v=8a3530fa19");
 
 *,
 *::before,
@@ -266,3 +266,10 @@ body.has-shell #app > .view { max-width: 1120px; margin: 0 auto; }
 .timeline-date { margin-top: 2px; font-size: 14px; color: var(--text-2); }
 .timeline-notes { margin-top: 6px; font-size: 14px; }
 .timeline-meta { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+
+/* Thanh thông báo có nút Undo (js/ui/photo-tools.js). */
+.toast--undo { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 20px; }
+.toast-undo-btn {
+  padding: 6px 14px; border: 0; border-radius: 999px; background: var(--bg); color: var(--text);
+  font: inherit; font-weight: 700; cursor: pointer;
+}

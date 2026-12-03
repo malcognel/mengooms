@@ -1,20 +1,20 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Router } from '../core/router.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=597f3025e6';
-import { Library } from '../data/library.js?v=597f3025e6';
+import { esc, debounce } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Router } from '../core/router.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=8a3530fa19';
+import { Library } from '../data/library.js?v=8a3530fa19';
 import {
-  glazeContext, time, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=597f3025e6';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=597f3025e6';
-import { deleteRecord } from './piece-actions.js?v=597f3025e6';
-import { StageSheets } from './stage-sheets.js?v=597f3025e6';
-import { openCombineSheet } from './combine-sheet.js?v=597f3025e6';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=597f3025e6';
+  glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
+} from '../data/derive.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=8a3530fa19';
+import { deleteRecord } from './piece-actions.js?v=8a3530fa19';
+import { StageSheets } from './stage-sheets.js?v=8a3530fa19';
+import { openCombineSheet } from './combine-sheet.js?v=8a3530fa19';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=8a3530fa19';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
@@ -97,7 +97,7 @@ function thumbPath({ kind, rec }) {
     return p && (p.thumbnail_path || p.image_path);
   }
   const ownList = ctx.photosByCollection[rec.id] || [];
-  const own = (rec.display_photo_id && ownList.find((p) => p.id === rec.display_photo_id)) || [...ownList].sort((a, b) => time(a) - time(b))[0];
+  const own = (rec.display_photo_id && ownList.find((p) => p.id === rec.display_photo_id)) || [...ownList].sort(byPhotoOrder)[0];
   if (own) return own.thumbnail_path || own.image_path;
   const items = [...(ctx.itemsByCollection[rec.id] || [])].sort((a, b) => a.item_index - b.item_index);
   const chosen = rec.display_photo_item_index != null ? items.find((i) => i.item_index === rec.display_photo_item_index) : null;
@@ -112,14 +112,14 @@ function hoverPath(entry) {
   const p = rec.hover_photo_id && list.find((x) => x.id === rec.hover_photo_id);
   if (p) return p.thumbnail_path || p.image_path;
   const cover = thumbPath(entry);
-  const next = [...list].sort((a, b) => time(a) - time(b)).find((x) => x.thumbnail_path !== cover && x.image_path !== cover);
+  const next = [...list].sort(byPhotoOrder).find((x) => x.thumbnail_path !== cover && x.image_path !== cover);
   return next ? next.thumbnail_path || next.image_path : null;
 }
 
 /** Album của thẻ: ảnh bìa trước, rồi các ảnh khác (cũ trước). Collection chưa có ảnh riêng thì dùng ảnh các item. */
 function albumOf(entry) {
   const { kind, rec } = entry;
-  const list = [...((kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [])].sort((a, b) => time(a) - time(b));
+  const list = [...((kind === 'project' ? ctx.photosByProject : ctx.photosByCollection)[rec.id] || [])].sort(byPhotoOrder);
   const full = (p) => p.image_path || p.thumbnail_path;
   const paths = list.map(full);
   if (!paths.length && kind === 'collection') {

@@ -1,23 +1,24 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Router } from '../core/router.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { Records } from '../data/records.js?v=597f3025e6';
-import { Library } from '../data/library.js?v=597f3025e6';
+import { esc, fmtDate } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Router } from '../core/router.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { Records } from '../data/records.js?v=8a3530fa19';
+import { Library } from '../data/library.js?v=8a3530fa19';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=597f3025e6';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { Money, Pack } from '../core/money.js?v=597f3025e6';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=597f3025e6';
-import { openLightbox } from '../ui/lightbox.js?v=597f3025e6';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=597f3025e6';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=597f3025e6';
-import { openTileDetail } from './test-tiles.js?v=597f3025e6';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=597f3025e6';
+} from '../data/derive.js?v=8a3530fa19';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { Money, Pack } from '../core/money.js?v=8a3530fa19';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { openLightbox } from '../ui/lightbox.js?v=8a3530fa19';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=8a3530fa19';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=8a3530fa19';
+import { openTileDetail } from './test-tiles.js?v=8a3530fa19';
+import { askRemovePhoto, undoToast, confirmRemove } from '../ui/photo-tools.js?v=8a3530fa19';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=8a3530fa19';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -291,7 +292,7 @@ function bind() {
   $('gd-recipe-toggle').onclick = () => { S.showRecipe = !S.showRecipe; draw(); };
   bindSegmented(host, 'gd-unit', (u) => { S.unit = u; draw(); });
   if ($('gd-add-ing')) $('gd-add-ing').onclick = addIngredient;
-  host.querySelectorAll('[data-rmc]').forEach((b) => { b.onclick = guard(async () => { await Store.remove('glaze_recipe_components', b.dataset.rmc); await reload(); }); });
+  host.querySelectorAll('[data-rmc]').forEach((b) => { b.onclick = guard(async () => { if (!(await confirmRemove('Remove this component?'))) return; await Store.remove('glaze_recipe_components', b.dataset.rmc); await reload(); }); });
   if ($('gd-clear-recipe')) {
     $('gd-clear-recipe').onclick = guard(async () => {
       if (!(await confirmDialog('Clear All Components?', 'This removes every recipe component from this glaze.', 'Clear', true))) return;
@@ -322,10 +323,18 @@ function bind() {
   });
   host.querySelectorAll('[data-rmphoto]').forEach((b) => {
     b.onclick = guard(async () => {
-      await Store.remove('photos', b.dataset.rmphoto);
-      const f = [...featured()].filter((x) => x !== b.dataset.rmphoto);
+      const photo = await Store.get('photos', b.dataset.rmphoto);
+      if (!photo || !(await askRemovePhoto('result photo'))) return;
+      const wasFeatured = featured().has(photo.id);
+      await Store.remove('photos', photo.id);
+      const f = [...featured()].filter((x) => x !== photo.id);
       await saveGlaze({ featured_result_photo_ids_raw: f.length ? f.join(',') : null });
       await reload();
+      undoToast('Result photo deleted', async () => {
+        await Store.restore('photos', photo.id);
+        if (wasFeatured) await saveGlaze({ featured_result_photo_ids_raw: [...featured(), photo.id].join(',') });
+        await reload();
+      });
     });
   });
   if ($('gd-add-result')) $('gd-add-result').onclick = () => { S.addResult = { image: null }; draw(); };
@@ -475,7 +484,7 @@ function photoSheet() {
         b.onclick = () => apply({ display_image_path: null, display_thumbnail_path: null, display_photo_project_id: b.dataset.project }, 'Could not use that photo');
       });
       const rm = el.querySelector('#gp-remove');
-      if (rm) rm.onclick = () => apply({ display_image_path: null, display_thumbnail_path: null, display_photo_project_id: null }, 'Could not remove photo');
+      if (rm) rm.onclick = async () => { if (await confirmRemove('Remove the glaze photo?', 'The card goes back to its default picture.')) apply({ display_image_path: null, display_thumbnail_path: null, display_photo_project_id: null }, 'Could not remove photo'); };
     },
   });
 }

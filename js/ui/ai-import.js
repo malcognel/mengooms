@@ -1,10 +1,11 @@
 // Sheet "Fill with AI": nhập link, ảnh hoặc ghi chú, bấm Extract mới gửi đi.
 // Resolve { fields, file } khi có kết quả, hoặc null khi hủy. Form gọi sheet này tự điền các trường.
-import { esc } from '../core/dom.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=597f3025e6';
-import { icon } from './icons.js?v=597f3025e6';
-import { openSheet, openMenu, toast } from './overlay.js?v=597f3025e6';
+import { esc } from '../core/dom.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { aiExtract, fileToDataUrl, dataUrlToFile, AiConfig } from '../core/ai.js?v=8a3530fa19';
+import { icon } from './icons.js?v=8a3530fa19';
+import { openSheet, openMenu, toast } from './overlay.js?v=8a3530fa19';
+import { confirmRemove } from './photo-tools.js?v=8a3530fa19';
 
 const HELP = {
   clay: 'a link to the clay page, or a photo of the bag or label',
@@ -44,7 +45,7 @@ export function openAiImport(kind) {
           box.innerHTML = st.file
             ? `<img src="${st.preview}" alt=""><button type="button" class="photo-field-remove" aria-label="Remove photo">${icon('xCircle', 22)}</button>` : '';
           const rm = box.querySelector('.photo-field-remove');
-          if (rm) rm.onclick = () => { URL.revokeObjectURL(st.preview); st.file = null; st.preview = ''; show(); sync(); };
+          if (rm) rm.onclick = async () => { if (!(await confirmRemove('Remove this photo?'))) return; URL.revokeObjectURL(st.preview); st.file = null; st.preview = ''; show(); sync(); };
         };
         const choose = async (capture) => {
           const f = await Images.pick({ capture });

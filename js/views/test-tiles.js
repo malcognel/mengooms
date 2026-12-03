@@ -1,20 +1,21 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=597f3025e6';
-import { Store } from '../core/store.js?v=597f3025e6';
-import { Images } from '../core/images.js?v=597f3025e6';
-import { Records } from '../data/records.js?v=597f3025e6';
-import { Library } from '../data/library.js?v=597f3025e6';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=597f3025e6';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=597f3025e6';
-import { icon } from '../ui/icons.js?v=597f3025e6';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=597f3025e6';
-import { segmented, bindSegmented } from '../ui/controls.js?v=597f3025e6';
-import { openLightbox } from '../ui/lightbox.js?v=597f3025e6';
-import { emptyHtml } from './support.js?v=597f3025e6';
-import { LibrarySheets } from './library-sheets.js?v=597f3025e6';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=597f3025e6';
-import { oneOf, text } from '../core/ai.js?v=597f3025e6';
+import { esc, fmtDate } from '../core/dom.js?v=8a3530fa19';
+import { Store } from '../core/store.js?v=8a3530fa19';
+import { Images } from '../core/images.js?v=8a3530fa19';
+import { Records } from '../data/records.js?v=8a3530fa19';
+import { Library } from '../data/library.js?v=8a3530fa19';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=8a3530fa19';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=8a3530fa19';
+import { icon } from '../ui/icons.js?v=8a3530fa19';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=8a3530fa19';
+import { segmented, bindSegmented } from '../ui/controls.js?v=8a3530fa19';
+import { openLightbox } from '../ui/lightbox.js?v=8a3530fa19';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem } from '../ui/photo-tools.js?v=8a3530fa19';
+import { emptyHtml } from './support.js?v=8a3530fa19';
+import { LibrarySheets } from './library-sheets.js?v=8a3530fa19';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=8a3530fa19';
+import { oneOf, text } from '../core/ai.js?v=8a3530fa19';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -389,7 +390,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   };
   const st = {
-    photos: editing ? tilePhotos(tile, ctx).map((p) => ({ existing: p })) : [], removed: [],
+    photos: editing ? tilePhotos(tile, ctx).map((p) => ({ existing: p })) : [], removed: [], origIds: editing ? tilePhotos(tile, ctx).map((p) => p.id) : [],
     name: t.name || '', layers: tileLayers(t).map(toPending), clayBody: t.clay_body || '', cone: t.cone_temp || '',
     atmosphere: t.atmosphere || '', rating: Number(t.rating) || 0, tested: dateOnly(t.tested_at), notes: t.notes || '', kiln: null,
   };
@@ -416,8 +417,8 @@ async function openTileForm({ ctx, tile, onSaved }) {
       ${editing ? '' : `<div class="section">${aiButtonHtml('tt-ai')}</div>`}
       <div class="section"><div class="section-title tt-sec-title"><span>Photos<span class="tt-req" aria-label="required">*</span></span><span class="caption">${st.photos.length}/${MAX_PHOTOS}</span></div>
         <div class="tt-form-photos">
-          ${st.photos.map((p, i) => `<span class="tt-photo tt-form-photo">${icon('photo', 18)}${p.existing ? img(p.existing) : `<img src="${p.image.preview}" alt="Photo ${i + 1}">`}
-            <button type="button" class="tt-photo-x" data-rmphoto="${i}" aria-label="Remove photo ${i + 1}">${icon('xCircle', 20)}</button></span>`).join('')}
+          ${st.photos.map((p, i) => `<span class="tt-photo tt-form-photo" data-sort="${i}">${icon('photo', 18)}${p.existing ? img(p.existing) : `<img src="${p.image.preview}" alt="Photo ${i + 1}">`}
+            ${photoXHtml(`Remove photo ${i + 1}`)}</span>`).join('')}
           ${st.photos.length < MAX_PHOTOS ? `<button type="button" class="tt-photo tt-photo-add" id="tt-add-photo" aria-label="Add photo">${icon('camera', 22)}<span>Add Photo</span></button>` : ''}
         </div><div class="section-footer">The feed shows the first two photos. All of them show when the tile is opened.</div></div>
       <div class="section"><div class="section-title tt-sec-title"><span>Glaze Layers</span>
@@ -457,15 +458,28 @@ async function openTileForm({ ctx, tile, onSaved }) {
     $('tt-date').onchange = (e) => { st.tested = e.target.value || st.tested; };
     const clayText = $('tt-clay-text');
     if (clayText) clayText.oninput = (e) => { st.clayBody = e.target.value; };
-    root.querySelectorAll('[data-rmphoto]').forEach((b) => {
-      b.onclick = () => { const [p] = st.photos.splice(+b.dataset.rmphoto, 1); if (p?.existing) st.removed.push(p.existing); paint(); };
+    // Xóa ảnh: hỏi xác nhận, có Undo đến khi lưu. Kéo thả để đổi thứ tự (ảnh đầu là ảnh hiện ở feed).
+    const photoBox = root.querySelector('.tt-form-photos');
+    bindPhotoX(photoBox, async (tile) => {
+      const idx = +tile.dataset.sort;
+      if (!(await askRemovePhoto())) return;
+      const [p] = st.photos.splice(idx, 1);
+      if (p?.existing) st.removed.push(p.existing);
+      paint();
+      undoToast('Photo removed', () => {
+        if (!photoBox.isConnected) { toast('Already saved. Add the photo again if you need it.'); return; }
+        st.photos.splice(Math.min(idx, st.photos.length), 0, p);
+        if (p?.existing) st.removed = st.removed.filter((x) => x !== p.existing);
+        paint();
+      });
     });
+    enableDragSort(photoBox, { onSort: (keys) => { st.photos = keys.map((k) => st.photos[+k]); paint(); } });
     const addPhoto = $('tt-add-photo');
     if (addPhoto) addPhoto.onclick = () => openMenu(addPhoto, [{ items: [
       { label: 'Photo Library', onSelect: () => choose(false) }, { label: 'Take Photo', onSelect: () => choose(true) },
     ] }], { align: 'left' });
     $('tt-add-glaze').onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true }); paint(); };
-    root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { st.layers.splice(+b.dataset.rm, 1); paint(); }; });
+    root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => removeListItem(st.layers, +b.dataset.rm, { what: 'glaze layer', after: paint }); });
     root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true, editIndex: +b.dataset.edit }); paint(); }; });
     const swap = (i, j) => { [st.layers[i], st.layers[j]] = [st.layers[j], st.layers[i]]; paint(); };
     root.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { const i = +b.dataset.up; if (i > 0) swap(i - 1, i); }; });
@@ -588,9 +602,20 @@ async function saveTile(tile, st, origTested) {
   for (const p of st.removed) await Store.remove('photos', p.id);
   const kept = st.photos.filter((p) => p.existing).map((p) => time(p.existing));
   let base = Math.max(Date.now(), kept.length ? Math.max(...kept) + 1 : 0);
-  for (const p of st.photos) {
-    if (p.existing) continue;
-    const photo = Records.photo({ test_tile_id: rec.id, category: 'Finished', captured_at: new Date(base++).toISOString() });
+  // Thứ tự: mặc định ảnh mới nằm cuối theo thời gian. Khi đã kéo thả hoặc ảnh mới đứng trước ảnh cũ thì gán sort_order cho cả bộ ảnh.
+  const had = st.photos.filter((p) => p.existing);
+  const origOrder = (st.origIds || []).filter((id) => had.some((p) => p.existing.id === id));
+  const reorder = had.map((p) => p.existing.id).join() !== origOrder.join()
+    || st.photos.some((p, i) => !p.existing && st.photos.slice(i + 1).some((x) => x.existing));
+  const stampBase = Date.now();
+  const stampOf = (i) => stampBase - (st.photos.length - 1 - i) * 1000;
+  for (let i = 0; i < st.photos.length; i += 1) {
+    const p = st.photos[i];
+    if (p.existing) {
+      if (reorder) await Store.save('photos', { ...Store.editable(p.existing), sort_order: stampOf(i) });
+      continue;
+    }
+    const photo = Records.photo({ test_tile_id: rec.id, category: 'Finished', captured_at: new Date(base++).toISOString(), sort_order: reorder ? stampOf(i) : null });
     const paths = await Images.save('photo', photo.id, p.image);
     photo.image_path = paths.imagePath;
     photo.thumbnail_path = paths.thumbnailPath;
