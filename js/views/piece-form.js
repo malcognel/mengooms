@@ -14,6 +14,9 @@ import {
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
+import { GlazeUsage } from '../data/glaze-usage.js';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js';
 import { mount, loadingHtml, errorHtml } from './support.js';
 import { LibrarySheets } from './library-sheets.js';
 
@@ -47,7 +50,7 @@ function createForm(kind) {
       stageId: first?.id ?? null, pending: [], firingCone: '', kilnType: '',
       weightUnit: e.weight_unit || 'lb', pounds: e.weight_pounds || null, ounces: e.weight_ounces || null, kg: e.weight_kg || null,
       allWeightsSame: e.all_weights_same !== false,
-      dimUnit: e.dim_unit || 'in', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null,
+      dimUnit: e.dim_unit || 'in', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
       allDimsSame: e.all_dimensions_same !== false,
       image: null, items: [], saving: false,
     };
@@ -160,14 +163,14 @@ function createForm(kind) {
         <button type="button" class="stepper-btn minus" id="pf-qty-minus" aria-label="Decrease quantity" ${s.quantity <= 1 ? 'disabled' : ''}>${icon('minusCircle', 24)}</button>
         <span class="stepper-value" id="pf-qty">${s.quantity}</span>
         <button type="button" class="stepper-btn plus" id="pf-qty-plus" aria-label="Increase quantity">${icon('plusCircle', 24)}</button></span></span></div>` : ''}
-      <div class="row"><label class="row-label" for="pf-form">Form</label><span class="row-value"><input class="row-input" id="pf-form" placeholder="${isCol ? 'Bowl, Mug…' : 'Bowl, Vase…'}" value="${esc(s.form)}"></span></div>
+      <div class="row"><span class="row-label">Form</span><span class="row-value">${formPickerHtml('pf-form', s.form)}</span></div>
       <div class="row"><span class="row-label">Clay Body</span><span class="row-value">${clayControl}<button type="button" class="icon-link" id="pf-clay-new" aria-label="New clay">${icon('plusCircle', 22)}</button></span></div>
       <div class="row"><span class="row-label">Method</span><span class="row-value"><button type="button" class="picker" id="pf-method"><span class="picker-text">${esc(s.method)}</span>${icon('chevrons', 11)}</button></span></div>
       <div class="row"><label class="row-label" for="pf-loc">Location</label><span class="row-value"><input class="row-input" id="pf-loc" placeholder="${isCol ? 'Studio shelf…' : 'Studio shelf 3…'}" value="${esc(s.location)}"></span></div>
       <div class="row"><span class="row-label">Kiln</span><span class="row-value">${kilnControl}</span></div>`;
 
     q('#pf-name').oninput = (e) => { s.name = e.target.value; updateSave(); };
-    q('#pf-form').oninput = (e) => { s.form = e.target.value; };
+    bindFormPicker(q('#pf-form').parentElement, 'pf-form', () => s.form, (v) => { s.form = v; renderDims(); });
     q('#pf-loc').oninput = (e) => { s.location = e.target.value; };
     const clayText = q('#pf-clay-text');
     if (clayText) clayText.oninput = (e) => { s.clayBody = e.target.value; };
@@ -274,6 +277,16 @@ function createForm(kind) {
   }
 
   // --- dimensions
+  /** Dòng gợi ý dưới ô Glaze area: diện tích tự tính theo Form và kích thước, hoặc nhắc nhập tay. */
+  function glazeAreaHint() {
+    if (s.glazeArea > 0) return 'Glaze cost uses the area you typed. Clear it to work it out from the form and size.';
+    const f = formInfo(s.form);
+    if (f?.shape === 'custom') return 'Custom Form: type the glazed area in cm² for the glaze cost.';
+    const a = GlazeUsage.area({ form: s.form, dim_length: s.dimL, dim_width: s.dimW, dim_height: s.dimH, dim_unit: s.dimUnit });
+    if (!(a > 0)) return 'Worked out from the form and L, W, H. Or type the glazed area yourself.';
+    return `Auto: about ${Math.round(a)} cm²${f ? ` (${SHAPE_LABELS[f.shape]}${f.handle ? ', handle × 1.1' : ''})` : ''}. Type a value to override.`;
+  }
+
   function firedEstimate() {
     const shrink = s.clay ? Library.shrinkagePercent(s.clay) : 0;
     if (isCol || shrink <= 0 || !((s.dimL || 0) > 0 || (s.dimW || 0) > 0 || (s.dimH || 0) > 0)) return '';
@@ -293,6 +306,8 @@ function createForm(kind) {
       <div class="row row-header"><span>Dimensions</span>${segmented('pf-dunit', ['in', 'cm'], s.dimUnit)}</div>
       ${showToggle ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('pf-dsame', s.allDimsSame)}</div>` : ''}
       ${showShared ? `<div class="row"><span class="row-value">${dim('pf-l', 'L', s.dimL, 'Length')}<span class="vsep"></span>${dim('pf-w', 'W', s.dimW, 'Width')}<span class="vsep"></span>${dim('pf-h', 'H', s.dimH, 'Height')}</span></div>` : ''}
+      ${!isCol ? `<div class="row"><label class="row-label" for="pf-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pf-garea" inputmode="decimal" placeholder="auto" value="${fmtNum(s.glazeArea)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
+      <div class="section-footer" id="pf-garea-hint">${esc(glazeAreaHint())}</div>` : ''}
       <div id="pf-estimate">${firedEstimate()}</div>`;
     bindSegmented(box, 'pf-dunit', (u) => {
       if (!isCol) convertDims(s.dimUnit, u);
@@ -304,8 +319,10 @@ function createForm(kind) {
     if (same) same.onchange = () => { s.allDimsSame = same.checked; renderDims(); renderItems(); };
     for (const [id, key] of [['pf-l', 'dimL'], ['pf-w', 'dimW'], ['pf-h', 'dimH']]) {
       const input = box.querySelector(`#${id}`);
-      if (input) input.oninput = () => { s[key] = num(input.value); q('#pf-estimate').innerHTML = firedEstimate(); };
+      if (input) input.oninput = () => { s[key] = num(input.value); q('#pf-estimate').innerHTML = firedEstimate(); const h = q('#pf-garea-hint'); if (h) h.textContent = glazeAreaHint(); };
     }
+    const ga = box.querySelector('#pf-garea');
+    if (ga) ga.oninput = () => { s.glazeArea = num(ga.value); q('#pf-garea-hint').textContent = glazeAreaHint(); };
   }
 
   function convertDims(from, to) {
@@ -427,6 +444,7 @@ function createForm(kind) {
   });
   const baseFields = () => ({
     name: s.name.trim(), form: s.form, clay_body: s.clayBody, forming_method: s.method, location: s.location, notes: s.notes,
+    ...(isCol ? {} : { glaze_area_cm2: s.glazeArea > 0 ? s.glazeArea : null }),
     studio_name: s.kiln ? s.kiln.name : '', cone_temp: s.kiln ? s.kiln.firing_cone_temp || '' : '',
   });
   const stageName = () => stage()?.base_name || 'Project';

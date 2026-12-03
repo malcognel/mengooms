@@ -19,6 +19,7 @@
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
 import { Prefs } from '../core/prefs.js';
 import { GLAZE_METHODS, TIMED_METHODS } from './constants.js';
+import { formInfo } from './forms.js';
 
 const KEY = 'glazeUsageRules';
 
@@ -60,15 +61,39 @@ export const GlazeUsage = {
   save(rules) { return Prefs.set({ [KEY]: rules }); },
   reset() { return Prefs.set({ [KEY]: null }); },
 
-  /** Diện tích bề mặt (cm²) từ kích thước món, hoặc 0 khi thiếu số. */
+  /**
+   * Diện tích tráng men (cm²) của món, hoặc 0 khi thiếu số.
+   * Ô "Glaze area" (glaze_area_cm2) nếu có thì dùng luôn. Không thì tính theo nhóm hình dáng của FORM (js/data/forms.js),
+   * công thức theo tài liệu của chủ dự án (2026-12-03), D = trung bình dài và rộng, H = cao:
+   *   open    2 × (π·D·H + π·D²/4)              trong + ngoài
+   *   narrow  1,5 × (π·D·H + π·D²/4)            ngoài đủ, trong láng mỏng (+50%)
+   *   flat    π·L·W/4 × 1,15                    mặt trên + vành mép (đĩa tròn: π·D²/4)
+   *   tile    L × W × 1,15                      thẻ, gạch chữ nhật
+   *   sculpt  (π·D·H + 2·π·D²/4) × 1,25         hình bao, men đọng rãnh
+   *   có quai × 1,1. Form tự gõ trước đây hoặc chưa chọn: 2·π·D·H + π·D²/2 (cách tính cũ).
+   */
   area(piece) {
+    const manual = Number(piece?.glaze_area_cm2);
+    if (manual > 0) return manual;
     const toCm = (piece?.dim_unit || 'in') === 'cm' ? 1 : 2.54;
-    const L = Number(piece?.dim_length) || 0, W = Number(piece?.dim_width) || 0, H = Number(piece?.dim_height) || 0;
-    const sides = [L, W].filter((x) => x > 0);
-    const D = (sides.length ? sides.reduce((a, b) => a + b, 0) / sides.length : 0) * toCm;
-    const h = H * toCm;
+    let L = (Number(piece?.dim_length) || 0) * toCm, W = (Number(piece?.dim_width) || 0) * toCm;
+    const h = (Number(piece?.dim_height) || 0) * toCm;
+    if (!(L > 0)) L = W;
+    if (!(W > 0)) W = L;
+    const D = (L + W) / 2;
     if (!(D > 0)) return 0;
-    return 2 * Math.PI * D * h + (Math.PI * D * D) / 2;
+    const f = formInfo(piece?.form);
+    const shell = Math.PI * D * h + (Math.PI * D * D) / 4;
+    let s;
+    switch (f?.shape) {
+      case 'open': s = 2 * shell; break;
+      case 'narrow': s = 1.5 * shell; break;
+      case 'flat': s = (Math.PI * L * W / 4) * 1.15; break;
+      case 'tile': s = L * W * 1.15; break;
+      case 'sculpt': s = (Math.PI * D * h + (2 * Math.PI * D * D) / 4) * 1.25; break;
+      default: s = 2 * Math.PI * D * h + (Math.PI * D * D) / 2;
+    }
+    return f?.handle ? s * 1.1 : s;
   },
 
   /**

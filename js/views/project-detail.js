@@ -13,6 +13,7 @@ import {
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { Crop } from '../ui/crop.js';
 import { mount, loadingHtml, errorHtml } from './support.js';
@@ -215,7 +216,7 @@ function aboutHtml() {
   const lb = (p.weight_unit || 'lb') === 'lb';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div>
     <div class="group">
-      <div class="row"><label class="row-label" for="pd-form">Form</label><span class="row-value"><input class="row-input" id="pd-form" placeholder="Bowl, Vase…" value="${esc(p.form)}"></span></div>
+      <div class="row"><span class="row-label">Form</span><span class="row-value">${formPickerHtml('pd-form', p.form)}</span></div>
       <div class="row"><span class="row-label">Clay Body</span><span class="row-value">
         ${st.clays.length ? `<button type="button" class="picker ${clay ? 'is-dark' : 'is-placeholder'}" id="pd-clay"><span class="picker-text">${esc(p.clay_body || 'Select…')}</span>${icon('chevrons', 11)}</button>`
     : `<input class="row-input" id="pd-clay-text" placeholder="Stoneware…" value="${esc(p.clay_body)}">`}
@@ -231,6 +232,7 @@ function aboutHtml() {
         <span class="unit">L</span><input class="row-input num" id="pd-l" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_length)}" aria-label="Length"><span class="vsep"></span>
         <span class="unit">W</span><input class="row-input num" id="pd-w" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_width)}" aria-label="Width"><span class="vsep"></span>
         <span class="unit">H</span><input class="row-input num" id="pd-h" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_height)}" aria-label="Height"></span></div>
+      <div class="row"><label class="row-label" for="pd-garea">Glaze area</label><span class="row-value"><input class="row-input num" id="pd-garea" inputmode="decimal" placeholder="${Math.round(GlazeUsage.area({ ...p, glaze_area_cm2: null })) || 'auto'}" value="${fmtNum(p.glaze_area_cm2)}" aria-label="Glaze area in square centimetres"><span class="unit">cm²</span></span></div>
       ${fired}
       <div class="row"><span class="row-label">Kiln</span><span class="row-value">
         ${st.kilns.length ? `<button type="button" class="picker" id="pd-kiln"><span class="picker-text">${esc(kilnOf() ? `${p.studio_name} · ${p.cone_temp}` : p.studio_name || 'None')}</span>${icon('chevrons', 11)}</button>`
@@ -307,12 +309,11 @@ function collectEdits() {
   const d = st.draft;
   const v = (id) => host.querySelector(`#${id}`);
   if (v('pd-name')) d.name = v('pd-name').value.trim() || d.name;
-  if (v('pd-form')) d.form = v('pd-form').value;
   if (v('pd-clay-text')) d.clay_body = v('pd-clay-text').value;
   if (v('pd-loc')) d.location = v('pd-loc').value;
   if (v('pd-kiln-text')) d.studio_name = v('pd-kiln-text').value;
   if (v('pd-notes')) d.notes = v('pd-notes').value;
-  for (const [id, key, whole] of [['pd-lb', 'weight_pounds', true], ['pd-oz', 'weight_ounces', true], ['pd-kg', 'weight_kg'], ['pd-l', 'dim_length'], ['pd-w', 'dim_width'], ['pd-h', 'dim_height']]) {
+  for (const [id, key, whole] of [['pd-lb', 'weight_pounds', true], ['pd-oz', 'weight_ounces', true], ['pd-kg', 'weight_kg'], ['pd-l', 'dim_length'], ['pd-w', 'dim_width'], ['pd-h', 'dim_height'], ['pd-garea', 'glaze_area_cm2']]) {
     const input = v(id);
     if (!input) continue;
     const n = num(input.value);
@@ -444,6 +445,7 @@ function bind() {
     d.clay_body = c.name;
     draw();
   };
+  bindFormPicker(host, 'pd-form', () => d.form, (v) => { collectEdits(); d.form = v; draw(); });
   $('pd-method').onclick = () => openMenu($('pd-method'), [{ items: FORMING_METHODS.map((m) => ({ label: m, selected: m === d.forming_method, onSelect: () => { collectEdits(); d.forming_method = m; draw(); } })) }]);
   const kb = $('pd-kiln');
   if (kb) kb.onclick = () => openMenu(kb, Library.kilnSections(st.kilns, kilnOf(), (k) => {

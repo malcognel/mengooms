@@ -13,6 +13,7 @@ import {
 import { icon } from '../ui/icons.js';
 import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js';
 import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { Crop } from '../ui/crop.js';
 import { mount, loadingHtml, errorHtml } from './support.js';
@@ -151,7 +152,7 @@ function aboutHtml(sold) {
   }
   const lb = (c.weight_unit || 'lb') === 'lb';
   return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div><div class="group">
-    <div class="row"><label class="row-label" for="cd-form">Form</label><span class="row-value"><input class="row-input" id="cd-form" placeholder="Bowl, Mug…" value="${esc(c.form)}"></span></div>
+    <div class="row"><span class="row-label">Form</span><span class="row-value">${formPickerHtml('cd-form', c.form)}</span></div>
     <div class="row"><span class="row-label">Clay Body</span><span class="row-value">
       ${st.clays.length ? `<button type="button" class="picker ${c.clay_body ? 'is-dark' : 'is-placeholder'}" id="cd-clay"><span class="picker-text">${esc(c.clay_body || 'Select…')}</span>${icon('chevrons', 11)}</button>`
     : `<input class="row-input" id="cd-clay-text" placeholder="Stoneware…" value="${esc(c.clay_body || '')}" aria-label="Clay body">`}
@@ -246,7 +247,6 @@ function collectEdits() {
   const d = st.draft;
   const v = (id) => host.querySelector(`#${id}`);
   if (v('cd-name')) d.name = v('cd-name').value.trim() || d.name;
-  if (v('cd-form')) d.form = v('cd-form').value;
   if (v('cd-loc')) d.location = v('cd-loc').value;
   if (v('cd-clay-text')) d.clay_body = v('cd-clay-text').value;
   if (v('cd-kiln-text')) d.studio_name = v('cd-kiln-text').value;
@@ -449,6 +449,7 @@ function bind() {
     st.clays.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     pickClay(c);
   };
+  bindFormPicker(host, 'cd-form', () => d.form, (v) => { collectEdits(); d.form = v; draw(); });
   $('cd-method').onclick = () => openMenu($('cd-method'), [{ items: FORMING_METHODS.map((m) => ({ label: m, selected: m === d.forming_method, onSelect: () => { collectEdits(); d.forming_method = m; draw(); } })) }]);
   const kb = $('cd-kiln');
   if (kb) kb.onclick = () => openMenu(kb, Library.kilnSections(st.kilns, kilnOf(), (k) => {

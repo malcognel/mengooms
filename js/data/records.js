@@ -23,6 +23,7 @@ export const Records = {
       customer_tag: f.customer_tag || '', order_number: f.order_number || '', notes: f.notes || '',
       display_photo_id: f.display_photo_id || null, final_color: f.final_color || null,
       sale_price: f.sale_price ?? null, studio_name: f.studio_name || '', cone_temp: f.cone_temp || '',
+      glaze_area_cm2: f.glaze_area_cm2 ?? null,
     };
   },
 
