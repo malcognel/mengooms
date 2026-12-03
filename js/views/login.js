@@ -1,12 +1,12 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { LANDING } from '../core/router.js?v=e2444d8704';
-import { Auth } from '../core/auth.js?v=e2444d8704';
-import { toast, confirmDialog } from '../ui/overlay.js?v=e2444d8704';
-import { FolderBackup } from '../core/folder-backup.js?v=e2444d8704';
-import { server } from '../mock/server.js?v=e2444d8704';
-import { DriveSync } from '../core/drive-sync.js?v=e2444d8704';
-import { mount } from './support.js?v=e2444d8704';
+import { LANDING } from '../core/router.js?v=e692893807';
+import { Auth } from '../core/auth.js?v=e692893807';
+import { toast, confirmDialog } from '../ui/overlay.js?v=e692893807';
+import { FolderBackup } from '../core/folder-backup.js?v=e692893807';
+import { server } from '../mock/server.js?v=e692893807';
+import { DriveSync } from '../core/drive-sync.js?v=e692893807';
+import { mount } from './support.js?v=e692893807';
 
 export const LoginView = {
   async render() {
@@ -59,21 +59,30 @@ export const LoginView = {
       if (busy) return;
       showError('');
       setBusy(true);
+      const label = fromDrive.textContent;
+      const status = (t) => { fromDrive.textContent = t || label; };
       try {
+        status('Reading your Google Drive…');
         const logins = await DriveSync.listAccounts();
         if (!logins.length) throw new Error('No MENGOOMS account was found in this Google Drive. On your old device open Settings > Backup history and turn on Google Drive first.');
         const typed = host.querySelector('[name=login]').value.trim().toLowerCase();
         const pick = logins.length === 1 ? logins[0] : logins.find((l) => l.toLowerCase() === typed);
         if (!pick) throw new Error(`Found: ${logins.join(', ')}. Type your login id above, then try again.`);
-        const { data, photos, record } = await DriveSync.loadAccount(pick);
-        if (!(await confirmDialog(`Add "${pick}" to this browser?`, `Your records and ${photos.length} photo files are loaded from Google Drive. Then sign in with the same password${record.totp?.enabled ? ' and your authenticator code' : ''}. Live backup to Drive stays on.`, 'Add Account'))) { setBusy(false); return; }
+        status('Reading the account…');
+        const { data, record, photoFiles } = await DriveSync.inspectAccount(pick);
+        status();
+        if (!(await confirmDialog(`Add "${pick}" to this browser?`, `Your records and ${photoFiles.length} photo files are loaded from Google Drive. Then sign in with the same password${record.totp?.enabled ? ' and your authenticator code' : ''}. Live backup to Drive stays on.`, 'Add Account'))) { setBusy(false); return; }
+        const photos = await DriveSync.downloadPhotos(photoFiles, (n, total) => status(`Downloading photos ${n}/${total}…`));
+        status('Saving the account…');
         const done = await server.importAccount(record, data, photos);
-        await DriveSync.adopt(done.id);
+        try { await DriveSync.adopt(done.id); } catch { /* tài khoản đã vào, chỉ bật sao lưu nền thất bại: bật lại ở Settings > Backup history */ }
+        status();
         host.querySelector('[name=login]').value = done.login;
         setBusy(false);
         toast(`Account added with ${done.records} records. Now sign in.`, 6000);
         host.querySelector('[name=password]').focus();
       } catch (err) {
+        status();
         showError(err.message);
         setBusy(false);
       }
