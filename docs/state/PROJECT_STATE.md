@@ -62,6 +62,8 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 
 - (2026-12-03) Dropdown (menu và select) từ 7 mục có ô tìm. Chưa thử iPhone thật. Xem CHANGELOG.
 
+- (2026-12-03) Settings > Forms sửa được danh sách form. Lỗi có sẵn: thanh quay lại che tiêu đề trang con trên điện thoại.
+
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
