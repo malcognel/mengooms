@@ -251,3 +251,4 @@
   background: rgb(255 255 255 / .9); color: #333;
 }
 .tt-row > .tt-more-btn { flex-shrink: 0; margin-right: -4px; }
+.tt-feed--one { grid-template-columns: minmax(0, 560px); justify-content: center; gap: 20px; }

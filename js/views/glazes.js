@@ -1,28 +1,28 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=7bc918c574';
-import { Pack } from '../core/money.js?v=7bc918c574';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=7bc918c574';
-import { Store } from '../core/store.js?v=7bc918c574';
-import { duplicateGlaze } from './piece-actions.js?v=7bc918c574';
-import { layoutPref } from '../ui/layout-pref.js?v=7bc918c574';
-import { Router } from '../core/router.js?v=7bc918c574';
-import { Images } from '../core/images.js?v=7bc918c574';
-import { CONES } from '../data/constants.js?v=7bc918c574';
-import { Records } from '../data/records.js?v=7bc918c574';
+import { esc } from '../core/dom.js?v=3e013ffdfb';
+import { Pack } from '../core/money.js?v=3e013ffdfb';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=3e013ffdfb';
+import { Store } from '../core/store.js?v=3e013ffdfb';
+import { duplicateGlaze } from './piece-actions.js?v=3e013ffdfb';
+import { layoutPref, layoutIcon } from '../ui/layout-pref.js?v=3e013ffdfb';
+import { Router } from '../core/router.js?v=3e013ffdfb';
+import { Images } from '../core/images.js?v=3e013ffdfb';
+import { CONES } from '../data/constants.js?v=3e013ffdfb';
+import { Records } from '../data/records.js?v=3e013ffdfb';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=7bc918c574';
-import { icon } from '../ui/icons.js?v=7bc918c574';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=7bc918c574';
-import { toggle } from '../ui/controls.js?v=7bc918c574';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=7bc918c574';
-import { LibrarySheets } from './library-sheets.js?v=7bc918c574';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=7bc918c574';
+} from '../data/derive.js?v=3e013ffdfb';
+import { icon } from '../ui/icons.js?v=3e013ffdfb';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=3e013ffdfb';
+import { toggle } from '../ui/controls.js?v=3e013ffdfb';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3e013ffdfb';
+import { LibrarySheets } from './library-sheets.js?v=3e013ffdfb';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=3e013ffdfb';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=7bc918c574';
+} from './test-tiles.js?v=3e013ffdfb';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -159,7 +159,7 @@ function glazeCard(g) {
   const tags = glazeTags(g);
   const sub = [g.brand, g.firing_range].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-glaze="${esc(g.id)}" role="link" tabindex="0">
-    <span class="pj-thumb">${icon('photo', 20)}${thumbImgs(glazeImage(g, ctx, gzLayout.get() === 'cards' ? 'full' : 'thumb'), albumHover('glaze', g, ctx.photos))}</span>
+    <span class="pj-thumb">${icon('photo', 20)}${thumbImgs(glazeImage(g, ctx, gzLayout.get() !== 'list' ? 'full' : 'thumb'), albumHover('glaze', g, ctx.photos))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(g.name || 'Unnamed Glaze')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -182,7 +182,7 @@ function comboCard(c) {
   if (c.tiles.length) counts.push(`${c.tiles.length} test tile${c.tiles.length === 1 ? '' : 's'}`);
   if (c.items.length) counts.push(`${c.items.length} item${c.items.length === 1 ? '' : 's'} from ${c.collections.length} collection${c.collections.length === 1 ? '' : 's'}`);
   return `<div class="pj-card" data-combo="${esc(c.key)}" role="button" tabindex="0">
-    <span class="pj-thumb" ${gzLayout.get() === 'cards' ? '' : 'style="width:60px;height:60px"'}>${icon('stack', 20)}${path ? Images.tag(path) : ''}</span>
+    <span class="pj-thumb" ${gzLayout.get() !== 'list' ? '' : 'style="width:60px;height:60px"'}>${icon('stack', 20)}${path ? Images.tag(path) : ''}</span>
     <span class="pj-main">
       ${c.name ? `<span class="pj-name">${esc(c.name)}</span><span class="pj-sub">${esc(chain)}</span>` : `<span class="pj-name pj-name--wrap">${esc(chain)}</span>`}
       ${c.persisted?.is_imported ? `<span class="pj-badges"><span class="badge badge--terracotta">${icon('people', 11)}Shared</span></span>` : ''}
@@ -200,7 +200,7 @@ function draw() {
   const tab = (v, l) => `<button type="button" role="tab" class="tab ${state.tab === v ? 'is-on' : ''}" data-tab="${v}" aria-selected="${state.tab === v}">${l}</button>`;
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Glaze Library</h1>
-      <span class="head-actions"><button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(curLayout() === 'list' ? 'list' : 'cards', 17)}</button>
+      <span class="head-actions"><button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(layoutIcon(curLayout()), 17)}</button>
       <button type="button" class="gz-add-btn" id="gz-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button></span></div>
     <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="gz-q" placeholder="${placeholder}" value="${esc(state.search)}" aria-label="Search">
@@ -221,14 +221,14 @@ function drawList() {
   if (state.tab === 'individual') {
     const list = filteredGlazes();
     box.innerHTML = list.length
-      ? `<div class="pj-grid ${gzLayout.get() === 'cards' ? 'pj-grid--big' : ''}">${list.map(glazeCard).join('')}</div>`
+      ? `<div class="pj-grid ${gzLayout.get() !== 'list' ? 'pj-grid--big' : ''} ${gzLayout.get() === 'feed' ? 'pj-grid--feed' : ''}">${list.map(glazeCard).join('')}</div>`
       : emptyHtml(q || activeCount()
         ? { icon: 'search', title: 'No matching glazes', text: 'Try a different search or clear the filters.' }
         : { icon: 'photo', title: 'No glazes yet', text: 'Tap + to add your first glaze' });
   } else if (state.tab === 'combinations') {
     const { list, hiddenCount } = filteredCombos();
     box.innerHTML = (list.length
-      ? `<div class="pj-grid ${gzLayout.get() === 'cards' ? 'pj-grid--big' : ''}">${list.map(comboCard).join('')}</div>`
+      ? `<div class="pj-grid ${gzLayout.get() !== 'list' ? 'pj-grid--big' : ''} ${gzLayout.get() === 'feed' ? 'pj-grid--feed' : ''}">${list.map(comboCard).join('')}</div>`
       : emptyHtml({ icon: 'stack', title: 'No combinations yet', text: 'Combinations appear here when projects, collections or test tiles have two or more glazes applied' }))
       + (hiddenCount ? `<button type="button" class="link-btn link-btn--medium" id="gz-unhide">Show ${hiddenCount} hidden combination${hiddenCount === 1 ? '' : 's'}</button>` : '');
   } else {
@@ -257,8 +257,8 @@ function bind() {
   const add = host.querySelector('#gz-add');
   const layout = host.querySelector('#gz-layout');
   if (layout) {
-    layout.onclick = () => openMenu(layout, [{ items: ['cards', 'list'].map((v) => ({
-      label: v === 'cards' ? 'Cards' : 'List', selected: curLayout() === v, onSelect: () => { if (state.tab === 'tiles') setTileLayout(v); else gzLayout.set(v); draw(); },
+    layout.onclick = () => openMenu(layout, [{ items: ['cards', 'feed', 'list'].map((v) => ({
+      label: { cards: 'Cards', feed: 'Feed', list: 'List' }[v], selected: curLayout() === v, onSelect: () => { if (state.tab === 'tiles') setTileLayout(v); else gzLayout.set(v); draw(); },
     })) }]);
   }
   add.onclick = () => openMenu(add, [{ items: [
