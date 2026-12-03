@@ -1,28 +1,26 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=d2dc3ff43e';
-import { Store } from '../core/store.js?v=d2dc3ff43e';
-import { Router } from '../core/router.js?v=d2dc3ff43e';
-import { Images } from '../core/images.js?v=d2dc3ff43e';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=d2dc3ff43e';
-import { Library } from '../data/library.js?v=d2dc3ff43e';
+import { esc, debounce } from '../core/dom.js?v=d7d879ada8';
+import { Store } from '../core/store.js?v=d7d879ada8';
+import { Router } from '../core/router.js?v=d7d879ada8';
+import { Images } from '../core/images.js?v=d7d879ada8';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=d7d879ada8';
+import { Library } from '../data/library.js?v=d7d879ada8';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=d2dc3ff43e';
-import { icon } from '../ui/icons.js?v=d2dc3ff43e';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=d2dc3ff43e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d2dc3ff43e';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=d2dc3ff43e';
-import { StageSheets } from './stage-sheets.js?v=d2dc3ff43e';
-import { openCombineSheet } from './combine-sheet.js?v=d2dc3ff43e';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=d2dc3ff43e';
+} from '../data/derive.js?v=d7d879ada8';
+import { icon } from '../ui/icons.js?v=d7d879ada8';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=d7d879ada8';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d7d879ada8';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=d7d879ada8';
+import { StageSheets } from './stage-sheets.js?v=d7d879ada8';
+import { openCombineSheet } from './combine-sheet.js?v=d7d879ada8';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=d7d879ada8';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutIcon } from '../ui/layout-pref.js?v=d2dc3ff43e';
-const LAYOUT_KEY = 'pp_pieces_layout';
-const getLayout = () => { try { return (['cards', 'feed'].includes(localStorage.getItem(LAYOUT_KEY)) ? localStorage.getItem(LAYOUT_KEY) : 'list'); } catch { return 'list'; } };
-const setLayout = (v) => { state.layout = v; try { localStorage.setItem(LAYOUT_KEY, v); } catch { /* storage unavailable */ } };
-const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest', layout: getLayout() };
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=d7d879ada8';
+const pjLayout = layoutPref('pp_pieces_layout');
+const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
   { v: 'newest', l: 'Newest first' },
   { v: 'oldest', l: 'Oldest first' },
@@ -110,7 +108,7 @@ function matchesFilters({ kind, rec }) {
 }
 
 /** Đường dẫn ảnh bìa: thumbnail; ở kiểu Cards lớn dùng ảnh gốc cho nét (thumbnail chỉ 200-300px). */
-const pick = (o) => (state.layout !== 'list' ? o.image_path || o.thumbnail_path : o.thumbnail_path || o.image_path);
+const pick = (o) => (pjLayout.get() !== 'list' ? o.image_path || o.thumbnail_path : o.thumbnail_path || o.image_path);
 function thumbPath({ kind, rec }) {
   if (kind === 'project') {
     const p = displayPhoto(rec, ctx.photosByProject[rec.id]);
@@ -211,7 +209,7 @@ function draw() {
     <div class="page-header">
       <h1 class="page-title">My Pieces</h1>
       <span class="head-actions">
-        <button type="button" class="icon-btn" id="pj-layout" aria-label="Change view" title="Change view" aria-haspopup="menu">${icon(layoutIcon(state.layout), 17)}</button>
+        <button type="button" class="icon-btn" id="pj-layout" aria-label="Change view" title="Change view" aria-haspopup="menu">${icon(layoutIcon(pjLayout.get()), 17)}</button>
         <button type="button" class="gz-add-btn" id="pj-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button>
       </span>
     </div>
@@ -238,7 +236,7 @@ function drawList() {
   const list = entries().filter((e) => matchesChip(e) && matchesSearch(e) && matchesFilters(e));
   const filtered = state.search || activeFilterCount() || state.chip !== 'all';
   box.innerHTML = list.length
-    ? `<div class="pj-grid ${state.layout !== 'list' ? 'pj-grid--big' : ''} ${state.layout === 'feed' ? 'pj-grid--feed' : ''}">${list.map(cardHtml).join('')}</div>`
+    ? `<div class="pj-grid ${pjLayout.get() !== 'list' ? 'pj-grid--big' : ''} ${pjLayout.get() === 'feed' ? 'pj-grid--feed' : ''}">${list.map(cardHtml).join('')}</div>`
     : emptyHtml(filtered
       ? { icon: 'search', title: 'No matching pieces', text: 'Try a different search or clear the filters.' }
       : { icon: 'cup', title: 'No pieces yet', text: 'Tap + to track your first piece' });
@@ -326,8 +324,8 @@ function bind() {
   drawCombineBar();
   host.querySelector('#pj-filter').onclick = filterSheet;
   const layoutBtn = host.querySelector('#pj-layout');
-  layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: ['cards', 'feed', 'list'].map((v) => ({
-    label: { cards: 'Cards', feed: 'Feed', list: 'List' }[v], selected: state.layout === v, onSelect: () => { setLayout(v); draw(); },
+  layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: layoutChoices().map((v) => ({
+    label: { cards: 'Cards', feed: 'Feed', list: 'List' }[v], selected: pjLayout.get() === v, onSelect: () => { pjLayout.set(v); draw(); },
   })) }]);
   const sortBtn = host.querySelector('#pj-sort');
   sortBtn.onclick = () => openMenu(sortBtn, [{ title: 'Sort by', items: SORTS.map((s) => ({ label: s.l, selected: state.sort === s.v, onSelect: () => { state.sort = s.v; draw(); } })) }]);

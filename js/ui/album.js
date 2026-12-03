@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=d2dc3ff43e';
-import { Store } from '../core/store.js?v=d2dc3ff43e';
-import { Images } from '../core/images.js?v=d2dc3ff43e';
-import { Records } from '../data/records.js?v=d2dc3ff43e';
-import { icon } from './icons.js?v=d2dc3ff43e';
-import { openMenu, toast } from './overlay.js?v=d2dc3ff43e';
-import { openLightbox } from './lightbox.js?v=d2dc3ff43e';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=d2dc3ff43e';
+import { esc } from '../core/dom.js?v=d7d879ada8';
+import { Store } from '../core/store.js?v=d7d879ada8';
+import { Images } from '../core/images.js?v=d7d879ada8';
+import { Records } from '../data/records.js?v=d7d879ada8';
+import { icon } from './icons.js?v=d7d879ada8';
+import { openMenu, toast } from './overlay.js?v=d7d879ada8';
+import { openLightbox } from './lightbox.js?v=d7d879ada8';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=d7d879ada8';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -58,14 +58,15 @@ export function albumPaths(kind, owner, photos) {
  * Ảnh hover trên thẻ (thumbnail): ảnh đã chọn làm hover; chưa chọn thì ảnh kế tiếp sau ảnh bìa trong album
  * (2026-12-03, chủ dự án muốn rê chuột là thấy ảnh thứ hai). null khi album chỉ có một ảnh.
  */
-export function albumHover(kind, owner, photos) {
+export function albumHover(kind, owner, photos, full = false) {
+  if (full && owner.hover_image_path) return owner.hover_image_path; // Cards/Feed: ảnh gốc cho nét
   if (owner.hover_thumbnail_path) return owner.hover_thumbnail_path;
   const k = ALBUM_KINDS[kind];
   const cover = [owner[k.thumb], owner[k.full]].filter(Boolean);
   const next = (photos || []).filter((p) => p[k.link] === owner.id)
     .sort(byPhotoOrder)
     .find((p) => !cover.includes(p.thumbnail_path) && !cover.includes(p.image_path));
-  return next ? next.thumbnail_path || next.image_path : null;
+  return next ? (full ? next.image_path || next.thumbnail_path : next.thumbnail_path || next.image_path) : null;
 }
 
 /** Trạng thái album để sửa trong sheet: { items: [{ key, photo, image, thumb, full, legacy }], cover, hover, removed }. */

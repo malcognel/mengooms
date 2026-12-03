@@ -1,21 +1,21 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=d2dc3ff43e';
-import { esc } from '../core/dom.js?v=d2dc3ff43e';
-import { Store } from '../core/store.js?v=d2dc3ff43e';
-import { Images } from '../core/images.js?v=d2dc3ff43e';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=d2dc3ff43e';
-import { Library } from '../data/library.js?v=d2dc3ff43e';
-import { icon } from '../ui/icons.js?v=d2dc3ff43e';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=d2dc3ff43e';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=d2dc3ff43e';
-import { Records } from '../data/records.js?v=d2dc3ff43e';
-import { Firing } from '../data/firing.js?v=d2dc3ff43e';
-import { LibrarySheets } from './library-sheets.js?v=d2dc3ff43e';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=d2dc3ff43e';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=d2dc3ff43e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d2dc3ff43e';
-import { layoutPref, layoutIcon } from '../ui/layout-pref.js?v=d2dc3ff43e';
-import { duplicateClay } from './piece-actions.js?v=d2dc3ff43e';
+import { Money, Pack } from '../core/money.js?v=d7d879ada8';
+import { esc } from '../core/dom.js?v=d7d879ada8';
+import { Store } from '../core/store.js?v=d7d879ada8';
+import { Images } from '../core/images.js?v=d7d879ada8';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=d7d879ada8';
+import { Library } from '../data/library.js?v=d7d879ada8';
+import { icon } from '../ui/icons.js?v=d7d879ada8';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=d7d879ada8';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=d7d879ada8';
+import { Records } from '../data/records.js?v=d7d879ada8';
+import { Firing } from '../data/firing.js?v=d7d879ada8';
+import { LibrarySheets } from './library-sheets.js?v=d7d879ada8';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=d7d879ada8';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=d7d879ada8';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=d7d879ada8';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=d7d879ada8';
+import { duplicateClay } from './piece-actions.js?v=d7d879ada8';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -144,7 +144,7 @@ function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
   return `<div class="pj-card" data-id="${esc(c.id)}" role="button" tabindex="0">
-    <span class="pj-thumb">${icon('shapes', 20)}${thumbImgs(clLayout.get() !== 'list' ? c.image_path || c.thumbnail_path : c.thumbnail_path || c.image_path, albumHover('clay', c, photos))}</span>
+    <span class="pj-thumb">${icon('shapes', 20)}${thumbImgs(clLayout.get() !== 'list' ? c.image_path || c.thumbnail_path : c.thumbnail_path || c.image_path, albumHover('clay', c, photos, clLayout.get() !== 'list'))}</span>
     <span class="pj-main">
       <span class="pj-name">${esc(c.name || 'Unnamed Clay')}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
@@ -194,7 +194,7 @@ function draw() {
   if (fclear) fclear.onclick = () => { state.filters = {}; draw(); };
   host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
   const layoutBtn = host.querySelector('#cl-layout');
-  layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: ['cards', 'feed', 'list'].map((v) => ({
+  layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: layoutChoices().map((v) => ({
     label: { cards: 'Cards', feed: 'Feed', list: 'List' }[v], selected: clLayout.get() === v, onSelect: () => { clLayout.set(v); draw(); },
   })) }]);
   const sortBtn = host.querySelector('#cl-sort');
