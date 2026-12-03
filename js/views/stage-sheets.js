@@ -21,7 +21,7 @@ async function loadLibs() {
   return { stages, kilns, glazes, visible: stages.filter((s) => s.is_visible !== false) };
 }
 
-const layerDefaults = () => ({ glaze: null, location: 'Outside', method: 'Dip', dip: 3, coats: 1, notes: '', result: '', image: null });
+const layerDefaults = () => ({ glaze: null, location: 'All Over', method: 'Brush', dip: 3, coats: 1, notes: '', result: '', image: null });
 
 function layerRecord(L, link, sequence) {
   return Records.glazeApplication({

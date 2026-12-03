@@ -17,6 +17,7 @@
 - Pro/Paywall, đồng bộ cloud, link đánh giá App Store/Google Play, Privacy/Terms, "Hide Help Button".
 - Mặc định sau đăng nhập là `#projects` (bản gốc là `#community`).
 - (2026-12-03) Nhãn "Wet Weight" / "WET WEIGHT" đổi thành "Weight" / "WEIGHT" ở form món, trang dự án, Collection, vì cân nặng nhập được kiểu Wet hoặc Fired (hàng "Weighed"). Thêm các ô không có ở bản gốc: Measured, Thickness, quai, Glaze area, MATERIAL COST, mục Piece size and weight và Glaze area formulas trong Glaze Usage Rules.
+- (2026-12-03) Ngày hiện dạng dd/mm/yyyy (bản gốc theo ngôn ngữ máy, ví dụ "Dec 3, 2026"). Món mới mặc định cm và kg (bản gốc in và lb), nút chọn đơn vị xếp cm/kg trước. Add Glaze Layer xếp lại Location (All Over, Inside, Outside, Rim, Foot, Top Half, Bottom Half) và Method (Brush, Dip, Spray, Pour, Top Coat, Bottom Coat), mặc định All Over và Brush (bản gốc Outside và Dip). Thêm Settings > Firing Costs và các dòng Bisque firing, Glaze firing trong MATERIAL COST (bản gốc không có).
 
 ## 3. Thiếu thật (đơn người dùng), xếp theo ảnh hưởng
 | # | Thiếu | Ở bản gốc | Ghi chú |

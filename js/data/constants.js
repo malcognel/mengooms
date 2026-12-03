@@ -12,8 +12,9 @@ export const FIRING_TYPES = ['Oxidation', 'Reduction', 'Soda', 'Raku', 'Pit', 'W
 export const KILN_TYPES = ['Electric', 'Gas', ...FIRING_TYPES];
 export const CLAY_TYPES = ['Stoneware', 'Porcelain', 'Earthenware', 'Terracotta', 'Raku', 'Mid-Fire', 'Other'];
 
-export const GLAZE_LOCATIONS = ['Inside', 'Outside', 'Rim', 'Foot', 'All Over', 'Top Half', 'Bottom Half'];
-export const GLAZE_METHODS = ['Dip', 'Pour', 'Brush', 'Spray', 'Top Coat', 'Bottom Coat'];
+// Thứ tự theo yêu cầu của cậu (2026-12-03); mặc định là mục đầu: All Over, Brush.
+export const GLAZE_LOCATIONS = ['All Over', 'Inside', 'Outside', 'Rim', 'Foot', 'Top Half', 'Bottom Half'];
+export const GLAZE_METHODS = ['Brush', 'Dip', 'Spray', 'Pour', 'Top Coat', 'Bottom Coat'];
 /** Dip and Pour record a hold time; the others record a number of coats. */
 export const TIMED_METHODS = ['Dip', 'Pour'];
 export const COATED_METHODS = ['Brush', 'Spray', 'Top Coat', 'Bottom Coat'];

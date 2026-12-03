@@ -1,6 +1,6 @@
 // Administration: who can sign in, and what each account may do. Only administrators get here.
 // The accounts live in this browser (see js/mock/accounts.js), so this page manages this browser's users.
-import { esc } from '../core/dom.js';
+import { esc, fmtDateTime } from '../core/dom.js';
 import { Auth } from '../core/auth.js';
 import { Router } from '../core/router.js';
 import { server } from '../mock/server.js';
@@ -12,7 +12,7 @@ import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.j
 let host = null;
 let me = null;
 
-const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'never');
+const when = (iso) => (iso ? fmtDateTime(iso) : 'never');
 
 function badges(u) {
   return [

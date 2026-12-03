@@ -1,6 +1,6 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
 import { Money } from '../core/money.js';
-import { esc } from '../core/dom.js';
+import { esc, fmtDate } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
 import { Images } from '../core/images.js';
@@ -23,7 +23,8 @@ import { StageSheets, savePhoto } from './stage-sheets.js';
 import { LibrarySheets } from './library-sheets.js';
 import { deleteRecord } from './piece-actions.js';
 
-export const dateOf = (v, opts = { dateStyle: 'medium' }) => new Date(v).toLocaleDateString(undefined, opts);
+// Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
+export const dateOf = (v) => fmtDate(v);
 
 export const weightText = (p) => {
   const f = p.weight_stage === 'fired' ? ' (fired)' : '';
@@ -89,7 +90,7 @@ function costHtml() {
   const area = GlazeUsage.area(p);
   return costTableHtml(lines, {
     esc, sale: p.sale_price > 0 ? p.sale_price : 0,
-    caption: `Glaze amounts are estimates from the piece size${area > 0 ? ` (surface ≈ ${Math.round(area)} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.`,
+    caption: `Glaze amounts are estimates from the piece size${area > 0 ? ` (surface ≈ ${Math.round(area)} cm²)` : ''} and Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price. Firing is the rented-kiln price from Settings › Firing Costs.`,
   });
 }
 
@@ -192,12 +193,12 @@ function aboutHtml() {
         <button type="button" class="icon-link" id="pd-clay-new" aria-label="New clay">${icon('plusCircle', 22)}</button></span></div>
       <div class="row"><span class="row-label">Method</span><span class="row-value"><button type="button" class="picker" id="pd-method"><span class="picker-text">${esc(p.forming_method)}</span>${icon('chevrons', 11)}</button></span></div>
       <div class="row"><label class="row-label" for="pd-loc">Location</label><span class="row-value"><input class="row-input" id="pd-loc" placeholder="Studio, shelf…" value="${esc(p.location)}"></span></div>
-      <div class="row row-header"><span>Weight</span>${segmented('pd-wunit', ['lb', 'kg'], p.weight_unit || 'lb')}</div>
+      <div class="row row-header"><span>Weight</span>${segmented('pd-wunit', ['kg', 'lb'], p.weight_unit || 'lb')}</div>
       ${weightStageRow('pd', p)}
       <div class="row"><span class="row-value">${lb
     ? `<input class="row-input num" id="pd-lb" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_pounds)}" aria-label="Pounds"><span class="unit">lb</span><span class="vsep"></span><input class="row-input num" id="pd-oz" inputmode="numeric" placeholder="0" value="${fmtNum(p.weight_ounces)}" aria-label="Ounces"><span class="unit">oz</span>`
     : `<input class="row-input num" id="pd-kg" inputmode="decimal" placeholder="0" value="${fmtNum(p.weight_kg)}" aria-label="Kilograms"><span class="unit">kg</span>`}</span></div>
-      <div class="row row-header"><span>Dimensions</span>${segmented('pd-dunit', ['in', 'cm'], p.dim_unit || 'in')}</div>
+      <div class="row row-header"><span>Dimensions</span>${segmented('pd-dunit', ['cm', 'in'], p.dim_unit || 'in')}</div>
       ${dimStageRow('pd', p)}
       <div class="row"><span class="row-value">
         <span class="unit">L</span><input class="row-input num" id="pd-l" inputmode="decimal" placeholder="0" value="${fmtNum(p.dim_length)}" aria-label="Length"><span class="vsep"></span>

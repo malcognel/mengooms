@@ -4,6 +4,7 @@
 import { Money, Pack } from '../core/money.js';
 import { GlazeUsage } from './glaze-usage.js';
 import { applicationSummary } from './derive.js';
+import { FiringCost } from './firing-cost.js';
 
 /** Cân nặng đã nhập, đổi ra kg (chưa quy về ướt). */
 export const enteredKg = (p) => ((p.weight_unit || 'lb') === 'kg'
@@ -55,6 +56,15 @@ export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = G
     if (!e) lines.push({ label: gl, detail: name, amount: null, hint: 'Add the dimensions' });
     else if (e.cost == null) lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: null, hint: 'No price: add it on the glaze page' });
     else lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)} × ${Pack.glazeUnitText(g)}`, amount: e.cost });
+  }
+  // Giá nung thuê (2026-12-03): một dòng cho nung mộc, một dòng cho nung men; hệ số 0 trong Settings thì bỏ dòng đó.
+  const fr = FiringCost.rules();
+  for (const [which, name] of [['bisque', 'Bisque firing'], ['glaze', 'Glaze firing']]) {
+    const q = FiringCost.quote(p, which, fr);
+    if (!q) continue;
+    const fl = `${prefix}${name}`;
+    if (q.amount == null) lines.push({ label: fl, detail: 'Rented kiln', amount: null, hint: 'Add the dimensions' });
+    else lines.push({ label: fl, detail: q.how, amount: q.amount, hint: q.over ? `Over the kiln limit of ${fr.maxSize} cm` : '' });
   }
   return lines;
 }

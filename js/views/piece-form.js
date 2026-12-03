@@ -48,9 +48,9 @@ function createForm(kind) {
       quantity: e.quantity || 2,
       kiln: existing ? kilns.find((k) => k.name === e.studio_name) || null : Library.defaultKiln(kilns),
       stageId: first?.id ?? null, pending: [], firingCone: '', kilnType: '',
-      weightUnit: e.weight_unit || 'lb', pounds: e.weight_pounds || null, ounces: e.weight_ounces || null, kg: e.weight_kg || null,
+      weightUnit: e.weight_unit || 'kg', pounds: e.weight_pounds || null, ounces: e.weight_ounces || null, kg: e.weight_kg || null,
       allWeightsSame: e.all_weights_same !== false,
-      dimUnit: e.dim_unit || 'in', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
+      dimUnit: e.dim_unit || 'cm', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
       dimStage: e.dim_stage === 'fired' ? 'fired' : 'wet', weightStage: e.weight_stage === 'fired' ? 'fired' : 'wet',
       wall: e.wall_cm || null, base: e.base_cm || null, hasHandle: e.has_handle ?? null,
       handleL: e.handle_l_cm || null, handleW: e.handle_w_cm || null, handleT: e.handle_t_cm || null, handleG: e.handle_weight_g || null,
@@ -246,7 +246,7 @@ function createForm(kind) {
     const showToggle = isCol && s.quantity > 1;
     const showShared = !isCol || s.allWeightsSame || s.quantity <= 1;
     box.innerHTML = `
-      <div class="row row-header"><span>Weight</span>${segmented('pf-wunit', ['lb', 'kg'], s.weightUnit)}</div>
+      <div class="row row-header"><span>Weight</span>${segmented('pf-wunit', ['kg', 'lb'], s.weightUnit)}</div>
       <div class="row"><span class="grow">Weighed</span>${segmented('pf-wstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.weightStage)}</div>
       ${s.weightStage === 'fired' && !(GlazeUsage.geometry().weightLoss > 0) ? '<div class="section-footer">Set "Weight lost wet → fired" in Settings › Glaze Usage Rules so the clay cost can use this weight.</div>' : ''}
       ${showToggle ? `<div class="row"><span class="grow">All weights the same</span>${toggle('pf-wsame', s.allWeightsSame)}</div>` : ''}
@@ -358,7 +358,7 @@ function createForm(kind) {
     const showShared = !isCol || s.allDimsSame || s.quantity <= 1;
     const dim = (id, label, v, name) => `<span class="unit">${label}</span><input class="row-input num" id="${id}" inputmode="decimal" placeholder="0" value="${fmtNum(v)}" aria-label="${name}">`;
     box.innerHTML = `
-      <div class="row row-header"><span>Dimensions</span>${segmented('pf-dunit', ['in', 'cm'], s.dimUnit)}</div>
+      <div class="row row-header"><span>Dimensions</span>${segmented('pf-dunit', ['cm', 'in'], s.dimUnit)}</div>
       ${showToggle ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('pf-dsame', s.allDimsSame)}</div>` : ''}
       <div class="row"><span class="grow">Measured</span>${segmented('pf-dstage', [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }], s.dimStage)}</div>
       ${showShared ? `<div class="row"><span class="row-value">${dim('pf-l', 'L', s.dimL, 'Length')}<span class="vsep"></span>${dim('pf-w', 'W', s.dimW, 'Width')}<span class="vsep"></span>${dim('pf-h', 'H', s.dimH, 'Height')}</span></div>` : ''}

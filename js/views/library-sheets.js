@@ -404,7 +404,7 @@ export const LibrarySheets = {
    */
   glazeLayers({ glazes, pending, forTile = false, editIndex = null }) {
     return new Promise((resolve) => {
-      const fresh = () => ({ glaze: null, location: 'Outside', method: 'Dip', dip: 3, coats: 1, notes: '', added: false });
+      const fresh = () => ({ glaze: null, location: 'All Over', method: 'Brush', dip: 3, coats: 1, notes: '', added: false });
       const editing = Number.isInteger(editIndex) && pending[editIndex];
       const st = fresh();
       if (editing) {

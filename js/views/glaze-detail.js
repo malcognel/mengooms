@@ -1,5 +1,5 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc } from '../core/dom.js';
+import { esc, fmtDate } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
 import { Images } from '../core/images.js';
@@ -169,7 +169,7 @@ function usageHtml(apps) {
         <span class="pj-thumb" style="width:44px;height:44px">${icon('cup', 16)}${latest ? Images.tag(photoPath(latest)) : ''}</span>
         <span class="pj-main"><span class="pj-name">${esc(p?.name || 'Untitled')}</span><span class="pj-sub">${esc(applicationSummary(a))}</span>
           ${a.result ? `<span class="gd-use-result">&#9733; ${esc(a.result)}</span>` : ''}</span>
-        <span class="pj-sub">${new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+        <span class="pj-sub">${fmtDate(a.created_at)}</span>
       </button>
       ${open ? `<div class="gd-use-body">
         ${a.notes ? `<div class="gd-use-notes">${esc(a.notes)}</div>` : ''}

@@ -1,6 +1,6 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc } from '../core/dom.js';
+import { esc, fmtDate } from '../core/dom.js';
 import { Store } from '../core/store.js';
 import { Images } from '../core/images.js';
 import { Records } from '../data/records.js';
@@ -61,10 +61,7 @@ const chipValues = (t) => {
   const first = tileLayers(t)[0];
   return [t.clay_body, first ? layerLabel(first) : '', t.cone_temp].filter(Boolean);
 };
-const dateLabel = (t) => {
-  const d = new Date(t.tested_at || t.created_at);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-};
+const dateLabel = (t) => fmtDate(t.tested_at || t.created_at);
 const newestFirst = (tiles) => [...tiles].sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'));
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 

@@ -129,8 +129,8 @@ function costHtml() {
       groups.set(key, g);
     }
   });
-  // Dòng Clay trước, rồi Glaze theo số thứ tự; giữ thứ tự item trong mỗi nhóm.
-  const order = (l) => (l.label === 'Clay' ? 0 : 1);
+  // Dòng Clay trước, rồi Glaze theo số thứ tự, rồi phí nung; giữ thứ tự item trong mỗi nhóm.
+  const order = (l) => (l.label === 'Clay' ? 0 : / firing$/.test(l.label) ? 2 : 1);
   const lines = [...groups.values()].sort((a, b) => order(a) - order(b) || a.label.localeCompare(b.label, undefined, { numeric: true })).map((g) => ({
     label: g.label,
     detail: `${g.detail}${g.items.length > 1 ? ` · × ${g.items.length}` : ''}${g.items.length < list.length ? ` (item${g.items.length > 1 ? 's' : ''} ${g.items.join(', ')})` : ''}`,
@@ -142,7 +142,7 @@ function costHtml() {
   const area = GlazeUsage.area(itemPiece(list[0]));
   return costTableHtml(lines, {
     esc, sale: sold, saleLabel: 'TOTAL SOLD', extra: per,
-    caption: `Each item is costed like a piece${area > 0 ? ` (item 1 surface ≈ ${Math.round(area)} cm²)` : ''}, using Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price.`,
+    caption: `Each item is costed like a piece${area > 0 ? ` (item 1 surface ≈ ${Math.round(area)} cm²)` : ''}, using Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price. Firing is the rented-kiln price from Settings › Firing Costs.`,
   });
 }
 
@@ -224,13 +224,13 @@ function aboutHtml(sold) {
     <div class="row"><span class="row-label">Kiln</span><span class="row-value">${st.kilns.length
     ? `<button type="button" class="picker" id="cd-kiln"><span class="picker-text">${esc(c.studio_name ? `${c.studio_name} · ${c.cone_temp}` : 'None')}</span>${icon('chevrons', 11)}</button>`
     : `<input class="row-input" id="cd-kiln-text" placeholder="Kiln name…" value="${esc(c.studio_name)}">`}</span></div>
-    <div class="row row-header"><span>Weight</span>${segmented('cd-wunit', ['lb', 'kg'], c.weight_unit || 'lb')}</div>
+    <div class="row row-header"><span>Weight</span>${segmented('cd-wunit', ['kg', 'lb'], c.weight_unit || 'lb')}</div>
     ${weightStageRow('cd', c)}
     ${multi ? `<div class="row"><span class="grow">All weights the same</span>${toggle('cd-wsame', c.all_weights_same)}</div>` : ''}
     ${c.all_weights_same || !multi ? `<div class="row"><span class="row-value">${lb
     ? `<input class="row-input num" id="cd-lb" inputmode="numeric" placeholder="0" value="${fmtNum(c.weight_pounds)}" aria-label="Pounds"><span class="unit">lb</span><span class="vsep"></span><input class="row-input num" id="cd-oz" inputmode="numeric" placeholder="0" value="${fmtNum(c.weight_ounces)}" aria-label="Ounces"><span class="unit">oz</span>`
     : `<input class="row-input num" id="cd-kg" inputmode="decimal" placeholder="0" value="${fmtNum(c.weight_kg)}" aria-label="Kilograms"><span class="unit">kg</span>`}</span></div>` : '<div class="row"><span class="caption">Set per-item weights below</span></div>'}
-    <div class="row row-header"><span>Dimensions</span>${segmented('cd-dunit', ['in', 'cm'], c.dim_unit || 'in')}</div>
+    <div class="row row-header"><span>Dimensions</span>${segmented('cd-dunit', ['cm', 'in'], c.dim_unit || 'in')}</div>
     ${multi ? `<div class="row"><span class="grow">All dimensions the same</span>${toggle('cd-dsame', c.all_dimensions_same)}</div>` : ''}
     ${dimStageRow('cd', c)}
     ${c.all_dimensions_same || !multi ? `<div class="row"><span class="row-value">

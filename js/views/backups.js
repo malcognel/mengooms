@@ -1,7 +1,7 @@
 // Backup history: a snapshot of the account's data is saved a few seconds after every change.
 // Restore a snapshot, back up now, download a file, or restore from a file.
 // `#backups` is your own history; `#backups/<id>` is another account's (administrators only).
-import { esc } from '../core/dom.js';
+import { esc, fmtDateTime } from '../core/dom.js';
 import { Auth } from '../core/auth.js';
 import { Router } from '../core/router.js';
 import { server } from '../mock/server.js';
@@ -23,7 +23,7 @@ let lastTop = '';
 let folder = null; // folder copy status (own account only)
 let drive = null; // Google Drive copy status (own account only)
 
-const when = (iso) => new Date(iso).toLocaleString();
+const when = (iso) => fmtDateTime(iso);
 const size = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
 
 function summary(m) {
