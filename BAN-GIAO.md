@@ -61,6 +61,8 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 
 - **Ô giá hiểu "500.000" (2026-12-03, đã đẩy GitHub tới 9fef46f, đã kiểm trên Pages):** `Money.parse` cho mọi ô giá, giá bán, tỉ giá. Giá đã lưu sai trước đó (ví dụ 500 ₫ thay vì 500.000 ₫) phải sửa tay trong Edit Clay, Clay Costs hoặc trang men.
 
+- **Giá men và lượng men (2026-12-03, đã đẩy GitHub tới cd67ac2, đã kiểm trên Pages):** New Glaze có COST (g, kg, lb, ml, L); trang dự án ước lượng g/ml/₫ cho từng lớp men và cộng vào EST. COST; quy tắc sửa ở Settings > Glaze Usage Rules. Cần kích thước món. Chưa làm cho Collection. Số mặc định là điểm khởi đầu: nên cân thử một món trước và sau khi tráng để chỉnh.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
