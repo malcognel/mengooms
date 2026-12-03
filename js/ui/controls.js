@@ -53,7 +53,9 @@ export function selectField(id, options, value, cls = 'field') {
 /** '' → null; otherwise the number, or null when it is not one. */
 export function num(v) {
   if (v === '' || v === null || v === undefined) return null;
-  const n = Number(v);
+  // Cân nặng, kích thước, số lượng: nhận cả dấu phẩy thập phân kiểu Việt Nam ("0,8" là 0.8). Không coi dấu chấm là ngăn hàng nghìn.
+  const s = String(v).trim();
+  const n = Number(s.includes(',') && !s.includes('.') ? s.replace(',', '.') : s);
   return Number.isFinite(n) ? n : null;
 }
 
