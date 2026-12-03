@@ -120,7 +120,8 @@ function costLines(p) {
 
 function costHtml() {
   const p = st.draft;
-  const lines = costLines(p);
+  // Làm tròn từng dòng về đồng trước khi cộng, để tổng khớp với các dòng hiện ra.
+  const lines = costLines(p).map((l) => (l.amount == null ? l : { ...l, amount: Math.round(l.amount) }));
   if (!lines.length) return '';
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
   const missing = lines.filter((l) => l.amount == null).length;
