@@ -47,6 +47,13 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**Cuối phiên 2026-12-03 (tối), đã đẩy GitHub hết** (64 file JS, 0 lỗi cú pháp). Đã làm, chi tiết trong CHANGELOG: sửa thanh "← Settings" che tiêu đề trên điện thoại; diện tích men tính theo món rỗng ở kích thước mộc (cốc 10×10×11 cm từ 933 xuống 653 cm²), lượng men mặc định mới; ô độ dày thành, đế, quai; kích thước và cân nặng nhập theo Wet/Fired; MATERIAL COST cho Collection; mọi quy tắc tính men và đất sửa trong Settings > Glaze Usage Rules, có mục "Ví dụ tính từng bước" tiếng Việt; bút chì sửa từng lớp men ở Test Tile và trong sheet Add Glaze Layer.
+Còn dở hoặc chưa kiểm (phiên tối):
+- Cậu cần điền "Weight lost wet → fired" trong Settings nếu muốn nhập cân sau nung (mặc định để trống, app nhắc khi thiếu).
+- Số lượng men là bảng cậu đưa (lớp mỏng–vừa); nên cân miếng mộc 5×5 cm để chỉnh. Cột % lost mặc định 0 có chủ ý.
+- Chưa xem trên iPhone thật các màn mới (Glaze Usage Rules, ô Thickness, Measured/Weighed, MATERIAL COST của Collection, bút chì lớp men).
+- Nhãn "Wet Weight" đã đổi thành "Weight" (lệch bản gốc, ghi trong `SO-SANH-VOI-BAN-GOC.md` mục 2).
+
 **Cuối phiên 2026-12-03 (chiều), đã đẩy GitHub hết** (62 file JS, 0 lỗi cú pháp). Việc đã làm, chi tiết trong CHANGELOG: Moon đợt 4 và 5 (component, font DM Sans, thang chữ, bo góc, chip), Clay Library lọc High/Low fire, giá trong Edit Clay, `Money.parse` ("500.000"), giá men và ước lượng lượng men, MATERIAL COST tách dòng, FORM là menu và diện tích theo hình dáng, ô tìm trong dropdown, Settings > Forms.
 Còn dở hoặc chưa kiểm:
 - Chưa xem trên iPhone thật (ô select có thể vẫn mở bánh xe gốc trên Safari).

@@ -1,4 +1,4 @@
-# So sánh clone với bản gốc (2026-12-02)
+# So sánh clone với bản gốc (2026-12-02, cập nhật 2026-12-03)
 
 **Cách làm:** so tĩnh bằng script, không chạy bản gốc cạnh clone. Nguồn bản gốc: `scrape/src/js/**` và `scrape/design-tokens.md`. Script quét: tiêu đề sheet, nhãn menu, toast, confirm/alert, và chuỗi chữ hiển thị (bỏ qua Community, Studio, Paywall, Sync, Import Test Tiles).
 **Giới hạn:** chỉ bắt được chữ khác hoặc thiếu. Không đo được khoảng cách, màu thật trên màn hình, hay hành vi. Một số chuỗi "thiếu" chỉ khác cách viết.
@@ -16,6 +16,7 @@
 - Community, Studio, Studio Updates: Community chỉ là trang tạm; Studio chưa làm.
 - Pro/Paywall, đồng bộ cloud, link đánh giá App Store/Google Play, Privacy/Terms, "Hide Help Button".
 - Mặc định sau đăng nhập là `#projects` (bản gốc là `#community`).
+- (2026-12-03) Nhãn "Wet Weight" / "WET WEIGHT" đổi thành "Weight" / "WEIGHT" ở form món, trang dự án, Collection, vì cân nặng nhập được kiểu Wet hoặc Fired (hàng "Weighed"). Thêm các ô không có ở bản gốc: Measured, Thickness, quai, Glaze area, MATERIAL COST, mục Piece size and weight và Glaze area formulas trong Glaze Usage Rules.
 
 ## 3. Thiếu thật (đơn người dùng), xếp theo ảnh hưởng
 | # | Thiếu | Ở bản gốc | Ghi chú |

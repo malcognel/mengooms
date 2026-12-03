@@ -63,19 +63,21 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Dropdown (menu và select) từ 7 mục có ô tìm. Chưa thử iPhone thật. Xem CHANGELOG.
 
 - (2026-12-03) Settings > Forms sửa được danh sách form. Lỗi thanh quay lại che tiêu đề trang con trên điện thoại đã sửa (c7cc8a3).
-- Số file JS cuối phiên 2026-12-03: 62, 0 lỗi cú pháp (node --check).
+- Số file JS cuối phiên 2026-12-03 (tối): 64, 0 lỗi cú pháp (node --check). Thêm `js/data/piece-cost.js`, `js/ui/shape-fields.js`.
 
 - (2026-12-03) Diện tích men tính theo món rỗng (bản 2, quy tắc của cậu), lượng men mặc định mới, ô độ dày thành, đế, quai ở New/Edit Piece. Xem CHANGELOG.
 - (2026-12-03) Kích thước nhập được theo sau nung (Measured: Wet / Fired), quy về ướt theo độ co của đất.
 - (2026-12-03) Collection có MATERIAL COST; cân nặng Wet/Fired; số hình học sửa trong Settings. Cần cậu điền "Weight lost wet → fired" nếu cân sau nung.
-- (2026-12-03) Hệ số công thức diện tích theo hình dáng sửa được trong Settings > Glaze Usage Rules (mục Glaze area formulas).
+- (2026-12-03) Hệ số công thức diện tích theo hình dáng sửa được trong Settings > Glaze Usage Rules (mục Glaze area formulas). Có mục "Ví dụ tính từng bước" (tiếng Việt), tính lại theo số đang gõ.
+- (2026-12-03) Test Tile và sheet Add Glaze Layer có nút bút chì sửa từng lớp men đã thêm.
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).
 1. (Mới, 2026-12-03) Cậu xem trên iPhone thật: font, ô select có mở menu tìm hay bánh xe gốc, bảng MATERIAL COST, trang Forms.
 2. (Xong 2026-12-03, c7cc8a3) Thanh "← Settings" che tiêu đề trang con trên điện thoại: bỏ bù 53px thừa trong `css/base.css`. Đã kiểm 7 trang con thật trên localhost ở 375px. Chưa xem trên iPhone thật.
 3. (Xong 2026-12-03) MATERIAL COST và ước lượng men cho Collection.
-4. (Xong 2026-12-03) Số mặc định Glaze Usage Rules đã đổi theo bảng của cậu (Dip 4,7 g khô/100 cm²). Còn: thêm ô độ dày và quai vào chế độ sửa trực tiếp trang dự án và Collection nếu cậu muốn.
+4. (Xong 2026-12-03) Số mặc định Glaze Usage Rules theo bảng của cậu; ô độ dày, quai, Wet/Fired có ở mọi chỗ sửa (New/Edit, sửa trực tiếp trang dự án và Collection).
+4b. (Mới) Cậu điền "Weight lost wet → fired" nếu cân sau nung; cân miếng mộc 5×5 cm để chỉnh g/100 cm² cho cách tráng hay dùng.
 5. Đã so clays, glazes (tab Test Tiles), projects (xem mục 3h trong `SO-SANH-VOI-BAN-GOC.md`). Còn lại: Community (chỉ là trang tạm), và các màn khác không có ảnh gốc.
 6. Thử cảm ứng thật cho Crop (chụm hai ngón) và toast "No enabled materials" (chỉ mới kiểm cú pháp).
 7. Làm thật Studio và Community khi cậu quyết định thêm người dùng.
