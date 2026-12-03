@@ -1,4 +1,5 @@
-// Settings > Glaze Usage Rules: sửa số g/100 cm², hao hụt, tỉ lệ vùng tráng, SG, chất rắn (js/data/glaze-usage.js).
+// Settings > Glaze Usage Rules: sửa số g/100 cm², hao hụt, tỉ lệ vùng tráng, SG, chất rắn, số hình học,
+// hệ số công thức diện tích theo hình dáng (js/data/glaze-usage.js). Mọi quy tắc tính men và đất nằm ở đây (2026-12-03).
 import { esc } from '../core/dom.js';
 import { Money } from '../core/money.js';
 import { GLAZE_METHODS } from '../data/constants.js';
@@ -16,6 +17,16 @@ const GEO_FIELDS = [
   ['handleArea', 'Handle area, if no handle size', 'cm²'],
   ['weightLoss', 'Weight lost wet → fired', '%'],
 ];
+
+// Công thức diện tích theo nhóm hình dáng (js/data/glaze-usage.js), hệ số sửa được: [khóa, nhóm, công thức, đơn vị].
+const SHAPE_FIELDS = [
+  ['bowlFactor', 'Bowl', '(outside + inside + rim) × factor', '×'],
+  ['linerShare', 'Vase, jar, pitcher', 'outside + share of inside + rim', '%'],
+  ['teapotFactor', 'Teapot', '(outside + share of inside + rim) × factor', '×'],
+  ['planterBand', 'Planter', 'outside + inside band under the rim + rim', 'cm'],
+  ['sculptFactor', 'Sculpture, spoon', '2 × (L·W + L·H + W·H) × factor', '×'],
+];
+const ALL_GEO = [...GEO_FIELDS, ...SHAPE_FIELDS];
 
 const input = (id, value, label) => `<input class="row-input num gr-num" id="${id}" inputmode="decimal" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}">`;
 
@@ -40,6 +51,12 @@ export function openGlazeRules() {
       <div class="section"><div class="section-title">Piece size and weight</div><div class="group">
         ${GEO_FIELDS.map(([k, label, unit]) => `<div class="row"><span class="grow">${esc(label)}</span><span class="row-value">${input(`gr-geo-${k}`, rules.geometry[k] ?? '', label).replace('value=""', 'value="" placeholder="not set"')}<span class="unit">${esc(unit)}</span></span></div>`).join('')}
       </div><div class="section-footer">Glazing is done at bisque size: wet size − bisque shrinkage. Sizes measured after firing are turned back into wet size with the clay's shrinkage, or the number above. Weight lost wet → fired turns a weight taken after firing back into wet clay for the clay cost; weigh a piece wet and again after firing to find it. Leave it empty to use wet weights only.</div></div>
+      <div class="section"><div class="section-title">Glaze area formulas</div><div class="group">
+        <div class="row"><span class="grow"><span>Cup, mug</span><span class="caption">outside + inside + rim (+ handle)</span></span></div>
+        ${SHAPE_FIELDS.map(([k, label, formula, unit]) => `<div class="row"><span class="grow"><span>${esc(label)}</span><span class="caption">${esc(formula)}</span></span><span class="row-value">${input(`gr-geo-${k}`, rules.geometry[k], `${label} ${unit === '×' ? 'factor' : unit}`)}<span class="unit">${esc(unit)}</span></span></div>`).join('')}
+        <div class="row"><span class="grow"><span>Plate, platter, saucer, lid</span><span class="caption">top (π·D²/4) + rim (π·D·H); bottom unglazed</span></span></div>
+        <div class="row"><span class="grow"><span>Tile</span><span class="caption">L × W</span></span></div>
+      </div><div class="section-footer">All sizes are bisque sizes, in cm. Outside = π·D·(H − foot); inside = π·D_in·H_in + π·D_in²/4 with D_in = D − 2·wall, H_in = H − base; rim = π/4·(D² − D_in²). Handle = 2·(W + T)·L of the handle, or the handle area above. Which formula a form uses is set in Settings › Forms.</div></div>
       <button type="button" class="link-btn" id="gr-reset">Reset to defaults</button>
       <div class="section-footer">Defaults per 100 cm² of bisque surface (1 ml wet = 0.725 g dry): Dip 4.7 g (6.5 ml), Pour 5.4 g (7.5 ml), Brush 1.9 g (2.6 ml) per coat, Spray 8 g (11 ml, overspray included), Top Coat 2.2 g, Bottom Coat 2.5 g, SG 1.45. These are amounts used, so waste starts at 0. The glaze area uses bisque size (wet size − 7%), the wall and base thickness and no glaze on the foot. To measure your own: weigh a 5 × 5 cm bisque tile before and after glazing, let it dry, and multiply the gain by 4. Solids and location shares are starting guesses: change them to match your studio. Example cost: a 10 cm mug glazed all over by dipping uses about ${Math.round(GlazeUsage.estimate({ method: 'Dip', glaze_location: 'All Over' }, { dim_length: 10, dim_width: 10, dim_height: 10, dim_unit: 'cm' }, null, rules).dryG)} g of dry glaze with these rules.</div>`;
 
@@ -56,7 +73,7 @@ export function openGlazeRules() {
           el.querySelector('#gr-sg').value = d.sg;
           el.querySelector('#gr-solids').value = d.solids;
           el.querySelector(`.segmented[data-name="gr-weight"] [data-value="${d.weightPriceIs}"]`)?.click();
-          GEO_FIELDS.forEach(([k]) => { el.querySelector(`#gr-geo-${k}`).value = d.geometry[k] ?? ''; });
+          ALL_GEO.forEach(([k]) => { el.querySelector(`#gr-geo-${k}`).value = d.geometry[k] ?? ''; });
           toast('Glaze usage rules reset to the defaults.');
         };
       },
@@ -70,14 +87,15 @@ export function openGlazeRules() {
         next.sg = n('gr-sg');
         next.solids = n('gr-solids');
         next.geometry = {};
-        for (const [k] of GEO_FIELDS) {
+        for (const [k] of ALL_GEO) {
           const raw = el.querySelector(`#gr-geo-${k}`).value.trim();
           next.geometry[k] = raw === '' ? null : Money.parse(raw);
         }
         const g = next.geometry;
-        const geoBad = Object.entries(g).some(([k, v]) => v !== null && (!Number.isFinite(v) || v < 0))
-          || g.bisqueShrink === null || g.bisqueShrink >= 50 || g.firedShrink === null || g.firedShrink >= 50 || (g.weightLoss !== null && g.weightLoss >= 90);
-        if (geoBad) { toast('Piece size and weight: shrinkage must be below 50% and weight lost below 90%. Only weight lost may be empty.', 5000); return false; }
+        // Chỉ hao hụt cân được để trống; chân đế được bằng 0; số khác phải lớn hơn 0.
+        const geoBad = Object.entries(g).some(([k, v]) => (v === null ? k !== 'weightLoss' : !Number.isFinite(v) || v < 0 || (v === 0 && k !== 'foot' && k !== 'weightLoss')))
+          || g.bisqueShrink >= 50 || g.firedShrink >= 50 || (g.weightLoss !== null && g.weightLoss >= 90) || g.linerShare > 100;
+        if (geoBad) { toast('Piece size and formulas: numbers must be above 0 (foot may be 0). Shrinkage below 50%, weight lost below 90%, inside share at most 100%. Only weight lost may be empty.', 6000); return false; }
         const bad = [...Object.values(next.methods).flatMap((x) => [x.g100, x.waste]), ...Object.values(next.locations), next.sg, next.solids]
           .some((x) => !Number.isFinite(x) || x < 0);
         if (bad || !(next.sg > 0) || !(next.solids > 0) || next.solids > 100) { toast('Please enter numbers of 0 or more. SG and solids must be above 0, solids at most 100%.', 5000); return false; }

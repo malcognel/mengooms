@@ -16,7 +16,7 @@ Cập nhật: 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo 
 - Mỗi cổng hoặc origin có IndexedDB riêng. Database tên `mengooms_clone`. Lần đầu phải Sign Up (backend giả, tài khoản lưu trong trình duyệt).
 - Ép nạp lại module trong trình duyệt tích hợp: `fetch(path,{cache:'reload'})` rồi `location.reload()`. Không `import()` kèm `?x=` vì tạo bản module thứ hai.
 - View ẩn vẫn nằm trong DOM: truy vấn phải giới hạn trong `#view-<tên>`.
-- Dữ liệu thử đặt tên bắt đầu bằng `ZZ`, dọn sau khi thử.
+- Dữ liệu thử đặt tên bắt đầu bằng `ZZ`, dọn sau khi thử. Dọn cả `pp_prefs` trong localStorage (Prefs lưu ở đó, xóa database không xóa nó).
 
 ## Tiến độ theo màn hình (đơn người dùng)
 | Màn | Trạng thái |
@@ -68,6 +68,7 @@ Màn mặc định sau đăng nhập: `#projects` (hằng `LANDING` trong `js/co
 - (2026-12-03) Diện tích men tính theo món rỗng (bản 2, quy tắc của cậu), lượng men mặc định mới, ô độ dày thành, đế, quai ở New/Edit Piece. Xem CHANGELOG.
 - (2026-12-03) Kích thước nhập được theo sau nung (Measured: Wet / Fired), quy về ướt theo độ co của đất.
 - (2026-12-03) Collection có MATERIAL COST; cân nặng Wet/Fired; số hình học sửa trong Settings. Cần cậu điền "Weight lost wet → fired" nếu cân sau nung.
+- (2026-12-03) Hệ số công thức diện tích theo hình dáng sửa được trong Settings > Glaze Usage Rules (mục Glaze area formulas).
 
 ## Việc tiếp theo (đề xuất, theo thứ tự)
 0. Đọc `../../BAN-GIAO.md` trước (cách tiếp tục sau khi /clear, quy ước GitHub).

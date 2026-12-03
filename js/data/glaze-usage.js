@@ -37,9 +37,15 @@ export const GEOMETRY = {
   handleArea: 60,  // cm² cho một quai khi không nhập kích thước quai
   firedShrink: 12, // % co ướt → sau nung khi đất chưa ghi độ co (giả định, theo món mẫu của chủ dự án)
   weightLoss: null, // % khối lượng mất từ ướt đến sau nung; chủ dự án tự điền trong Settings, chưa điền thì không quy cân sau nung
+  // Hệ số theo nhóm hình dáng (2026-12-03, sửa trong Settings > Glaze Usage Rules):
+  bowlFactor: 0.85,  // bát, tô: thành cong so với hình trụ
+  linerShare: 50,    // % mặt trong được láng ở bình, hũ, ấm
+  teapotFactor: 1.25, // ấm: nắp, vòi, quai
+  planterBand: 3,    // cm mặt trong dưới miệng chậu được tráng
+  sculptFactor: 0.65, // tượng, thìa: phần của hình hộp bao
 };
 const GEO_KEYS = Object.keys(GEOMETRY);
-const GEO_MAX = { bisqueShrink: 50, firedShrink: 50, weightLoss: 90 };
+const GEO_MAX = { bisqueShrink: 50, firedShrink: 50, weightLoss: 90, linerShare: 100.0001 };
 
 export const DEFAULT_RULES = {
   methods: {
@@ -102,6 +108,7 @@ export const GlazeUsage = {
    *   t = độ dày thành (mặc định 0,5), b = độ dày đế (1,0), f = chân không tráng (0,5); D_in = D − 2t, H_in = H − b.
    *   rim  = π/4·(D² − D_in²);  out = π·D·(H − f);  in = π·D_in·H_in + π/4·D_in²
    *   cup     out + in + rim                      cốc, ly
+   *   (Các hệ số 0,85, 0,5, 1,25, 3 cm, 0,65 là mặc định; sửa trong Settings > Glaze Usage Rules.)
    *   bowl    (out + in + rim) × 0,85             bát, tô (thành cong)
    *   vase    out + 0,5·in + rim                  bình, hũ (trong láng mỏng)
    *   teapot  (out + 0,5·in + rim) × 1,25         ấm (nắp, vòi, quai)
@@ -154,13 +161,13 @@ export const GlazeUsage = {
     const f = formInfo(piece?.form);
     let s;
     switch (f?.shape) {
-      case 'bowl': s = (out + inner + rim) * 0.85; break;
-      case 'vase': s = out + 0.5 * inner + rim; break;
-      case 'teapot': s = (out + 0.5 * inner + rim) * 1.25; break;
-      case 'planter': s = out + Math.PI * Din * 3 + rim; break;
+      case 'bowl': s = (out + inner + rim) * G.bowlFactor; break;
+      case 'vase': s = out + (G.linerShare / 100) * inner + rim; break;
+      case 'teapot': s = (out + (G.linerShare / 100) * inner + rim) * G.teapotFactor; break;
+      case 'planter': s = out + Math.PI * Din * Math.min(G.planterBand, Hin) + rim; break;
       case 'flat': s = (Math.PI / 4) * D * D + Math.PI * D * H; break;
       case 'tile': s = L * W; break;
-      case 'sculpt': s = 2 * (L * W + L * H + W * H) * 0.65; break;
+      case 'sculpt': s = 2 * (L * W + L * H + W * H) * G.sculptFactor; break;
       default: s = out + inner + rim; // cup, form cũ hoặc chưa chọn
     }
     return this.hasHandle(piece) ? s + this.handleArea(piece) : s;
