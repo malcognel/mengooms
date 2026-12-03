@@ -1,12 +1,12 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { LANDING } from '../core/router.js?v=fbfdaf2c2f';
-import { Auth } from '../core/auth.js?v=fbfdaf2c2f';
-import { toast, confirmDialog } from '../ui/overlay.js?v=fbfdaf2c2f';
-import { FolderBackup } from '../core/folder-backup.js?v=fbfdaf2c2f';
-import { server } from '../mock/server.js?v=fbfdaf2c2f';
-import { DriveSync } from '../core/drive-sync.js?v=fbfdaf2c2f';
-import { mount } from './support.js?v=fbfdaf2c2f';
+import { LANDING } from '../core/router.js?v=0a016c0e87';
+import { Auth } from '../core/auth.js?v=0a016c0e87';
+import { toast, confirmDialog } from '../ui/overlay.js?v=0a016c0e87';
+import { FolderBackup } from '../core/folder-backup.js?v=0a016c0e87';
+import { server } from '../mock/server.js?v=0a016c0e87';
+import { DriveSync } from '../core/drive-sync.js?v=0a016c0e87';
+import { mount } from './support.js?v=0a016c0e87';
 
 export const LoginView = {
   async render() {
@@ -86,6 +86,12 @@ export const LoginView = {
         host.querySelector('[name=login]').value = done.login;
         host.querySelector('#login-form').classList.remove('hidden'); // máy trống: giờ có tài khoản rồi, hiện form đăng nhập
         host.querySelector('#no-accounts')?.classList.add('hidden');
+        // Tài khoản đã có: chuyển form sang chế độ Sign In (không để "Create Account" như trước).
+        signUp = false;
+        submit.textContent = 'Sign In';
+        confirmGroup.classList.add('hidden');
+        host.querySelector('#first-run').classList.add('hidden');
+        host.querySelector('[name=password]').autocomplete = 'current-password';
         setBusy(false);
         toast(`Account added with ${done.records} records. Now sign in.`, 6000);
         host.querySelector('[name=password]').focus();
@@ -121,6 +127,12 @@ export const LoginView = {
         host.querySelector('[name=login]').value = done.login;
         host.querySelector('#login-form').classList.remove('hidden'); // máy trống: giờ có tài khoản rồi, hiện form đăng nhập
         host.querySelector('#no-accounts')?.classList.add('hidden');
+        // Tài khoản đã có: chuyển form sang chế độ Sign In (không để "Create Account" như trước).
+        signUp = false;
+        submit.textContent = 'Sign In';
+        confirmGroup.classList.add('hidden');
+        host.querySelector('#first-run').classList.add('hidden');
+        host.querySelector('[name=password]').autocomplete = 'current-password';
         setBusy(false);
         showError('');
         toast(`Account added with ${done.records} records. Now sign in.`, 6000);
