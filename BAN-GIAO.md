@@ -47,7 +47,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
-**Phiên 2026-12-03 (khuya):** bọc `esc()` cho URL ảnh trong `js/ui/lightbox.js` và `js/views/clays.js` (mục "Việc chưa kiểm" cũ của `PROJECT_STATE.md`). Kiểm bằng `node --check` (64 file, 0 lỗi) và chạy thử hàm `esc` bằng node. Chưa mở lightbox trong trình duyệt. Trạng thái GitHub ghi ở dòng dưới sau khi đẩy.
+**Phiên 2026-12-03 (khuya):** bọc `esc()` cho URL ảnh trong `js/ui/lightbox.js` và `js/views/clays.js` (mục "Việc chưa kiểm" cũ của `PROJECT_STATE.md`). Kiểm bằng `node --check` (64 file, 0 lỗi) và chạy thử hàm `esc` bằng node. Chưa mở lightbox trong trình duyệt. Đã đẩy GitHub (commit 578ebd0); Pages đã có mã mới (tải `lightbox.js` và `clays.js` từ Pages, thấy `esc(...)`). Dòng ghi commit này chỉ có ở Drive cho tới lần đẩy sau.
 Việc tớ làm được tiếp: dọn 16 export chỉ dùng nội bộ (cần cậu duyệt); gỡ file `wrangler-account.json` khỏi lịch sử commit 5b840bb (cần force push, cậu quyết). Các việc còn lại bên dưới phần lớn cần cậu tự xem trên iPhone hoặc điền số.
 
 **Cuối phiên 2026-12-03 (tối), đã đẩy GitHub hết** (64 file JS, 0 lỗi cú pháp). Đã làm, chi tiết trong CHANGELOG: sửa thanh "← Settings" che tiêu đề trên điện thoại; diện tích men tính theo món rỗng ở kích thước mộc (cốc 10×10×11 cm từ 933 xuống 653 cm²), lượng men mặc định mới; ô độ dày thành, đế, quai; kích thước và cân nặng nhập theo Wet/Fired; MATERIAL COST cho Collection; mọi quy tắc tính men và đất sửa trong Settings > Glaze Usage Rules, có mục "Ví dụ tính từng bước" tiếng Việt; bút chì sửa từng lớp men ở Test Tile và trong sheet Add Glaze Layer.

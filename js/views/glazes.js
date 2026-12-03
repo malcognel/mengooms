@@ -1,6 +1,7 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
 import { esc } from '../core/dom.js';
+import { Pack } from '../core/money.js';
 import { openTileImport, canImportTiles } from './test-tile-import.js';
 import { Store } from '../core/store.js';
 import { Router } from '../core/router.js';
@@ -107,6 +108,7 @@ function glazeCard(g) {
       <span class="pj-badges">
         ${g.is_food_safe ? `<span class="badge badge--sage">${icon('check', 11)}Food Safe</span>` : ''}
         ${matches ? `<span class="badge badge--cobalt">${icon('house', 11)}Matches Studio</span>` : ''}
+        ${Pack.glazeUnitPrice(g) ? `<span class="badge badge--cobalt">${esc(Pack.glazeUnitText(g))}</span>` : ''}
         <span class="badge badge--muted">${uses} use${uses === 1 ? '' : 's'}</span>
       </span>
       ${tags.length ? `<span class="tags tags--inline">${tags.slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}${tags.length > 3 ? `<span class="tag">+${tags.length - 3}</span>` : ''}</span>` : ''}
@@ -208,7 +210,8 @@ function bind() {
 
 function bindList(box) {
   box.querySelectorAll('[data-glaze]').forEach((card) => {
-    const open = () => Router.navigate(`#glaze/${card.dataset.glaze}`);
+    // Bấm thẻ mở popup Edit Glaze (giống Clay); trang đầy đủ mở bằng nút trong popup hoặc menu "Open".
+    const open = async () => { if (await LibrarySheets.editGlaze(ctx.glazesById[card.dataset.glaze])) GlazesView.render(); };
     card.onclick = (e) => { if (!e.target.closest('[data-more]')) open(); };
     card.onkeydown = (e) => { if (e.key === 'Enter') open(); };
   });
@@ -217,6 +220,7 @@ function bindList(box) {
       e.stopPropagation();
       const g = ctx.glazesById[b.dataset.more];
       openMenu(b, [{ items: [
+        { label: 'Edit', onSelect: async () => { if (await LibrarySheets.editGlaze(g)) GlazesView.render(); } },
         { label: 'Open', onSelect: () => Router.navigate(`#glaze/${g.id}`) },
         { label: 'Delete', destructive: true, onSelect: () => deleteGlaze(g) },
       ] }]);

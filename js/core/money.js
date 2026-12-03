@@ -35,6 +35,12 @@ export const Money = {
   vnd(n) { return `${Math.round(Number(n) || 0).toLocaleString('vi-VN')} ₫`; },
   /** 120000 -> "$4.80" */
   usd(n) { return `$${((Number(n) || 0) / this.rate()).toFixed(2)}`; },
+  /** Giá nhỏ theo g hoặc ml, giữ số lẻ: 528.5 -> "528,5 ₫", 2.345 -> "2,35 ₫", 1200 -> "1.200 ₫". */
+  vndFine(n) {
+    const v = Number(n) || 0;
+    const d = v >= 1000 ? 0 : v >= 10 ? 1 : 2;
+    return `${v.toLocaleString('vi-VN', { maximumFractionDigits: d })} ₫`;
+  },
   /** Both forms: "120.000 ₫ (≈ $4.80)" */
   both(n) { return `${this.vnd(n)} (≈ ${this.usd(n)})`; },
 };
@@ -56,6 +62,22 @@ export const Pack = {
       : unit === 'ml' ? { cost_per_unit: (p / n) * 1000, unit: 'L' }
         : { cost_per_unit: p / n, unit };
     return { ...per, pack_price: p, pack_size: n, pack_unit: unit };
+  },
+  /**
+   * Giá men theo đơn vị dùng khi ước lượng (2026-12-03): men mua theo thể tích tính theo ml, theo khối lượng tính theo g.
+   * Bản ghi men vẫn lưu cost_per_unit theo L, kg hoặc lb; hàm này chỉ đổi để hiện. Trả null khi chưa có giá.
+   */
+  glazeUnitPrice(glaze) {
+    const per = Number(glaze?.cost_per_unit);
+    if (!(per > 0)) return null;
+    const unit = glaze.cost_unit || 'kg';
+    if (unit === 'L') return { price: per / 1000, unit: 'ml' };
+    return { price: unit === 'lb' ? per / 453.592 : per / 1000, unit: 'g' };
+  },
+  /** "528,5 ₫/ml", hoặc '' khi chưa có giá. */
+  glazeUnitText(glaze) {
+    const u = this.glazeUnitPrice(glaze);
+    return u ? `${Money.vndFine(u.price)}/${u.unit}` : '';
   },
   /** "12.5 kg = 500.000 ₫", or '' when the record has no pack or it is a single unit. */
   describe(rec) {

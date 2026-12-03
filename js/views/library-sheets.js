@@ -3,6 +3,7 @@
 import { Pack } from '../core/money.js';
 import { esc } from '../core/dom.js';
 import { Store } from '../core/store.js';
+import { Router } from '../core/router.js';
 import { Images } from '../core/images.js';
 import { Records } from '../data/records.js';
 import { Library } from '../data/library.js';
@@ -308,6 +309,88 @@ export const LibrarySheets = {
           await Store.save('glazes', glaze);
           await saveRecipe(glaze, state.recipe, materials);
           resolve(glaze);
+          return true;
+        }),
+      });
+    });
+  },
+
+  // ---------- Edit Glaze (2026-12-03) ----------
+  /**
+   * Sửa nhanh men ngay ở Glaze Library, trong popup giống Edit Clay. Công thức, ảnh, test tile vẫn sửa ở trang men
+   * (nút "Open full page"). Resolves true khi đã lưu.
+   */
+  editGlaze(glaze) {
+    if (!glaze) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const has = Number(glaze.cost_per_unit) > 0;
+      const state = { foodSafe: !!glaze.is_food_safe, tags: (glaze.tags_raw || '').split(',').map((t) => t.trim()).filter(Boolean), trackCost: has };
+      openSheet({
+        title: 'Edit Glaze', confirmLabel: 'Save', size: 'large',
+        body: `<div class="field-group">
+          <div><label class="field-label" for="eg-name">NAME</label><input class="field" id="eg-name" placeholder="e.g. Malcolm Davis Shino" value="${esc(glaze.name)}"></div>
+          <div class="field-row">
+            <div><label class="field-label" for="eg-brand">BRAND</label><input class="field" id="eg-brand" placeholder="Amaco, Coyote…" value="${esc(glaze.brand)}"></div>
+            <div><label class="field-label" for="eg-code">GLAZE CODE</label><input class="field" id="eg-code" placeholder="Optional" value="${esc(glaze.code)}"></div>
+          </div>
+          <div><label class="field-label" for="eg-range">FIRING RANGE</label><input class="field" id="eg-range" placeholder="Cone 06–6" value="${esc(glaze.firing_range)}"></div>
+          <div><label class="field-label" for="eg-cone">PRIMARY CONE</label>${selectField('eg-cone', CONES, glaze.cone_temp || 'Cone 6')}</div>
+          <div><span class="field-label">FOOD SAFE</span><div class="field-toggle"><span id="eg-food-label">${state.foodSafe ? 'Food Safe' : 'Not Food Safe'}</span>${toggle('eg-food', state.foodSafe)}</div></div>
+          <div>
+            <span class="field-label">TAGS</span>
+            <div class="tags" id="ng-tags"></div>
+            <div class="tag-input">
+              <input class="field" id="ng-tag" placeholder="e.g. runny, matte, speckled">
+              <button type="button" class="icon-link" id="ng-tag-add" aria-label="Add tag" disabled>${icon('plusCircle', 24)}</button>
+            </div>
+          </div>
+          <div>
+            <span class="field-label">COST</span>
+            <div class="field-toggle"><span>Track cost for this glaze</span>${toggle('eg-track', has)}</div>
+            <div id="eg-cost" ${has ? '' : 'hidden'}>
+              <div class="cost-line">
+                <span class="unit">₫</span><input class="field" id="eg-cost-val" inputmode="decimal" placeholder="0" value="${has ? esc(glaze.cost_price ?? glaze.cost_per_unit) : ''}">
+                <span class="unit">for</span><input class="field" id="eg-cost-pack" inputmode="decimal" placeholder="1" value="${has ? esc(glaze.cost_pack ?? 1) : 473}" aria-label="Pack size">
+                ${selectField('eg-cost-unit', Pack.GLAZE_UNITS, glaze.cost_pack_unit || glaze.cost_unit || 'ml')}
+              </div>
+              <div class="caption" id="eg-cost-per">${has ? `= ${esc(Pack.glazeUnitText(glaze))}` : ''}</div>
+            </div>
+          </div>
+          <div><label class="field-label" for="eg-notes">NOTES</label><textarea class="textarea" id="eg-notes">${esc(glaze.notes)}</textarea></div>
+          <button type="button" class="link-btn" id="eg-open">Open full page (recipe, photos, test tiles)</button>
+        </div>`,
+        onMount(el, sheet) {
+          const name = el.querySelector('#eg-name');
+          name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
+          sheet.setConfirmEnabled(!!name.value.trim());
+          el.querySelector('#eg-food').onchange = (e) => {
+            state.foodSafe = e.target.checked;
+            el.querySelector('#eg-food-label').textContent = state.foodSafe ? 'Food Safe' : 'Not Food Safe';
+          };
+          el.querySelector('#eg-track').onchange = (e) => { state.trackCost = e.target.checked; el.querySelector('#eg-cost').hidden = !state.trackCost; };
+          // Hiện ngay giá mỗi g hoặc ml khi gõ giá và cỡ gói.
+          const per = () => {
+            const f = Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
+            el.querySelector('#eg-cost-per').textContent = f ? `= ${Pack.glazeUnitText({ cost_per_unit: f.cost_per_unit, cost_unit: f.unit })}` : '';
+          };
+          ['eg-cost-val', 'eg-cost-pack'].forEach((id) => { el.querySelector(`#${id}`).oninput = per; });
+          el.querySelector('#eg-cost-unit').addEventListener('change', per);
+          bindTags(el, state);
+          state.redrawTags();
+          el.querySelector('#eg-open').onclick = () => { sheet.close(); resolve(false); Router.navigate(`#glaze/${glaze.id}`); };
+        },
+        onCancel: () => resolve(false),
+        onConfirm: (sheet) => saving(sheet, 'glaze', async () => {
+          const el = sheet.el;
+          const f = state.trackCost && Pack.fields(val(el, 'eg-cost-val'), val(el, 'eg-cost-pack'), val(el, 'eg-cost-unit'));
+          const cost = f ? { cost_per_unit: f.cost_per_unit, cost_unit: f.unit, cost_price: f.pack_price, cost_pack: f.pack_size, cost_pack_unit: f.pack_unit }
+            : { cost_per_unit: null, cost_unit: null, cost_price: null, cost_pack: null, cost_pack_unit: null };
+          await Store.save('glazes', {
+            ...Store.editable(glaze), name: val(el, 'eg-name'), brand: val(el, 'eg-brand'), code: val(el, 'eg-code') || null,
+            firing_range: val(el, 'eg-range'), cone_temp: val(el, 'eg-cone'), is_food_safe: state.foodSafe,
+            tags_raw: state.tags.length ? state.tags.join(',') : null, notes: el.querySelector('#eg-notes').value, ...cost,
+          });
+          resolve(true);
           return true;
         }),
       });

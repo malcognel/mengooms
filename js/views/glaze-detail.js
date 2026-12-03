@@ -72,7 +72,7 @@ function costHtml() {
   }
   if (!has) return '';
   return `<section class="gd-sec"><div class="gd-sec-head"><span class="gd-label">COST</span></div>
-    <p class="gd-notes">${Money.both(g.cost_per_unit)} / ${esc(g.cost_unit || 'kg')}</p>
+    <p class="gd-notes">${esc(Pack.glazeUnitText(g))}</p>
     ${g.cost_pack && g.cost_price && !(g.cost_pack === 1 && g.cost_pack_unit === g.cost_unit) ? `<div class="caption">${esc(g.cost_pack)} ${esc(g.cost_pack_unit)} = ${Money.vnd(g.cost_price)}</div>` : ''}</section>`;
 }
 

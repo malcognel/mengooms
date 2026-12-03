@@ -1,7 +1,7 @@
 // Tiền vật liệu của một món: một dòng đất, một dòng mỗi lớp men (2026-12-03).
 // Dùng ở trang dự án (js/views/project-detail.js) và trang Collection (js/views/collection-detail.js).
 // Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
-import { Money } from '../core/money.js';
+import { Money, Pack } from '../core/money.js';
 import { GlazeUsage } from './glaze-usage.js';
 import { applicationSummary } from './derive.js';
 
@@ -54,7 +54,7 @@ export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = G
     const name = `${g ? g.name : 'Unknown Glaze'} · ${applicationSummary(a)}`;
     if (!e) lines.push({ label: gl, detail: name, amount: null, hint: 'Add the dimensions' });
     else if (e.cost == null) lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: null, hint: 'No price: add it on the glaze page' });
-    else lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)}`, amount: e.cost });
+    else lines.push({ label: gl, detail: `${name} · ${GlazeUsage.describe(e)} × ${Pack.glazeUnitText(g)}`, amount: e.cost });
   }
   return lines;
 }
