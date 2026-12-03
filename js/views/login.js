@@ -1,12 +1,12 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { LANDING } from '../core/router.js?v=e692893807';
-import { Auth } from '../core/auth.js?v=e692893807';
-import { toast, confirmDialog } from '../ui/overlay.js?v=e692893807';
-import { FolderBackup } from '../core/folder-backup.js?v=e692893807';
-import { server } from '../mock/server.js?v=e692893807';
-import { DriveSync } from '../core/drive-sync.js?v=e692893807';
-import { mount } from './support.js?v=e692893807';
+import { LANDING } from '../core/router.js?v=03281e053f';
+import { Auth } from '../core/auth.js?v=03281e053f';
+import { toast, confirmDialog } from '../ui/overlay.js?v=03281e053f';
+import { FolderBackup } from '../core/folder-backup.js?v=03281e053f';
+import { server } from '../mock/server.js?v=03281e053f';
+import { DriveSync } from '../core/drive-sync.js?v=03281e053f';
+import { mount } from './support.js?v=03281e053f';
 
 export const LoginView = {
   async render() {
@@ -90,6 +90,12 @@ export const LoginView = {
     if (fromDrive) {
       fromDrive.onclick = runDrive;
       if (DriveSync.takeLoginResume()) runDrive(); // Google just sent the person back: carry on
+      // Google có thể trả về sau khi màn này đã mở (cờ đến muộn): nghe thêm sự kiện từ drive-sync.
+      const onResume = () => {
+        if (!host.isConnected) { window.removeEventListener('mengooms-drive-resume', onResume); return; }
+        if (DriveSync.takeLoginResume()) runDrive();
+      };
+      window.addEventListener('mengooms-drive-resume', onResume);
     }
 
     const fromFolder = host.querySelector('#from-folder');

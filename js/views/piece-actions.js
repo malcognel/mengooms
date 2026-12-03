@@ -1,7 +1,7 @@
 // Actions shared by the pieces list and detail screens: delete a piece or collection.
-import { Store } from '../core/store.js?v=e692893807';
-import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=e692893807';
-import { confirmDialog, toast } from '../ui/overlay.js?v=e692893807';
+import { Store } from '../core/store.js?v=03281e053f';
+import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=03281e053f';
+import { confirmDialog, toast } from '../ui/overlay.js?v=03281e053f';
 
 const ownerKey = (kind) => (kind === 'project' ? 'project_id' : 'collection_id');
 

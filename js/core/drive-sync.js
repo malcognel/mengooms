@@ -5,11 +5,11 @@
 // keeps the long-lived Google permission. After that the app asks the helper for a fresh one-hour token whenever
 // it needs one, so nothing ever asks to reconnect and no Google window appears. The helper never sees the data:
 // the app talks to Google Drive directly.
-import { idb } from '../mock/idb.js?v=e692893807';
-import { server } from '../mock/server.js?v=e692893807';
-import { collect, onSnapshot, history, countRecords } from '../mock/history.js?v=e692893807';
-import { Auth } from './auth.js?v=e692893807';
-import { toast } from '../ui/overlay.js?v=e692893807';
+import { idb } from '../mock/idb.js?v=03281e053f';
+import { server } from '../mock/server.js?v=03281e053f';
+import { collect, onSnapshot, history, countRecords } from '../mock/history.js?v=03281e053f';
+import { Auth } from './auth.js?v=03281e053f';
+import { toast } from '../ui/overlay.js?v=03281e053f';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -249,7 +249,10 @@ async function handleReturn({ status, after }) {
   }
   if (after === 'login') {
     try { sessionStorage.setItem('pp_gresume', 'login'); } catch { /* ignore */ }
+    // Nếu màn đăng nhập đã hiện sẵn (thường gặp, nhất là trên iPhone) thì nó đã kiểm cờ trước khi cờ được đặt:
+    // báo cho nó biết để chạy tiếp. Nếu chưa ở màn đăng nhập thì đổi hash, màn đó sẽ tự kiểm cờ khi mở.
     if (window.location.hash !== '#login') window.location.hash = '#login';
+    else window.dispatchEvent(new Event('mengooms-drive-resume'));
     return;
   }
   const userId = Auth.userId();
