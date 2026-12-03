@@ -1,37 +1,55 @@
-// Full-screen photo viewer: arrows, keys, backdrop click to close.
-import { Images } from '../core/images.js?v=dd30a0320f';
-import { icon } from './icons.js?v=dd30a0320f';
-import { esc } from '../core/dom.js?v=dd30a0320f';
+// Full-screen photo viewer dạng carousel: lướt ngang (vuốt trên điện thoại, cuộn ngang trên máy tính), mũi tên, phím, bấm nền để đóng.
+import { Images } from '../core/images.js?v=e0044cc15e';
+import { icon } from './icons.js?v=e0044cc15e';
+import { esc } from '../core/dom.js?v=e0044cc15e';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
   const urls = (await Promise.all(paths.map((p) => Images.url(p).catch(() => null)))).filter(Boolean);
   if (!urls.length) return;
   let i = Math.min(Math.max(0, start), urls.length - 1);
+  const many = urls.length > 1;
   const box = document.createElement('div');
   box.className = 'lightbox';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Photo viewer');
+  box.innerHTML = `<div class="lightbox-track">${urls.map((u) => `<div class="lightbox-slide"><img src="${esc(u)}" alt="" draggable="false"></div>`).join('')}</div>
+    <button type="button" class="lightbox-close" aria-label="Close">${icon('close', 20)}</button>
+    ${many ? `<button type="button" class="lightbox-nav prev" aria-label="Previous">${icon('chevronRight', 24)}</button>
+      <button type="button" class="lightbox-nav next" aria-label="Next">${icon('chevronRight', 24)}</button>
+      <span class="lightbox-count"></span>` : ''}`;
   document.body.append(box);
-
+  const track = box.querySelector('.lightbox-track');
+  const count = box.querySelector('.lightbox-count');
   const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
-  const draw = () => {
-    box.innerHTML = `<img src="${esc(urls[i])}" alt="">
-      <button type="button" class="lightbox-close" aria-label="Close">${icon('close', 20)}</button>
-      ${urls.length > 1 ? `<button type="button" class="lightbox-nav prev" aria-label="Previous">${icon('chevronRight', 24)}</button>
-        <button type="button" class="lightbox-nav next" aria-label="Next">${icon('chevronRight', 24)}</button>
-        <span class="lightbox-count">${i + 1}/${urls.length}</span>` : ''}`;
-    box.querySelector('.lightbox-close').onclick = close;
-    const go = (d) => { i = (i + d + urls.length) % urls.length; draw(); };
-    box.querySelector('.prev')?.addEventListener('click', (e) => { e.stopPropagation(); go(-1); });
-    box.querySelector('.next')?.addEventListener('click', (e) => { e.stopPropagation(); go(1); });
+  const show = () => { if (count) count.textContent = `${i + 1}/${urls.length}`; };
+  // Trong lúc đang trượt do mũi tên/phím, bỏ qua sự kiện scroll để số thứ tự không nhảy theo vị trí giữa đường.
+  let sliding = null;
+  const goTo = (n, smooth = true) => {
+    const next = (n + urls.length) % urls.length;
+    const far = Math.abs(next - i) > 1; // vòng quanh đầu/cuối: nhảy thẳng, không trượt qua mọi ảnh
+    i = next;
+    clearTimeout(sliding);
+    if (smooth && !far) sliding = setTimeout(() => { sliding = null; }, 450); else sliding = null;
+    track.scrollTo({ left: i * track.clientWidth, behavior: smooth && !far ? 'smooth' : 'auto' });
+    show();
   };
   const onKey = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
-    if (e.key === 'ArrowLeft' && urls.length > 1) { i = (i - 1 + urls.length) % urls.length; draw(); }
-    if (e.key === 'ArrowRight' && urls.length > 1) { i = (i + 1) % urls.length; draw(); }
+    if (e.key === 'ArrowLeft' && many) goTo(i - 1);
+    if (e.key === 'ArrowRight' && many) goTo(i + 1);
   };
   document.addEventListener('keydown', onKey, true);
-  box.addEventListener('mousedown', (e) => { if (e.target === box) close(); });
-  draw();
+  box.querySelector('.lightbox-close').onclick = close;
+  box.querySelector('.prev')?.addEventListener('click', (e) => { e.stopPropagation(); goTo(i - 1); });
+  box.querySelector('.next')?.addEventListener('click', (e) => { e.stopPropagation(); goTo(i + 1); });
+  // Vuốt xong thì cập nhật số thứ tự theo ảnh đang nằm giữa màn hình.
+  track.addEventListener('scroll', () => {
+    if (sliding) return;
+    const n = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (n !== i && n >= 0 && n < urls.length) { i = n; show(); }
+  }, { passive: true });
+  // Bấm vào vùng đen quanh ảnh (không phải ảnh) thì đóng.
+  box.addEventListener('click', (e) => { if (e.target === box || e.target.classList.contains('lightbox-slide') || e.target === track) close(); });
+  goTo(i, false);
 }

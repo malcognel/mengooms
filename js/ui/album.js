@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=dd30a0320f';
-import { Store } from '../core/store.js?v=dd30a0320f';
-import { Images } from '../core/images.js?v=dd30a0320f';
-import { Records } from '../data/records.js?v=dd30a0320f';
-import { icon } from './icons.js?v=dd30a0320f';
-import { openMenu, toast } from './overlay.js?v=dd30a0320f';
-import { openLightbox } from './lightbox.js?v=dd30a0320f';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=dd30a0320f';
+import { esc } from '../core/dom.js?v=e0044cc15e';
+import { Store } from '../core/store.js?v=e0044cc15e';
+import { Images } from '../core/images.js?v=e0044cc15e';
+import { Records } from '../data/records.js?v=e0044cc15e';
+import { icon } from './icons.js?v=e0044cc15e';
+import { openMenu, toast } from './overlay.js?v=e0044cc15e';
+import { openLightbox } from './lightbox.js?v=e0044cc15e';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=e0044cc15e';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
