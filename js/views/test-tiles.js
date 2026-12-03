@@ -1,21 +1,22 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=dd58a99715';
-import { Store } from '../core/store.js?v=dd58a99715';
-import { Images } from '../core/images.js?v=dd58a99715';
-import { Records } from '../data/records.js?v=dd58a99715';
-import { Library } from '../data/library.js?v=dd58a99715';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=dd58a99715';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=dd58a99715';
-import { icon } from '../ui/icons.js?v=dd58a99715';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=dd58a99715';
-import { segmented, bindSegmented } from '../ui/controls.js?v=dd58a99715';
-import { openLightbox } from '../ui/lightbox.js?v=dd58a99715';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=dd58a99715';
-import { emptyHtml } from './support.js?v=dd58a99715';
-import { LibrarySheets } from './library-sheets.js?v=dd58a99715';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=dd58a99715';
-import { oneOf, text } from '../core/ai.js?v=dd58a99715';
+import { esc, fmtDate } from '../core/dom.js?v=7bc918c574';
+import { Store } from '../core/store.js?v=7bc918c574';
+import { Images } from '../core/images.js?v=7bc918c574';
+import { Records } from '../data/records.js?v=7bc918c574';
+import { Library } from '../data/library.js?v=7bc918c574';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=7bc918c574';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=7bc918c574';
+import { icon } from '../ui/icons.js?v=7bc918c574';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=7bc918c574';
+import { segmented, bindSegmented } from '../ui/controls.js?v=7bc918c574';
+import { openLightbox } from '../ui/lightbox.js?v=7bc918c574';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=7bc918c574';
+import { emptyHtml } from './support.js?v=7bc918c574';
+import { LibrarySheets } from './library-sheets.js?v=7bc918c574';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=7bc918c574';
+import { oneOf, text } from '../core/ai.js?v=7bc918c574';
+import { duplicateTile } from './piece-actions.js?v=7bc918c574';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -238,6 +239,7 @@ function feedCard(t, ctx) {
   const title = tileTitle(t);
   return `<article class="tt-card" data-tile="${esc(t.id)}" role="button" tabindex="0" aria-label="${esc(title)}">
     ${photoRow(tilePhotos(t, ctx))}
+    <button type="button" class="icon-link tt-more-btn" data-tile-more="${esc(t.id)}" aria-label="Tile actions">${icon('dotsRing', 22)}</button>
     <div class="tt-card-body">
       <div class="tt-title">${esc(title)}</div>
       ${chips.length ? `<div class="tt-chips">${chips.map((c) => `<span class="badge">${esc(c)}</span>`).join('')}</div>` : ''}
@@ -255,7 +257,7 @@ function listRow(t, ctx, hidesClay) {
     <span class="tt-photo tt-row-thumb">${icon(photos.length ? 'photo' : 'grid', 18)}${photos[0] ? img(photos[0]) : ''}${extra > 0 ? `<span class="tt-more tt-more-sm">+${extra}</span>` : ''}</span>
     <span class="tt-row-main"><span class="tt-row-title">${esc(title)}</span>
       ${tags.length ? `<span class="tt-row-tags">${esc(tags.join(' · '))}</span>` : ''}${stars(t.rating, 'sm')}</span>
-    ${favButton(t, 'tt-fav-row')}</article>`;
+    ${favButton(t, 'tt-fav-row')}<button type="button" class="icon-link tt-more-btn" data-tile-more="${esc(t.id)}" aria-label="Tile actions">${icon('dotsRing', 22)}</button></article>`;
 }
 
 const stack = (tiles, ctx, hidesClay) => (tileLayout() === 'list'
@@ -309,9 +311,22 @@ export function bindTileList(host, ctx, { redraw, reload }) {
     };
     b.onkeydown = (e) => e.stopPropagation();
   });
+  host.querySelectorAll('[data-tile-more]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const t = find(b.dataset.tileMore);
+      if (!t) return;
+      openMenu(b, [{ items: [
+        { label: 'Edit', onSelect: () => openTileForm({ ctx, tile: t, onSaved: reload }) },
+        { label: 'Duplicate', onSelect: async () => { try { await duplicateTile(t); toast('Test tile duplicated'); reload(); } catch (err) { toast(`Could not duplicate: ${err.message}`, 5000); } } },
+        { label: 'Delete', destructive: true, onSelect: () => confirmDelete(t, ctx, { close() {} }, reload) },
+      ] }]);
+    };
+    b.onkeydown = (e) => e.stopPropagation();
+  });
   host.querySelectorAll('[data-tile]').forEach((card) => {
     const open = () => { const t = find(card.dataset.tile); if (t) openTileDetail(t, ctx, reload, redraw); };
-    card.onclick = open;
+    card.onclick = (e) => { if (!e.target.closest('[data-tile-more]')) open(); };
     card.onkeydown = (e) => { if (e.key === 'Enter' && e.target === card) open(); };
   });
 }

@@ -243,3 +243,11 @@
 /* Clay Library: nhãn nhóm nung (js/data/firing.js). High fire màu raditz (nóng), Low fire màu hit. */
 .badge--fire-high { background: color-mix(in srgb, var(--moon-raditz) 16%, transparent); color: color-mix(in srgb, var(--moon-raditz) 80%, var(--text)); }
 .badge--fire-low { background: color-mix(in srgb, var(--moon-hit) 16%, transparent); color: color-mix(in srgb, var(--moon-hit) 70%, var(--text)); }
+
+/* Nút ba chấm trên thẻ Test Tile (2026-12-03): góc ảnh ở thẻ lớn, cuối dòng ở dạng list. */
+.tt-card { position: relative; }
+.tt-card > .tt-more-btn {
+  position: absolute; top: 8px; right: 8px; z-index: 2; padding: 4px; border-radius: 50%;
+  background: rgb(255 255 255 / .9); color: #333;
+}
+.tt-row > .tt-more-btn { flex-shrink: 0; margin-right: -4px; }

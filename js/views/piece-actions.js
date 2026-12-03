@@ -1,8 +1,8 @@
 // Actions shared by the pieces list and detail screens: delete a piece or collection.
-import { Store } from '../core/store.js?v=dd58a99715';
-import { uuid } from '../data/records.js?v=dd58a99715';
-import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=dd58a99715';
-import { confirmDialog, toast } from '../ui/overlay.js?v=dd58a99715';
+import { Store } from '../core/store.js?v=7bc918c574';
+import { uuid } from '../data/records.js?v=7bc918c574';
+import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=7bc918c574';
+import { confirmDialog, toast } from '../ui/overlay.js?v=7bc918c574';
 
 const ownerKey = (kind) => (kind === 'project' ? 'project_id' : 'collection_id');
 
@@ -119,4 +119,28 @@ export async function duplicateGlaze(glaze) {
 /** Nhân đôi một lò nung (bản sao không được chọn). */
 export async function duplicateKiln(kiln) {
   return Store.save('studios', fresh(kiln, { name: copyName(kiln.name), is_selected: false }));
+}
+
+/** Nhân đôi một loại đất: bản ghi, ảnh album và dòng giá (giá nối với đất theo tên). */
+export async function duplicateClay(clay) {
+  const [photos, costs] = await Promise.all([Store.list('photos'), Store.list('material_costs')]);
+  const copy = fresh(clay, { name: copyName(clay.name) });
+  await saveAll([
+    ['clays', copy],
+    ...costs.filter((m) => (m.category || 'Clay') === 'Clay' && m.material_name === clay.name).map((m) => ['material_costs', fresh(m, { material_name: copy.name })]),
+    ...photos.filter((x) => x.clay_id === clay.id).map((p) => ['photos', fresh(p, { clay_id: copy.id })]),
+  ]);
+  return copy;
+}
+
+/** Nhân đôi một test tile cùng ảnh (dùng chung file ảnh). */
+export async function duplicateTile(tile) {
+  const photos = await Store.list('photos');
+  const copy = fresh(tile, { name: tile.name ? copyName(tile.name) : tile.name, is_favorite: false });
+  if (!('deleted_at' in tile)) delete copy.deleted_at; // bảng test_tiles có thể không có cột này
+  await saveAll([
+    ['test_tiles', copy],
+    ...photos.filter((x) => x.test_tile_id === tile.id).map((p) => ['photos', fresh(p, { test_tile_id: copy.id })]),
+  ]);
+  return copy;
 }

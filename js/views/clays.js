@@ -1,20 +1,21 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=dd58a99715';
-import { esc } from '../core/dom.js?v=dd58a99715';
-import { Store } from '../core/store.js?v=dd58a99715';
-import { Images } from '../core/images.js?v=dd58a99715';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=dd58a99715';
-import { Library } from '../data/library.js?v=dd58a99715';
-import { icon } from '../ui/icons.js?v=dd58a99715';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=dd58a99715';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=dd58a99715';
-import { Records } from '../data/records.js?v=dd58a99715';
-import { Firing } from '../data/firing.js?v=dd58a99715';
-import { LibrarySheets } from './library-sheets.js?v=dd58a99715';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=dd58a99715';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=dd58a99715';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=dd58a99715';
-import { layoutPref } from '../ui/layout-pref.js?v=dd58a99715';
+import { Money, Pack } from '../core/money.js?v=7bc918c574';
+import { esc } from '../core/dom.js?v=7bc918c574';
+import { Store } from '../core/store.js?v=7bc918c574';
+import { Images } from '../core/images.js?v=7bc918c574';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=7bc918c574';
+import { Library } from '../data/library.js?v=7bc918c574';
+import { icon } from '../ui/icons.js?v=7bc918c574';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=7bc918c574';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=7bc918c574';
+import { Records } from '../data/records.js?v=7bc918c574';
+import { Firing } from '../data/firing.js?v=7bc918c574';
+import { LibrarySheets } from './library-sheets.js?v=7bc918c574';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=7bc918c574';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=7bc918c574';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=7bc918c574';
+import { layoutPref } from '../ui/layout-pref.js?v=7bc918c574';
+import { duplicateClay } from './piece-actions.js?v=7bc918c574';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -153,7 +154,7 @@ function card(c) {
         ${c.color_fired ? `<span class="badge badge--muted">${esc(c.color_fired)}</span>` : ''}
         ${cost ? `<span class="badge badge--price">${Money.both(cost.cost_per_unit)}/${esc(cost.unit)}</span>` : ''}
       </span>
-    </span>${icon('chevronRight', 14)}</div>`;
+    </span><button type="button" class="icon-link muted" data-more="${esc(c.id)}" aria-label="More options for ${esc(c.name || 'clay')}">${icon('dotsRing', 22)}</button></div>`;
 }
 
 function draw() {
@@ -215,8 +216,28 @@ function draw() {
   host.querySelector('#cl-new').onclick = async () => { if (await LibrarySheets.newClay()) ClaysView.render(); };
   host.querySelectorAll('.pj-card').forEach((el) => {
     const open = async () => { if (await editClay(clays.find((c) => c.id === el.dataset.id))) ClaysView.render(); };
-    el.onclick = open;
-    el.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+    el.onclick = (e) => { if (!e.target.closest('[data-more]')) open(); };
+    el.onkeydown = (e) => { if (e.key === 'Enter' && e.target === el) open(); };
+  });
+  host.querySelectorAll('[data-more]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const c = clays.find((x) => x.id === b.dataset.more);
+      if (!c) return;
+      openMenu(b, [{ items: [
+        { label: 'Edit', onSelect: async () => { if (await editClay(c)) ClaysView.render(); } },
+        { label: 'Duplicate', onSelect: async () => { try { await duplicateClay(c); toast('Clay duplicated'); ClaysView.render(); } catch (err) { toast(`Could not duplicate: ${err.message}`, 5000); } } },
+        { label: 'Delete', destructive: true, onSelect: async () => {
+          if (!(await confirmDialog(`Delete "${c.name}"?`, 'This removes the clay from your library. Pieces that use it keep their clay body name.', 'Delete', true))) return;
+          try {
+            for (const ph of photos.filter((x) => x.clay_id === c.id)) await Store.remove('photos', ph.id);
+            await Store.remove('clays', c.id);
+            toast('Clay deleted');
+          } catch (err) { toast(`Could not delete: ${err.message}`, 5000); }
+          ClaysView.render();
+        } },
+      ] }]);
+    };
   });
   bindAlbumThumbs(host, (el) => { const c = clays.find((x) => x.id === el.dataset.id); return c ? albumPaths('clay', c, photos) : []; });
 }

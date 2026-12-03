@@ -1,16 +1,16 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
-import { Pack } from '../core/money.js?v=dd58a99715';
-import { Money } from '../core/money.js?v=dd58a99715';
-import { esc } from '../core/dom.js?v=dd58a99715';
-import { Store } from '../core/store.js?v=dd58a99715';
-import { Router } from '../core/router.js?v=dd58a99715';
-import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=dd58a99715';
-import { Library } from '../data/library.js?v=dd58a99715';
-import { Records, uuid } from '../data/records.js?v=dd58a99715';
-import { icon } from '../ui/icons.js?v=dd58a99715';
-import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=dd58a99715';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=dd58a99715';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=dd58a99715';
+import { Pack } from '../core/money.js?v=7bc918c574';
+import { Money } from '../core/money.js?v=7bc918c574';
+import { esc } from '../core/dom.js?v=7bc918c574';
+import { Store } from '../core/store.js?v=7bc918c574';
+import { Router } from '../core/router.js?v=7bc918c574';
+import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=7bc918c574';
+import { Library } from '../data/library.js?v=7bc918c574';
+import { Records, uuid } from '../data/records.js?v=7bc918c574';
+import { icon } from '../ui/icons.js?v=7bc918c574';
+import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=7bc918c574';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=7bc918c574';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=7bc918c574';
 
 const go = (hash) => Router.navigate(hash);
 
