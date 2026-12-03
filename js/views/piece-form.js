@@ -1,25 +1,25 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=a2bdc8e387';
-import { Store } from '../core/store.js?v=a2bdc8e387';
-import { Router } from '../core/router.js?v=a2bdc8e387';
-import { Images } from '../core/images.js?v=a2bdc8e387';
-import { Prefs } from '../core/prefs.js?v=a2bdc8e387';
-import { Records, uuid } from '../data/records.js?v=a2bdc8e387';
-import { Library } from '../data/library.js?v=a2bdc8e387';
-import { sortIndex } from '../data/derive.js?v=a2bdc8e387';
+import { esc } from '../core/dom.js?v=82b96c56c5';
+import { Store } from '../core/store.js?v=82b96c56c5';
+import { Router } from '../core/router.js?v=82b96c56c5';
+import { Images } from '../core/images.js?v=82b96c56c5';
+import { Prefs } from '../core/prefs.js?v=82b96c56c5';
+import { Records, uuid } from '../data/records.js?v=82b96c56c5';
+import { Library } from '../data/library.js?v=82b96c56c5';
+import { sortIndex } from '../data/derive.js?v=82b96c56c5';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=a2bdc8e387';
-import { icon } from '../ui/icons.js?v=a2bdc8e387';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=a2bdc8e387';
-import { removeListItem } from '../ui/photo-tools.js?v=a2bdc8e387';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a2bdc8e387';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a2bdc8e387';
-import { GlazeUsage } from '../data/glaze-usage.js?v=a2bdc8e387';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=a2bdc8e387';
-import { mount, loadingHtml, errorHtml } from './support.js?v=a2bdc8e387';
-import { LibrarySheets } from './library-sheets.js?v=a2bdc8e387';
+} from '../data/constants.js?v=82b96c56c5';
+import { icon } from '../ui/icons.js?v=82b96c56c5';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=82b96c56c5';
+import { removeListItem } from '../ui/photo-tools.js?v=82b96c56c5';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=82b96c56c5';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=82b96c56c5';
+import { GlazeUsage } from '../data/glaze-usage.js?v=82b96c56c5';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=82b96c56c5';
+import { mount, loadingHtml, errorHtml } from './support.js?v=82b96c56c5';
+import { LibrarySheets } from './library-sheets.js?v=82b96c56c5';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
