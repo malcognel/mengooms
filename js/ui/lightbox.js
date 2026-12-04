@@ -1,7 +1,7 @@
 // Full-screen photo viewer dạng carousel: lướt ngang (vuốt trên điện thoại, cuộn ngang trên máy tính), mũi tên, phím, bấm nền để đóng.
-import { Images } from '../core/images.js?v=e886824da6';
-import { icon } from './icons.js?v=e886824da6';
-import { esc } from '../core/dom.js?v=e886824da6';
+import { Images } from '../core/images.js?v=83749de362';
+import { icon } from './icons.js?v=83749de362';
+import { esc } from '../core/dom.js?v=83749de362';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
@@ -22,9 +22,10 @@ export async function openLightbox(paths, start = 0) {
       <button type="button" class="lightbox-nav next" aria-label="Next">${icon('chevronRight', 24)}</button>
       <span class="lightbox-count"></span>` : ''}`;
   document.body.append(box);
+  document.body.classList.add('lightbox-open'); // khóa cuộn trang phía sau
   const track = box.querySelector('.lightbox-track');
   const count = box.querySelector('.lightbox-count');
-  const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+  const close = () => { box.remove(); document.body.classList.remove('lightbox-open'); document.removeEventListener('keydown', onKey, true); };
   const show = () => { if (count) count.textContent = `${i + 1}/${urls.length}`; };
   // Trong lúc đang trượt do mũi tên/phím, bỏ qua sự kiện scroll để số thứ tự không nhảy theo vị trí giữa đường.
   let sliding = null;
@@ -46,6 +47,16 @@ export async function openLightbox(paths, start = 0) {
   box.querySelector('.lightbox-close').onclick = close;
   box.querySelector('.prev')?.addEventListener('click', (e) => { e.stopPropagation(); goTo(i - 1); });
   box.querySelector('.next')?.addEventListener('click', (e) => { e.stopPropagation(); goTo(i + 1); });
+  // Con lăn chuột: không cho cuộn trang phía sau; cuộn lên/xuống (hoặc ngang) thì chuyển ảnh, cách nhau 350ms.
+  let wheelAt = 0;
+  box.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (!many || Date.now() - wheelAt < 350) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(d) < 4) return;
+    wheelAt = Date.now();
+    goTo(i + (d > 0 ? 1 : -1));
+  }, { passive: false });
   // Vuốt xong thì cập nhật số thứ tự theo ảnh đang nằm giữa màn hình.
   track.addEventListener('scroll', () => {
     if (sliding) return;

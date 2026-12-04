@@ -1,5 +1,5 @@
 /* Reset, typography, app shell (sidebar / topbar / drawer) and page-level primitives. */
-@import url("tokens.css?v=e886824da6");
+@import url("tokens.css?v=83749de362");
 
 *,
 *::before,
@@ -13,7 +13,7 @@ body {
   font-size: var(--fs-md); line-height: 1.5;
   min-height: 100dvh;
 }
-body.sheet-open { overflow: hidden; }
+body.sheet-open, body.lightbox-open { overflow: hidden; }
 [hidden], .hidden { display: none !important; }
 
 button:focus-visible, a:focus-visible, input:focus-visible,
