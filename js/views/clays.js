@@ -1,21 +1,21 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=5babb180e4';
-import { esc } from '../core/dom.js?v=5babb180e4';
-import { Store } from '../core/store.js?v=5babb180e4';
-import { Images } from '../core/images.js?v=5babb180e4';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=5babb180e4';
-import { Library } from '../data/library.js?v=5babb180e4';
-import { icon } from '../ui/icons.js?v=5babb180e4';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=5babb180e4';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=5babb180e4';
-import { Records } from '../data/records.js?v=5babb180e4';
-import { Firing } from '../data/firing.js?v=5babb180e4';
-import { LibrarySheets } from './library-sheets.js?v=5babb180e4';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=5babb180e4';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=5babb180e4';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=5babb180e4';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=5babb180e4';
-import { duplicateClay } from './piece-actions.js?v=5babb180e4';
+import { Money, Pack } from '../core/money.js?v=c84c0f5c0a';
+import { esc } from '../core/dom.js?v=c84c0f5c0a';
+import { Store } from '../core/store.js?v=c84c0f5c0a';
+import { Images } from '../core/images.js?v=c84c0f5c0a';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=c84c0f5c0a';
+import { Library } from '../data/library.js?v=c84c0f5c0a';
+import { icon } from '../ui/icons.js?v=c84c0f5c0a';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=c84c0f5c0a';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=c84c0f5c0a';
+import { Records } from '../data/records.js?v=c84c0f5c0a';
+import { Firing } from '../data/firing.js?v=c84c0f5c0a';
+import { LibrarySheets } from './library-sheets.js?v=c84c0f5c0a';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=c84c0f5c0a';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=c84c0f5c0a';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c84c0f5c0a';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=c84c0f5c0a';
+import { duplicateClay } from './piece-actions.js?v=c84c0f5c0a';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -28,6 +28,15 @@ function pricePerKg(c) {
   const per = Number(m?.cost_per_unit);
   if (!(per > 0)) return null;
   return m.unit === 'lb' ? per / 0.45359237 : per;
+}
+/** Xóa dòng giá của đất (nối bằng tên), trừ khi còn đất khác cùng tên dùng chung. Gọi sau khi đã xóa đất. */
+async function removeClayCost(clay) {
+  try { await removeClayCostNow(clay); } catch (err) { toast(`Clay deleted, but its price was not removed: ${err.message}`, 6000); }
+}
+async function removeClayCostNow(clay) {
+  const [all, list] = await Promise.all([Store.list('material_costs').catch(() => []), Library.clays()]); // lỗi đọc danh sách thì dừng, không xóa nhầm giá đang dùng chung
+  if (list.some((x) => x.id !== clay.id && x.name === clay.name)) return;
+  for (const m of all.filter((x) => (x.category || 'Clay') === 'Clay' && x.material_name === clay.name)) await Store.remove('material_costs', m.id);
 }
 const hasPrice = (c) => costs.some((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
 const hasPhoto = (c) => !!(c.image_path || c.thumbnail_path || photos.some((p) => p.clay_id === c.id));
@@ -195,7 +204,7 @@ function draw() {
   host.querySelectorAll('[data-fire]').forEach((b) => { b.onclick = () => { state.fire = b.dataset.fire; draw(); }; });
   const layoutBtn = host.querySelector('#cl-layout');
   layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: layoutChoices().map((v) => ({
-    label: { cards: 'Cards', feed: 'Feed', list: 'List' }[v], selected: clLayout.get() === v, onSelect: () => { clLayout.set(v); draw(); },
+    label: { cards: 'Cards', feed: 'Large', list: 'List' }[v], selected: clLayout.get() === v, onSelect: () => { clLayout.set(v); draw(); },
   })) }]);
   const sortBtn = host.querySelector('#cl-sort');
   sortBtn.onclick = (e) => {
@@ -228,10 +237,11 @@ function draw() {
         { label: 'Edit', onSelect: async () => { if (await editClay(c)) ClaysView.render(); } },
         { label: 'Duplicate', onSelect: async () => { try { await duplicateClay(c); toast('Clay duplicated'); ClaysView.render(); } catch (err) { toast(`Could not duplicate: ${err.message}`, 5000); } } },
         { label: 'Delete', destructive: true, onSelect: async () => {
-          if (!(await confirmDialog(`Delete "${c.name}"?`, 'This removes the clay from your library. Pieces that use it keep their clay body name.', 'Delete', true))) return;
+          if (!(await confirmDialog(`Delete "${c.name}"?`, 'This removes the clay and its price from your library. Pieces that use it keep their clay body name.', 'Delete', true))) return;
           try {
             for (const ph of photos.filter((x) => x.clay_id === c.id)) await Store.remove('photos', ph.id);
             await Store.remove('clays', c.id);
+            await removeClayCost(c);
             toast('Clay deleted');
           } catch (err) { toast(`Could not delete: ${err.message}`, 5000); }
           ClaysView.render();
@@ -303,10 +313,13 @@ async function editClay(clay) {
         bindAlbum(el, 'ec-album', st.album);
         bindSuppliers(el, 'ec-sup', st.suppliers, Pack.UNITS);
         el.querySelector('#ec-delete').onclick = async () => {
-          const ok = await confirmDialog(`Delete "${clay.name}"?`, 'This removes the clay from your library. Pieces that use it keep their clay body name.', 'Delete', true);
+          const ok = await confirmDialog(`Delete "${clay.name}"?`, 'This removes the clay and its price from your library. Pieces that use it keep their clay body name.', 'Delete', true);
           if (!ok) return;
-          for (const ph of photos.filter((x) => x.clay_id === clay.id)) await Store.remove('photos', ph.id); // ảnh album
-          await Store.remove('clays', clay.id);
+          try {
+            for (const ph of photos.filter((x) => x.clay_id === clay.id)) await Store.remove('photos', ph.id); // ảnh album
+            await Store.remove('clays', clay.id);
+            await removeClayCost(clay);
+          } catch (err) { toast(`Could not delete: ${err.message}`, 5000); return; }
           sheet.close();
           resolve(true);
         };

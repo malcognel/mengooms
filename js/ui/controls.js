@@ -1,6 +1,6 @@
 // Small form controls rendered as markup, with matching binders.
-import { esc } from '../core/dom.js?v=5babb180e4';
-import { icon } from './icons.js?v=5babb180e4';
+import { esc } from '../core/dom.js?v=c84c0f5c0a';
+import { icon } from './icons.js?v=c84c0f5c0a';
 
 export function toggle(id, on) {
   return `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="switch-track"></span></label>`;
@@ -43,6 +43,24 @@ export function bindStepper(root, id, min, max, onChange) {
   s.querySelectorAll('[data-d]').forEach((b) => {
     b.onclick = () => onChange(Math.max(min, Math.min(max, Number(s.dataset.value) + Number(b.dataset.d))));
   });
+}
+
+/**
+ * Số lớp men (coats) dạng nút 1 2 3 4 X (2026-12-04). X = nhiều hơn 4: hiện thêm hàng +/- cho 5 đến 10.
+ * Dùng cùng bindCoats(root, id, value, onChange).
+ */
+export const COATS_MAX = 10;
+export function coatsRows(id, value, label = 'Coats') {
+  const v = Math.max(1, Math.min(COATS_MAX, Number(value) || 1));
+  const opts = [1, 2, 3, 4].map(String).concat('X');
+  const sel = v > 4 ? 'X' : String(v);
+  return `<div class="row"><span>${esc(label)}</span>${segmented(id, opts, sel, 'segmented--coats')}</div>
+    ${v > 4 ? `<div class="row"><span>More coats</span><span class="row-value"><span class="unit">${v}</span>${stepper(`${id}-more`, v, 5, COATS_MAX)}</span></div>` : ''}`;
+}
+
+export function bindCoats(root, id, value, onChange) {
+  bindSegmented(root, id, (x) => onChange(x === 'X' ? Math.max(5, Number(value) || 5) : Number(x)));
+  bindStepper(root, `${id}-more`, 5, COATS_MAX, onChange);
 }
 
 /** Native select as a labelled field. */

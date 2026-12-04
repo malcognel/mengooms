@@ -1,33 +1,34 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=5babb180e4';
-import { esc } from '../core/dom.js?v=5babb180e4';
-import { Store } from '../core/store.js?v=5babb180e4';
-import { Router } from '../core/router.js?v=5babb180e4';
-import { Images } from '../core/images.js?v=5babb180e4';
-import { FORMING_METHODS } from '../data/constants.js?v=5babb180e4';
-import { Records } from '../data/records.js?v=5babb180e4';
-import { Library } from '../data/library.js?v=5babb180e4';
-import { GlazeUsage } from '../data/glaze-usage.js?v=5babb180e4';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=5babb180e4';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=5babb180e4';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=5babb180e4';
+import { Money } from '../core/money.js?v=c84c0f5c0a';
+import { esc } from '../core/dom.js?v=c84c0f5c0a';
+import { Store } from '../core/store.js?v=c84c0f5c0a';
+import { Router } from '../core/router.js?v=c84c0f5c0a';
+import { Images } from '../core/images.js?v=c84c0f5c0a';
+import { bindPasteImages } from '../ui/photo-tools.js?v=c84c0f5c0a';
+import { FORMING_METHODS } from '../data/constants.js?v=c84c0f5c0a';
+import { Records } from '../data/records.js?v=c84c0f5c0a';
+import { Library } from '../data/library.js?v=c84c0f5c0a';
+import { GlazeUsage } from '../data/glaze-usage.js?v=c84c0f5c0a';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=c84c0f5c0a';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=c84c0f5c0a';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=c84c0f5c0a';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
-} from '../data/derive.js?v=5babb180e4';
-import { icon } from '../ui/icons.js?v=5babb180e4';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=5babb180e4';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=5babb180e4';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=5babb180e4';
-import { openLightbox } from '../ui/lightbox.js?v=5babb180e4';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=5babb180e4';
-import { Crop } from '../ui/crop.js?v=5babb180e4';
-import { mount, loadingHtml, errorHtml } from './support.js?v=5babb180e4';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=5babb180e4';
-import { LibrarySheets } from './library-sheets.js?v=5babb180e4';
-import { deleteRecord } from './piece-actions.js?v=5babb180e4';
+} from '../data/derive.js?v=c84c0f5c0a';
+import { icon } from '../ui/icons.js?v=c84c0f5c0a';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=c84c0f5c0a';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=c84c0f5c0a';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=c84c0f5c0a';
+import { openLightbox } from '../ui/lightbox.js?v=c84c0f5c0a';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=c84c0f5c0a';
+import { Crop } from '../ui/crop.js?v=c84c0f5c0a';
+import { mount, loadingHtml, errorHtml } from './support.js?v=c84c0f5c0a';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=c84c0f5c0a';
+import { LibrarySheets } from './library-sheets.js?v=c84c0f5c0a';
+import { deleteRecord } from './piece-actions.js?v=c84c0f5c0a';
 import {
   timelineHtml, firingHtml, glazeCard, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=5babb180e4';
+} from './project-detail.js?v=c84c0f5c0a';
 
 let host = null;
 let st = null;
@@ -363,7 +364,7 @@ async function saveEdits() {
   }
 }
 
-bindPiecePaste(() => host, () => !!st?.editing && !!st?.c, (f) => addPhoto(false, f));
+bindPiecePaste(() => host, () => !!st?.editing && !!st?.c && !st?.open, (f) => addPhoto(false, f)); // có mục đang mở thì ảnh dán vào mục đó
 
 async function addPhoto(capture, given) {
   const f = given || await Images.pick({ capture });
@@ -378,10 +379,11 @@ async function addPhoto(capture, given) {
   } catch (e) { toast(e.message); return false; }
 }
 
-async function itemPhoto(itemId, capture) {
-  const f = await Images.pick({ capture });
+async function itemPhoto(itemId, capture, file) {
+  const f = file || await Images.pick({ capture });
   if (!f) return;
   try {
+    if (st.editing) collectEdits(); // giữ phần đang gõ trước khi vẽ lại
     const it = st.ctx.itemsById[itemId];
     const paths = await Images.save('item', it.id, await Images.fromFile(f, 200));
     await Store.save('collection_items', { ...Store.editable(it), image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath });
@@ -513,6 +515,8 @@ function bind() {
       { label: 'Take Photo', onSelect: () => itemPhoto(b.dataset.itemphoto, true) },
     ] }]);
   });
+  // Dán ảnh Ctrl+V vào mục đang mở (chỉ mục mở mới có ô ảnh).
+  bindPasteImages(host, (files) => itemPhoto(st.open, false, files[0]), { enabled: () => !!st.open && !!st.ctx.itemsById[st.open] });
   host.querySelectorAll('[data-convert]').forEach((b) => { b.onclick = () => convertItem(st.ctx.itemsById[b.dataset.convert]); });
 
   if (!st.editing) return;

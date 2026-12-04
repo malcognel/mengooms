@@ -1,21 +1,21 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=5babb180e4';
-import { esc } from '../core/dom.js?v=5babb180e4';
-import { Store } from '../core/store.js?v=5babb180e4';
-import { Images } from '../core/images.js?v=5babb180e4';
-import { Records, uuid } from '../data/records.js?v=5babb180e4';
-import { Library } from '../data/library.js?v=5babb180e4';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=5babb180e4';
+import { Money } from '../core/money.js?v=c84c0f5c0a';
+import { esc } from '../core/dom.js?v=c84c0f5c0a';
+import { Store } from '../core/store.js?v=c84c0f5c0a';
+import { Images } from '../core/images.js?v=c84c0f5c0a';
+import { Records, uuid } from '../data/records.js?v=c84c0f5c0a';
+import { Library } from '../data/library.js?v=c84c0f5c0a';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=c84c0f5c0a';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=5babb180e4';
-import { icon } from '../ui/icons.js?v=5babb180e4';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=5babb180e4';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=5babb180e4';
-import { toggle, stepper, bindStepper } from '../ui/controls.js?v=5babb180e4';
-import { LibrarySheets } from './library-sheets.js?v=5babb180e4';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=5babb180e4';
+} from '../data/constants.js?v=c84c0f5c0a';
+import { icon } from '../ui/icons.js?v=c84c0f5c0a';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=c84c0f5c0a';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=c84c0f5c0a';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=c84c0f5c0a';
+import { LibrarySheets } from './library-sheets.js?v=c84c0f5c0a';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=c84c0f5c0a';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -63,6 +63,7 @@ function bindPhotoPicker(root, key, onSet) {
     try { onSet(await Images.fromFile(f, 200)); } catch (e) { toast(e.message); }
   };
   const lib = root.querySelector(`[data-photo-lib="${key}"]`);
+  if (!lib) root._pasteOff?.(); // không còn ô ảnh: gỡ trình nghe dán cũ
   if (lib) bindPasteImages(root, async (files) => onSet(await Images.fromFile(files[0], 200))); // dán ảnh Ctrl+V (2026-12-03); chỉ khi sheet có ô ảnh
   const cam = root.querySelector(`[data-photo-cam="${key}"]`);
   const rm = root.querySelector(`[data-photo-rm="${key}"]`);
@@ -94,7 +95,7 @@ function layerFormHtml(L, glazes, { coneOf, withResult = false, withPhoto = true
     </div>
     <div class="group" style="margin-top:10px">
       ${timed ? stepRow('Hold Time', 'ss-dip', L.dip, 1, 60, ' sec') : ''}
-      ${coated ? stepRow('Coats', 'ss-coats', L.coats, 1, 10) : ''}
+      ${coated ? coatsRows('ss-coats', L.coats) : ''}
       <div class="row"><input class="row-input left" data-field="notes" placeholder="Glaze notes…" value="${esc(L.notes)}"></div>
       ${withResult ? `<div class="row"><input class="row-input left" data-field="result" placeholder="Result (after firing) — e.g. Amazing, Perfect result…" value="${esc(L.result)}"></div>` : ''}
     </div>
@@ -106,7 +107,7 @@ function bindLayerForm(root, L, glazes, rerender) {
   bindMethodCards(root, L, (m) => { L.method = m; rerender(); }, rerender);
   root.querySelectorAll('[data-field]').forEach((i) => { i.oninput = () => { L[i.dataset.field] = i.value; }; });
   bindStepper(root, 'ss-dip', 1, 60, (v) => { L.dip = v; rerender(); });
-  bindStepper(root, 'ss-coats', 1, 10, (v) => { L.coats = v; rerender(); });
+  bindCoats(root, 'ss-coats', L.coats, (v) => { L.coats = v; rerender(); });
   const pick = root.querySelector('[data-act="pick-glaze"]');
   if (pick) pick.onclick = async () => { const th = await glazeThumbs(glazes).catch(() => ({})); if (!pick.isConnected) return; openMenu(pick, [{ items: glazes.map((g) => ({
     label: g.name, sublabel: g.brand || '', thumb: th[g.id] || '', selected: L.glaze?.id === g.id, onSelect: () => { L.glaze = g; rerender(); },
