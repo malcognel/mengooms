@@ -1,13 +1,16 @@
 // Full-screen photo viewer dạng carousel: lướt ngang (vuốt trên điện thoại, cuộn ngang trên máy tính), mũi tên, phím, bấm nền để đóng.
-import { Images } from '../core/images.js?v=51717b999e';
-import { icon } from './icons.js?v=51717b999e';
-import { esc } from '../core/dom.js?v=51717b999e';
+import { Images } from '../core/images.js?v=5babb180e4';
+import { icon } from './icons.js?v=5babb180e4';
+import { esc } from '../core/dom.js?v=5babb180e4';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
-  const urls = (await Promise.all(paths.map((p) => Images.url(p).catch(() => null)))).filter(Boolean);
+  const all = await Promise.all(paths.map((p) => Images.url(p).catch(() => null)));
+  // Ảnh lỗi bị bỏ, nên chỉ số `start` phải quy về vị trí trong danh sách ảnh còn lại.
+  const urls = all.filter(Boolean);
   if (!urls.length) return;
-  let i = Math.min(Math.max(0, start), urls.length - 1);
+  const startOk = all.slice(0, Math.max(0, start) + 1).filter(Boolean).length - 1;
+  let i = Math.min(Math.max(0, startOk), urls.length - 1);
   const many = urls.length > 1;
   const box = document.createElement('div');
   box.className = 'lightbox';
