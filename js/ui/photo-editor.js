@@ -1,8 +1,10 @@
 // Trình sửa ảnh dùng chung (2026-12-04): cắt thật (crop), xoay 90°, lật, sáng, tương phản, bão hòa.
 // editPhoto(file) mở một sheet và trả về File đã sửa (JPEG). "Use original" hoặc đóng sheet thì trả lại file gốc.
 // Cắt thật: ảnh lưu ra là ảnh đã sửa, phần đã cắt bỏ không lấy lại được.
-import { openSheet } from './overlay.js?v=9ad3681141';
-import { esc } from '../core/dom.js?v=9ad3681141';
+import { openSheet } from './overlay.js?v=429828a99b';
+import { esc } from '../core/dom.js?v=429828a99b';
+import { Images } from '../core/images.js?v=429828a99b';
+import { Store } from '../core/store.js?v=429828a99b';
 
 const MAX_EDGE = 2400;   // cạnh dài tối đa của ảnh làm việc (giữ bộ nhớ vừa phải trên điện thoại)
 const MIN_CROP = 24;     // cạnh nhỏ nhất của khung cắt, tính bằng px trên màn hình
@@ -194,4 +196,48 @@ export async function editPhoto(file) {
   }
 
   return result;
+}
+
+// ---------- Sửa ảnh đã có (bước 2, 2026-12-04) ----------
+// Không ghi đè file cũ: bản nhân đôi của món hoặc collection dùng chung file ảnh. Ảnh đã sửa lưu ra đường dẫn mới
+// rồi đổi đường dẫn trên dòng dữ liệu; file cũ giữ nguyên (không xóa file ảnh).
+
+/** Blob của một ảnh đã lưu (đường dẫn kho, data hoặc blob URL). */
+async function storedBlob(path) {
+  const b = await Images.blob(path).catch(() => null);
+  if (b) return b;
+  const url = await Images.url(path);
+  if (!url) throw new Error('Could not load that photo.');
+  return (await fetch(url)).blob();
+}
+
+/** Mở trình sửa cho một blob. Trả ảnh mới { full, thumb, preview }, hoặc null khi giữ nguyên. */
+async function editBlob(blob) {
+  const file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
+  const out = await editPhoto(file);
+  if (out === file) return null;
+  return Images.fromFile(out, undefined, { edit: false });
+}
+
+/** Ảnh đang chờ lưu ({ full, thumb, preview }). Trả ảnh mới hoặc null. */
+export const editPendingImage = (image) => editBlob(image.full || image.thumb);
+
+/** Ảnh đã lưu theo đường dẫn. Trả ảnh mới (chưa lưu) hoặc null. */
+export async function editStoredImage(path) {
+  if (!path) return null;
+  return editBlob(await storedBlob(path));
+}
+
+/**
+ * Sửa ảnh của một dòng dữ liệu (bảng `photos` hoặc `collection_items`) và lưu ngay. Trả dòng mới, hoặc null khi giữ nguyên.
+ * `kind`: tiền tố đường dẫn kho ('photo' hoặc 'item'). Ảnh có framing (crop_*) thì đưa về mặc định vì ảnh đã đổi khung.
+ */
+export async function editSavedPhoto(table, row, kind = 'photo') {
+  const image = await editStoredImage(row.image_path || row.thumbnail_path);
+  if (!image) return null;
+  const paths = await Images.save(kind, crypto.randomUUID(), image);
+  const next = { ...Store.editable(row), image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath };
+  if (table === 'photos') Object.assign(next, { crop_offset_x: 0, crop_offset_y: 0, crop_scale: 1 });
+  await Store.save(table, next);
+  return next;
 }

@@ -1,21 +1,22 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=9ad3681141';
-import { esc } from '../core/dom.js?v=9ad3681141';
-import { Store } from '../core/store.js?v=9ad3681141';
-import { Images } from '../core/images.js?v=9ad3681141';
-import { Records, uuid } from '../data/records.js?v=9ad3681141';
-import { Library } from '../data/library.js?v=9ad3681141';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=9ad3681141';
+import { Money } from '../core/money.js?v=429828a99b';
+import { esc } from '../core/dom.js?v=429828a99b';
+import { Store } from '../core/store.js?v=429828a99b';
+import { Images } from '../core/images.js?v=429828a99b';
+import { Records, uuid } from '../data/records.js?v=429828a99b';
+import { Library } from '../data/library.js?v=429828a99b';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=429828a99b';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=9ad3681141';
-import { icon } from '../ui/icons.js?v=9ad3681141';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=9ad3681141';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=9ad3681141';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=9ad3681141';
-import { LibrarySheets } from './library-sheets.js?v=9ad3681141';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=9ad3681141';
+} from '../data/constants.js?v=429828a99b';
+import { icon } from '../ui/icons.js?v=429828a99b';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=429828a99b';
+import { editPendingImage } from '../ui/photo-editor.js?v=429828a99b';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=429828a99b';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=429828a99b';
+import { LibrarySheets } from './library-sheets.js?v=429828a99b';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=429828a99b';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -49,14 +50,14 @@ const maxSeq = (apps) => apps.reduce((m, a) => Math.max(m, a.sequence || 0), 0);
 function photoPickerHtml(key, image, label, footer = '') {
   return `<div class="section"><div class="section-title">${esc(label)}</div>
     <div class="group group-pad">
-      ${image ? `<div class="ss-photo"><img src="${image.preview}" alt=""><button type="button" class="link-btn link-btn--danger" data-photo-rm="${key}">Remove</button></div>` : ''}
+      ${image ? `<div class="ss-photo"><img src="${image.preview}" alt=""><button type="button" class="link-btn" data-photo-edit="${key}">Edit</button><button type="button" class="link-btn link-btn--danger" data-photo-rm="${key}">Remove</button></div>` : ''}
       <div class="photo-buttons">
         <button type="button" class="photo-btn" data-photo-lib="${key}">${icon('photo', 16)}${image ? 'Change from Library' : 'Add from Library'}</button>
         <button type="button" class="photo-btn" data-photo-cam="${key}">${icon('camera', 16)}${image ? 'Retake Photo' : 'Take Photo'}</button>
       </div></div>${footer ? `<div class="section-footer">${esc(footer)}</div>` : ''}</div>`;
 }
 
-function bindPhotoPicker(root, key, onSet) {
+function bindPhotoPicker(root, key, onSet, getImage) {
   const pick = async (capture) => {
     const f = await Images.pick({ capture });
     if (!f) return;
@@ -66,6 +67,8 @@ function bindPhotoPicker(root, key, onSet) {
   if (!lib) root._pasteOff?.(); // không còn ô ảnh: gỡ trình nghe dán cũ
   if (lib) bindPasteImages(root, async (files) => onSet(await Images.fromFile(files[0], 200))); // dán ảnh Ctrl+V (2026-12-03); chỉ khi sheet có ô ảnh
   const cam = root.querySelector(`[data-photo-cam="${key}"]`);
+  const ed = root.querySelector(`[data-photo-edit="${key}"]`);
+  if (ed) ed.onclick = async () => { try { const cur = getImage?.(); const nu = cur && await editPendingImage(cur); if (nu) onSet(nu); } catch (e) { toast(e.message); } };
   const rm = root.querySelector(`[data-photo-rm="${key}"]`);
   if (lib) lib.onclick = () => pick(false);
   if (cam) cam.onclick = () => pick(true);
@@ -120,7 +123,7 @@ function bindLayerForm(root, L, glazes, rerender) {
     L.glaze = g;
     rerender();
   };
-  bindPhotoPicker(root, 'layer', (img) => { L.image = img; rerender(); });
+  bindPhotoPicker(root, 'layer', (img) => { L.image = img; rerender(); }, () => L.image);
 }
 
 function colorPickerHtml(selected) {
@@ -245,7 +248,7 @@ export const StageSheets = {
       $('as-notes').oninput = (e) => { st.notes = e.target.value; };
       if ($('as-price')) $('as-price').oninput = (e) => { st.salePrice = e.target.value; };
       bindKilnSection(r, st, libs, cfg, 'as', draw);
-      bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); });
+      bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); }, () => st.photo);
       if (type === 'glazing') bindLayerForm(r, st.layer, libs.glazes, draw);
       r.querySelectorAll('[data-rm-layer]').forEach((b) => { b.onclick = () => removeListItem(st.pending, +b.dataset.rmLayer, { what: 'glaze layer', after: draw }); });
       if ($('as-next-layer')) $('as-next-layer').onclick = () => { st.pending.push(st.layer); st.layer = layerDefaults(); draw(); };
@@ -491,7 +494,7 @@ export const StageSheets = {
       if ($('ac-price')) $('ac-price').onchange = (e) => { st.price = e.target.value; draw(); };
       r.querySelectorAll('[data-price]').forEach((i) => { i.onchange = () => { st.prices[i.dataset.price] = i.value; draw(); }; });
       bindKilnSection(r, st, libs, cfg, 'ac', draw);
-      bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); });
+      bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); }, () => st.photo);
       if (type === 'glazing') bindLayerForm(r, st.layer, libs.glazes, draw);
     };
 

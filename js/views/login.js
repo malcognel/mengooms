@@ -1,13 +1,13 @@
 // Sign in with a login id and password. No third-party sign-in. Accounts are created here (when the
 // administrator allows sign-up) or on the Admin page.
-import { reloadApp } from '../core/dom.js?v=9ad3681141';
-import { LANDING } from '../core/router.js?v=9ad3681141';
-import { Auth } from '../core/auth.js?v=9ad3681141';
-import { toast, confirmDialog } from '../ui/overlay.js?v=9ad3681141';
-import { FolderBackup } from '../core/folder-backup.js?v=9ad3681141';
-import { server } from '../mock/server.js?v=9ad3681141';
-import { DriveSync } from '../core/drive-sync.js?v=9ad3681141';
-import { mount } from './support.js?v=9ad3681141';
+import { reloadApp } from '../core/dom.js?v=429828a99b';
+import { LANDING } from '../core/router.js?v=429828a99b';
+import { Auth } from '../core/auth.js?v=429828a99b';
+import { toast, confirmDialog } from '../ui/overlay.js?v=429828a99b';
+import { FolderBackup } from '../core/folder-backup.js?v=429828a99b';
+import { server } from '../mock/server.js?v=429828a99b';
+import { DriveSync } from '../core/drive-sync.js?v=429828a99b';
+import { mount } from './support.js?v=429828a99b';
 
 export const LoginView = {
   async render() {
