@@ -1,26 +1,26 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=c84c0f5c0a';
-import { esc } from '../core/dom.js?v=c84c0f5c0a';
-import { Store } from '../core/store.js?v=c84c0f5c0a';
-import { Router } from '../core/router.js?v=c84c0f5c0a';
-import { Images } from '../core/images.js?v=c84c0f5c0a';
-import { Records } from '../data/records.js?v=c84c0f5c0a';
-import { Library } from '../data/library.js?v=c84c0f5c0a';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=c84c0f5c0a';
+import { Pack } from '../core/money.js?v=9ad3681141';
+import { esc } from '../core/dom.js?v=9ad3681141';
+import { Store } from '../core/store.js?v=9ad3681141';
+import { Router } from '../core/router.js?v=9ad3681141';
+import { Images } from '../core/images.js?v=9ad3681141';
+import { Records } from '../data/records.js?v=9ad3681141';
+import { Library } from '../data/library.js?v=9ad3681141';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=9ad3681141';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=c84c0f5c0a';
-import { icon } from '../ui/icons.js?v=c84c0f5c0a';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=c84c0f5c0a';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=c84c0f5c0a';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=c84c0f5c0a';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=c84c0f5c0a';
-import { oneOf, text } from '../core/ai.js?v=c84c0f5c0a';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=c84c0f5c0a';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=c84c0f5c0a';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=c84c0f5c0a';
+} from '../data/constants.js?v=9ad3681141';
+import { icon } from '../ui/icons.js?v=9ad3681141';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=9ad3681141';
+import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=9ad3681141';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=9ad3681141';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=9ad3681141';
+import { oneOf, text } from '../core/ai.js?v=9ad3681141';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=9ad3681141';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=9ad3681141';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=9ad3681141';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -135,7 +135,7 @@ export const LibrarySheets = {
             const notes = text(f.notes);
             if (notes && !el.querySelector('#nc-notes').value.trim()) { el.querySelector('#nc-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
-              try { addAlbumImage(state.album, await Images.fromFile(r.file)); } catch { /* bỏ qua ảnh lỗi */ }
+              try { addAlbumImage(state.album, await Images.fromFile(r.file, undefined, { edit: false })); } catch { /* bỏ qua ảnh lỗi */ }
             }
             toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
           };
@@ -274,7 +274,7 @@ export const LibrarySheets = {
             const notes = text(f.notes);
             if (notes && !el.querySelector('#ng-notes').value.trim()) { el.querySelector('#ng-notes').value = notes; n += 1; }
             if (r.file && !state.album.items.length) {
-              try { addAlbumImage(state.album, await Images.fromFile(r.file)); } catch { /* bỏ qua ảnh lỗi */ }
+              try { addAlbumImage(state.album, await Images.fromFile(r.file, undefined, { edit: false })); } catch { /* bỏ qua ảnh lỗi */ }
             }
             toast(n ? `Filled ${n} field${n === 1 ? '' : 's'}. Please check them.` : 'The AI found nothing to fill.');
           };

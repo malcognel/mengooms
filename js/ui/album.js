@@ -3,14 +3,14 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=c84c0f5c0a';
-import { Store } from '../core/store.js?v=c84c0f5c0a';
-import { Images } from '../core/images.js?v=c84c0f5c0a';
-import { Records } from '../data/records.js?v=c84c0f5c0a';
-import { icon } from './icons.js?v=c84c0f5c0a';
-import { openMenu, toast } from './overlay.js?v=c84c0f5c0a';
-import { openLightbox } from './lightbox.js?v=c84c0f5c0a';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=c84c0f5c0a';
+import { esc } from '../core/dom.js?v=9ad3681141';
+import { Store } from '../core/store.js?v=9ad3681141';
+import { Images } from '../core/images.js?v=9ad3681141';
+import { Records } from '../data/records.js?v=9ad3681141';
+import { icon } from './icons.js?v=9ad3681141';
+import { openMenu, toast } from './overlay.js?v=9ad3681141';
+import { openLightbox } from './lightbox.js?v=9ad3681141';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=9ad3681141';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -154,7 +154,7 @@ export function bindAlbum(el, id, st) {
   const add = async (capture) => {
     const files = capture ? [await Images.pick({ capture: true })].filter(Boolean) : await Images.pick({ multiple: true });
     for (const f of files) {
-      try { st.items.push({ key: key(), image: await Images.fromFile(f) }); } catch (e) { toast(e.message); }
+      try { st.items.push({ key: key(), image: await Images.fromFile(f, undefined, { edit: files.length === 1 }) }); } catch (e) { toast(e.message); }
     }
     if (!st.cover) st.cover = st.items[0]?.key || null;
     draw();
@@ -173,7 +173,7 @@ export function bindAlbum(el, id, st) {
     e.preventDefault();
     let n = 0;
     for (const f of files) {
-      try { st.items.push({ key: key(), image: await Images.fromFile(f) }); n += 1; } catch (err) { toast(err.message); }
+      try { st.items.push({ key: key(), image: await Images.fromFile(f, undefined, { edit: files.length === 1 }) }); n += 1; } catch (err) { toast(err.message); }
     }
     if (!n) return;
     if (!st.cover) st.cover = st.items[0]?.key || null;
@@ -273,7 +273,7 @@ export function bindPiecePaste(getHost, canPaste, onImage) {
     if (busy) { toast('Still saving the previous photo.'); return; }
     busy = true;
     let n = 0;
-    try { for (const f of files) if (await onImage(f)) n += 1; } finally { busy = false; }
+    try { for (const f of files) if (await onImage(f, files.length === 1)) n += 1; } finally { busy = false; }
     if (n) toast(`${n} photo${n === 1 ? '' : 's'} pasted`);
   });
 }

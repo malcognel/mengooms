@@ -1,7 +1,7 @@
 // Photos: pick a file, resize to JPEG, store full + thumbnail in object storage, render by path.
-import { server } from '../mock/server.js?v=c84c0f5c0a';
-import { Auth } from './auth.js?v=c84c0f5c0a';
-import { esc } from './dom.js?v=c84c0f5c0a';
+import { server } from '../mock/server.js?v=9ad3681141';
+import { Auth } from './auth.js?v=9ad3681141';
+import { esc } from './dom.js?v=9ad3681141';
 
 const BUCKET = 'user-photos';
 const cache = new Map(); // path → object URL
@@ -42,8 +42,12 @@ export const Images = {
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode image.'))), 'image/jpeg', quality));
   },
 
-  /** File → { full, thumb, preview } blobs plus a preview URL for the UI. */
-  async fromFile(file, thumbEdge = THUMB_EDGE) {
+  /**
+   * File → { full, thumb, preview } blobs plus a preview URL for the UI.
+   * opts.edit (mặc định true): mở trình sửa ảnh (crop, xoay, màu) trước khi lưu. Nhiều ảnh một lượt thì truyền { edit: false }.
+   */
+  async fromFile(file, thumbEdge = THUMB_EDGE, { edit = true } = {}) {
+    if (edit) file = await (await import('../ui/photo-editor.js')).editPhoto(file);
     const url = URL.createObjectURL(file);
     try {
       const img = await this.loadImage(url);

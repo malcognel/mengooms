@@ -276,3 +276,21 @@
 .menu-thumb { flex-shrink: 0; width: 40px; height: 40px; border-radius: 6px; background: var(--fill); overflow: hidden; }
 .menu-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .menu-item:has(.menu-thumb) { align-items: center; }
+
+/* Trình sửa ảnh (js/ui/photo-editor.js, 2026-12-04) */
+.pe { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.pe-stage { position: relative; max-width: 100%; overflow: hidden; border-radius: var(--radius-sm); touch-action: none; user-select: none; }
+.pe-canvas { display: block; border-radius: var(--radius-sm); }
+.pe-crop { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); cursor: move; box-sizing: border-box; }
+.pe-h { position: absolute; width: 22px; height: 22px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+.pe-h[data-c="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.pe-h[data-c="ne"] { right: 0; top: 0; cursor: nesw-resize; }
+.pe-h[data-c="sw"] { left: 0; bottom: 0; cursor: nesw-resize; }
+.pe-h[data-c="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
+.pe-row { display: flex; align-items: center; gap: 12px; width: 100%; }
+.pe-row .caption { width: 64px; flex: none; }
+.pe-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-slider { display: flex; align-items: center; gap: 12px; width: 100%; }
+.pe-slider span { width: 88px; flex: none; font-size: 13px; }
+.pe-slider input { flex: 1; min-width: 0; }
+.pe-note { width: 100%; }
