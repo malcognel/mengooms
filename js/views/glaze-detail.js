@@ -1,26 +1,26 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Router } from '../core/router.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Records } from '../data/records.js?v=429828a99b';
-import { Library } from '../data/library.js?v=429828a99b';
+import { esc, fmtDate } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Router } from '../core/router.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Records } from '../data/records.js?v=c59693ad60';
+import { Library } from '../data/library.js?v=c59693ad60';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=429828a99b';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=429828a99b';
-import { icon } from '../ui/icons.js?v=429828a99b';
-import { Money, Pack } from '../core/money.js?v=429828a99b';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=429828a99b';
-import { editPendingImage } from '../ui/photo-editor.js?v=429828a99b';
-import { openLightbox } from '../ui/lightbox.js?v=429828a99b';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=429828a99b';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=429828a99b';
-import { openTileDetail } from './test-tiles.js?v=429828a99b';
-import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=429828a99b';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=429828a99b';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=429828a99b';
+} from '../data/derive.js?v=c59693ad60';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=c59693ad60';
+import { icon } from '../ui/icons.js?v=c59693ad60';
+import { Money, Pack } from '../core/money.js?v=c59693ad60';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=c59693ad60';
+import { editPendingImage } from '../ui/photo-editor.js?v=c59693ad60';
+import { openLightbox } from '../ui/lightbox.js?v=c59693ad60';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=c59693ad60';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=c59693ad60';
+import { openTileDetail } from './test-tiles.js?v=c59693ad60';
+import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=c59693ad60';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=c59693ad60';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c59693ad60';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -134,7 +134,7 @@ function resultsHtml() {
       ${entries.length > 3 ? `<button type="button" class="link-btn" id="gd-viewall">${S.viewAll ? 'Show Less' : `View All (${entries.length})`}</button>` : ''}
       ${add ? `<div class="gd-add-result">
           ${add.image
-    ? `<img src="${add.image.preview}" alt="" class="gd-add-preview"><button type="button" class="link-btn" id="gd-result-edit">Edit</button><input class="field" id="gd-result-title" placeholder="Title (e.g. Cone 6 Test)"><button type="button" class="btn btn-primary btn-sm" id="gd-result-save">Add</button>`
+    ? `<img src="${add.image.preview}" alt="" class="gd-add-preview"><button type="button" class="link-btn" id="gd-result-edit">Edit</button>${add.image.original ? '<button type="button" class="link-btn" id="gd-result-restore">Restore original</button>' : ''}<input class="field" id="gd-result-title" placeholder="Title (e.g. Cone 6 Test)"><button type="button" class="btn btn-primary btn-sm" id="gd-result-save">Add</button>`
     : `<button type="button" class="photo-btn" id="gd-result-lib">${icon('photo', 16)}<span>Library</span></button><button type="button" class="photo-btn" id="gd-result-cam">${icon('camera', 16)}<span>Camera</span></button>`}
           <button type="button" class="link-btn" id="gd-result-cancel">Cancel</button></div>`
     : `<button type="button" class="link-btn link-btn--medium" id="gd-add-result">${icon('plusCircle', 16)}<span>Add Result Photo</span></button>`}` : ''}
@@ -376,6 +376,7 @@ function bind() {
   });
   if ($('gd-add-result')) $('gd-add-result').onclick = () => { S.addResult = { image: null }; draw(); };
   if ($('gd-result-edit')) $('gd-result-edit').onclick = async () => { try { const nu = await editPendingImage(S.addResult.image); if (nu) { S.addResult.image = nu; draw(); } } catch (err) { toast(err.message); } };
+  if ($('gd-result-restore')) $('gd-result-restore').onclick = () => { S.addResult.image = S.addResult.image.original; draw(); };
   if ($('gd-result-cancel')) $('gd-result-cancel').onclick = () => { S.addResult = null; draw(); };
   const pickResult = async (capture) => {
     const f = await Images.pick({ capture });

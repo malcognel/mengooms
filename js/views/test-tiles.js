@@ -1,24 +1,24 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Records } from '../data/records.js?v=429828a99b';
-import { Library } from '../data/library.js?v=429828a99b';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=429828a99b';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=429828a99b';
-import { icon } from '../ui/icons.js?v=429828a99b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=429828a99b';
-import { editPendingImage, editSavedPhoto } from '../ui/photo-editor.js?v=429828a99b';
-import { segmented, bindSegmented } from '../ui/controls.js?v=429828a99b';
-import { openLightbox } from '../ui/lightbox.js?v=429828a99b';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=429828a99b';
-import { emptyHtml } from './support.js?v=429828a99b';
-import { LibrarySheets } from './library-sheets.js?v=429828a99b';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=429828a99b';
-import { oneOf, text } from '../core/ai.js?v=429828a99b';
-import { duplicateTile } from './piece-actions.js?v=429828a99b';
-import { layoutFix } from '../ui/layout-pref.js?v=429828a99b';
+import { esc, fmtDate } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Records } from '../data/records.js?v=c59693ad60';
+import { Library } from '../data/library.js?v=c59693ad60';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=c59693ad60';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=c59693ad60';
+import { icon } from '../ui/icons.js?v=c59693ad60';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=c59693ad60';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=c59693ad60';
+import { segmented, bindSegmented } from '../ui/controls.js?v=c59693ad60';
+import { openLightbox } from '../ui/lightbox.js?v=c59693ad60';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=c59693ad60';
+import { emptyHtml } from './support.js?v=c59693ad60';
+import { LibrarySheets } from './library-sheets.js?v=c59693ad60';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=c59693ad60';
+import { oneOf, text } from '../core/ai.js?v=c59693ad60';
+import { duplicateTile } from './piece-actions.js?v=c59693ad60';
+import { layoutFix } from '../ui/layout-pref.js?v=c59693ad60';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -514,7 +514,14 @@ async function openTileForm({ ctx, tile, onSaved }) {
     photoBox.querySelectorAll('.tt-form-photo').forEach((tile) => {
       tile.addEventListener('click', (e) => {
         if (e.target.closest('[data-ph-x]')) return;
-        openMenu(tile, [{ items: [{ label: 'Edit photo (saved right away)', onSelect: async () => {
+        const pp = st.photos[+tile.dataset.sort];
+        openMenu(tile, [{ items: [...(pp && (hasOriginal(pp.existing) || pp.image?.original) ? [{ label: 'Restore original', onSelect: async () => {
+          try {
+            if (pp.existing) { const nx = await restoreSavedPhoto('photos', pp.existing); if (nx) { pp.existing = nx; toast('Original restored'); } }
+            else pp.image = pp.image.original;
+            paint();
+          } catch (err) { toast(err.message); }
+        } }] : []), { label: 'Edit photo (saved right away)', onSelect: async () => {
           const p = st.photos[+tile.dataset.sort];
           if (!p) return;
           try {

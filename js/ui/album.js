@@ -3,15 +3,15 @@
 // Men và đất: ảnh nằm ở bảng `photos` với glaze_id / clay_id. Bìa vẫn ghi vào trường ảnh cũ của bản ghi
 // (men: display_image_path, display_thumbnail_path; đất: image_path, thumbnail_path) để mọi chỗ đang đọc bìa vẫn chạy;
 // ảnh hover ghi vào hover_image_path, hover_thumbnail_path. Món (project, collection) dùng display_photo_id và hover_photo_id.
-import { esc } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Records } from '../data/records.js?v=429828a99b';
-import { icon } from './icons.js?v=429828a99b';
-import { openMenu, toast } from './overlay.js?v=429828a99b';
-import { openLightbox } from './lightbox.js?v=429828a99b';
-import { editPendingImage, editStoredImage, editSavedPhoto } from './photo-editor.js?v=429828a99b';
-import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=429828a99b';
+import { esc } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Records } from '../data/records.js?v=c59693ad60';
+import { icon } from './icons.js?v=c59693ad60';
+import { openMenu, toast } from './overlay.js?v=c59693ad60';
+import { openLightbox } from './lightbox.js?v=c59693ad60';
+import { editPendingImage, editStoredImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from './photo-editor.js?v=c59693ad60';
+import { byPhotoOrder, savePhotoOrder, removePhotoWithUndo, photoXHtml, bindPhotoX, enableDragSort, askRemovePhoto, undoToast } from './photo-tools.js?v=c59693ad60';
 
 const ALBUM_KINDS = {
   glaze: { link: 'glaze_id', full: 'display_image_path', thumb: 'display_thumbnail_path' },
@@ -87,6 +87,9 @@ export function loadAlbum(kind, owner, photos) {
   return { kind, items, cover: cover?.key || items[0]?.key || null, hover: hover?.key || null, removed: [], orig: items.map((i) => i.key) };
 }
 
+/** Bản gốc của một ảnh trong album (nếu đã sửa): { image_path, thumbnail_path } hoặc null. */
+const origOf = (it) => it.original || (it.photo && hasOriginal(it.photo) ? { image_path: it.photo.original_image_path, thumbnail_path: it.photo.original_thumbnail_path } : null);
+
 /** Thêm một ảnh mới (ví dụ ảnh từ Fill with AI) vào album đang sửa. */
 export function addAlbumImage(st, image) {
   st.items.push({ key: key(), image });
@@ -150,11 +153,22 @@ export function bindAlbum(el, id, st) {
               const nu = it.image ? await editPendingImage(it.image) : await editStoredImage(it.full || it.thumb);
               if (!nu) return;
               // Ảnh đã sửa là ảnh mới (file cũ có thể còn chỗ khác dùng): dòng ảnh cũ vào danh sách xóa khi Save, vị trí và bìa/hover giữ theo khóa.
-              if (it.photo) { st.removed.push(it.photo); it.photo = null; it.replaced = true; }
+              if (it.photo) { it.original = it.original || origOf(it) || { image_path: it.photo.image_path, thumbnail_path: it.photo.thumbnail_path }; st.removed.push(it.photo); it.photo = null; it.replaced = true; }
+              else if (it.legacy && !it.original) it.original = { image_path: it.full, thumbnail_path: it.thumb };
               it.legacy = false; it.image = nu; it.rev = (it.rev || 0) + 1; // rev: để thanh Save của trang men nhận ra ảnh đã đổi
               draw();
             } catch (e) { toast(e.message); }
           } },
+          ...(it.image?.original || origOf(it) ? [{ label: 'Restore original', onSelect: () => {
+            const orig = origOf(it);
+            if (it.image?.original && !orig) it.image = it.image.original; // ảnh mới chưa lưu: về bản trước khi sửa
+            else { // ảnh đã lưu: dùng lại file gốc (còn trong kho), dòng ảnh đã sửa bỏ khi Save
+              if (it.photo) st.removed.push(it.photo);
+              Object.assign(it, { photo: null, image: null, legacy: true, replaced: true, full: orig.image_path || orig.thumbnail_path, thumb: orig.thumbnail_path || orig.image_path, original: null });
+            }
+            it.rev = (it.rev || 0) + 1;
+            draw();
+          } }] : []),
           { label: 'View', onSelect: () => {
             const urls = st.items.map((x) => (x.image ? x.image.preview : x.full));
             openLightbox(urls, st.items.indexOf(it));
@@ -207,8 +221,6 @@ export function bindAlbum(el, id, st) {
  */
 export async function saveAlbum(st, ownerId) {
   const k = ALBUM_KINDS[st.kind];
-  for (const p of st.removed) await Store.remove('photos', p.id);
-  st.removed = [];
   // Thứ tự: ảnh mới thêm tự nằm cuối (theo thời gian). Khi đã kéo thả, hoặc có ảnh cũ chưa vào album, hoặc ảnh mới đứng trước ảnh cũ,
   // gán sort_order cho cả album theo thứ tự đang xem.
   const had = st.items.filter((i) => i.photo);
@@ -224,7 +236,8 @@ export async function saveAlbum(st, ownerId) {
     if (it.image) {
       const pid = Records.photo({}).id;
       const paths = await Images.save('photo', pid, it.image);
-      it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath, sort_order });
+      it.photo = Records.photo({ id: pid, [k.link]: ownerId, category: 'Album', image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath, sort_order,
+        ...(it.original ? { original_image_path: it.original.image_path, original_thumbnail_path: it.original.thumbnail_path } : {}) });
       await Store.save('photos', it.photo);
       it.thumb = paths.thumbnailPath || it.thumb; it.full = paths.imagePath || paths.thumbnailPath;
       it.replaced = false;
@@ -238,6 +251,9 @@ export async function saveAlbum(st, ownerId) {
       await Store.save('photos', Store.editable(it.photo));
     }
   }
+  // Xóa dòng ảnh đã gỡ hoặc đã thay sau cùng, để lỗi giữa chừng không mất dòng giữ đường dẫn gốc.
+  for (const p of st.removed) await Store.remove('photos', p.id);
+  st.removed = [];
   st.saved = true;
   const pick = (kk) => st.items.find((i) => i.key === kk)?.photo || null;
   const c = pick(st.cover), h = pick(st.hover);
@@ -268,6 +284,9 @@ export function pieceGalleryMenu(anchor, list, owner, onChange, reload) {
       : { label: 'Set as cover', onSelect: () => { owner.display_photo_id = id; if (owner.hover_photo_id === id) owner.hover_photo_id = null; onChange(); } },
     ...(isCover ? [] : [isHover ? { label: 'Stop using as hover photo', selected: true, onSelect: () => { owner.hover_photo_id = null; onChange(); } }
       : { label: 'Set as hover photo', onSelect: () => { owner.hover_photo_id = id; onChange(); } }]),
+    ...(reload && hasOriginal(list.find((p) => p.id === id)) ? [{ label: 'Restore original', onSelect: async () => {
+      try { if (await restoreSavedPhoto('photos', list.find((p) => p.id === id))) { toast('Original restored'); await reload(); } } catch (e) { toast(e.message); }
+    } }] : []),
     ...(reload ? [{ label: 'Edit photo', onSelect: async () => {
       try { if (await editSavedPhoto('photos', list.find((p) => p.id === id))) { toast('Photo updated'); await reload(); } } catch (e) { toast(e.message); }
     } }] : []),

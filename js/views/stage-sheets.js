@@ -1,22 +1,22 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=429828a99b';
-import { esc } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Records, uuid } from '../data/records.js?v=429828a99b';
-import { Library } from '../data/library.js?v=429828a99b';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=429828a99b';
+import { Money } from '../core/money.js?v=c59693ad60';
+import { esc } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Records, uuid } from '../data/records.js?v=c59693ad60';
+import { Library } from '../data/library.js?v=c59693ad60';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=c59693ad60';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=429828a99b';
-import { icon } from '../ui/icons.js?v=429828a99b';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=429828a99b';
-import { editPendingImage } from '../ui/photo-editor.js?v=429828a99b';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=429828a99b';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=429828a99b';
-import { LibrarySheets } from './library-sheets.js?v=429828a99b';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=429828a99b';
+} from '../data/constants.js?v=c59693ad60';
+import { icon } from '../ui/icons.js?v=c59693ad60';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=c59693ad60';
+import { editPendingImage } from '../ui/photo-editor.js?v=c59693ad60';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=c59693ad60';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=c59693ad60';
+import { LibrarySheets } from './library-sheets.js?v=c59693ad60';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=c59693ad60';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -50,7 +50,7 @@ const maxSeq = (apps) => apps.reduce((m, a) => Math.max(m, a.sequence || 0), 0);
 function photoPickerHtml(key, image, label, footer = '') {
   return `<div class="section"><div class="section-title">${esc(label)}</div>
     <div class="group group-pad">
-      ${image ? `<div class="ss-photo"><img src="${image.preview}" alt=""><button type="button" class="link-btn" data-photo-edit="${key}">Edit</button><button type="button" class="link-btn link-btn--danger" data-photo-rm="${key}">Remove</button></div>` : ''}
+      ${image ? `<div class="ss-photo"><img src="${image.preview}" alt=""><button type="button" class="link-btn" data-photo-edit="${key}">Edit</button>${image.original ? `<button type="button" class="link-btn" data-photo-restore="${key}">Restore original</button>` : ''}<button type="button" class="link-btn link-btn--danger" data-photo-rm="${key}">Remove</button></div>` : ''}
       <div class="photo-buttons">
         <button type="button" class="photo-btn" data-photo-lib="${key}">${icon('photo', 16)}${image ? 'Change from Library' : 'Add from Library'}</button>
         <button type="button" class="photo-btn" data-photo-cam="${key}">${icon('camera', 16)}${image ? 'Retake Photo' : 'Take Photo'}</button>
@@ -69,6 +69,8 @@ function bindPhotoPicker(root, key, onSet, getImage) {
   const cam = root.querySelector(`[data-photo-cam="${key}"]`);
   const ed = root.querySelector(`[data-photo-edit="${key}"]`);
   if (ed) ed.onclick = async () => { try { const cur = getImage?.(); const nu = cur && await editPendingImage(cur); if (nu) onSet(nu); } catch (e) { toast(e.message); } };
+  const rs = root.querySelector(`[data-photo-restore="${key}"]`);
+  if (rs) rs.onclick = () => { const cur = getImage?.(); if (cur?.original) onSet(cur.original); };
   const rm = root.querySelector(`[data-photo-rm="${key}"]`);
   if (lib) lib.onclick = () => pick(false);
   if (cam) cam.onclick = () => pick(true);

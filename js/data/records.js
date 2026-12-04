@@ -1,6 +1,6 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js?v=429828a99b';
-import { cleanSuppliers } from '../ui/suppliers.js?v=429828a99b';
+import { TIMED_METHODS } from './constants.js?v=c59693ad60';
+import { cleanSuppliers } from '../ui/suppliers.js?v=c59693ad60';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
@@ -90,6 +90,8 @@ export const Records = {
       category: f.category || 'Process', captured_at: f.captured_at || now(), notes: f.notes || '',
       crop_offset_x: f.crop_offset_x ?? null, crop_offset_y: f.crop_offset_y ?? null, crop_scale: f.crop_scale ?? null,
       image_path: f.image_path ?? null, thumbnail_path: f.thumbnail_path ?? null,
+      // Bản gốc trước lần sửa ảnh đầu tiên (js/ui/photo-editor.js), để Restore original.
+      original_image_path: f.original_image_path ?? null, original_thumbnail_path: f.original_thumbnail_path ?? null,
     };
   },
 

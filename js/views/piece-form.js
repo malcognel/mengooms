@@ -1,26 +1,26 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Router } from '../core/router.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Prefs } from '../core/prefs.js?v=429828a99b';
-import { Records, uuid } from '../data/records.js?v=429828a99b';
-import { Library } from '../data/library.js?v=429828a99b';
-import { sortIndex } from '../data/derive.js?v=429828a99b';
+import { esc } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Router } from '../core/router.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Prefs } from '../core/prefs.js?v=c59693ad60';
+import { Records, uuid } from '../data/records.js?v=c59693ad60';
+import { Library } from '../data/library.js?v=c59693ad60';
+import { sortIndex } from '../data/derive.js?v=c59693ad60';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=429828a99b';
-import { icon } from '../ui/icons.js?v=429828a99b';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=429828a99b';
-import { editPendingImage } from '../ui/photo-editor.js?v=429828a99b';
-import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=429828a99b';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=429828a99b';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=429828a99b';
-import { GlazeUsage } from '../data/glaze-usage.js?v=429828a99b';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=429828a99b';
-import { mount, loadingHtml, errorHtml } from './support.js?v=429828a99b';
-import { LibrarySheets } from './library-sheets.js?v=429828a99b';
+} from '../data/constants.js?v=c59693ad60';
+import { icon } from '../ui/icons.js?v=c59693ad60';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=c59693ad60';
+import { editPendingImage } from '../ui/photo-editor.js?v=c59693ad60';
+import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=c59693ad60';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=c59693ad60';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=c59693ad60';
+import { GlazeUsage } from '../data/glaze-usage.js?v=c59693ad60';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=c59693ad60';
+import { mount, loadingHtml, errorHtml } from './support.js?v=c59693ad60';
+import { LibrarySheets } from './library-sheets.js?v=c59693ad60';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
@@ -138,6 +138,7 @@ function createForm(kind) {
     if (change) change.onclick = () => openMenu(change, [{ items: [
       { label: 'Photo Library', onSelect: () => choose(false) },
       { label: 'Take Photo', onSelect: () => choose(true) },
+      ...(s.image?.original ? [{ label: 'Restore original', onSelect: () => { s.image = s.image.original; renderPhoto(); } }] : []),
       { label: 'Edit Photo', onSelect: async () => { try { const nu = await editPendingImage(s.image); if (nu) { s.image = nu; renderPhoto(); } } catch (e) { toast(e.message); } } },
     ] }]);
     const area = box.querySelector('.photo-area');
@@ -433,6 +434,7 @@ function createForm(kind) {
       btn.onclick = () => openMenu(btn, [{ items: [
         { label: 'Photo Library', onSelect: () => choose(false) },
         { label: 'Take Photo', onSelect: () => choose(true) },
+        ...(it.image?.original ? [{ label: 'Restore original', onSelect: () => { it.image = it.image.original; renderItems(); } }] : []),
         ...(it.image ? [{ label: 'Edit Photo', onSelect: async () => { try { const nu = await editPendingImage(it.image); if (nu) { it.image = nu; renderItems(); } } catch (e) { toast(e.message); } } }] : []),
       ] }]);
     });

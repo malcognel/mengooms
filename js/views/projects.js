@@ -1,24 +1,24 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
-import { Router } from '../core/router.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=429828a99b';
-import { Library } from '../data/library.js?v=429828a99b';
+import { esc, debounce } from '../core/dom.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
+import { Router } from '../core/router.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=c59693ad60';
+import { Library } from '../data/library.js?v=c59693ad60';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=429828a99b';
-import { icon } from '../ui/icons.js?v=429828a99b';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=429828a99b';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=429828a99b';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=429828a99b';
-import { StageSheets } from './stage-sheets.js?v=429828a99b';
-import { openCombineSheet } from './combine-sheet.js?v=429828a99b';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=429828a99b';
+} from '../data/derive.js?v=c59693ad60';
+import { icon } from '../ui/icons.js?v=c59693ad60';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=c59693ad60';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c59693ad60';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=c59693ad60';
+import { StageSheets } from './stage-sheets.js?v=c59693ad60';
+import { openCombineSheet } from './combine-sheet.js?v=c59693ad60';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=c59693ad60';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=429828a99b';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=c59693ad60';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [

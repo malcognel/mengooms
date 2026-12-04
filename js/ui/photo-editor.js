@@ -1,10 +1,10 @@
 // Trình sửa ảnh dùng chung (2026-12-04): cắt thật (crop), xoay 90°, lật, sáng, tương phản, bão hòa.
 // editPhoto(file) mở một sheet và trả về File đã sửa (JPEG). "Use original" hoặc đóng sheet thì trả lại file gốc.
 // Cắt thật: ảnh lưu ra là ảnh đã sửa, phần đã cắt bỏ không lấy lại được.
-import { openSheet } from './overlay.js?v=429828a99b';
-import { esc } from '../core/dom.js?v=429828a99b';
-import { Images } from '../core/images.js?v=429828a99b';
-import { Store } from '../core/store.js?v=429828a99b';
+import { openSheet } from './overlay.js?v=c59693ad60';
+import { esc } from '../core/dom.js?v=c59693ad60';
+import { Images } from '../core/images.js?v=c59693ad60';
+import { Store } from '../core/store.js?v=c59693ad60';
 
 const MAX_EDGE = 2400;   // cạnh dài tối đa của ảnh làm việc (giữ bộ nhớ vừa phải trên điện thoại)
 const MIN_CROP = 24;     // cạnh nhỏ nhất của khung cắt, tính bằng px trên màn hình
@@ -220,7 +220,11 @@ async function editBlob(blob) {
 }
 
 /** Ảnh đang chờ lưu ({ full, thumb, preview }). Trả ảnh mới hoặc null. */
-export const editPendingImage = (image) => editBlob(image.full || image.thumb);
+export async function editPendingImage(image) {
+  const nu = await editBlob(image.full || image.thumb);
+  if (nu) nu.original = image.original || image; // giữ bản trước khi sửa để "Restore original"
+  return nu;
+}
 
 /** Ảnh đã lưu theo đường dẫn. Trả ảnh mới (chưa lưu) hoặc null. */
 export async function editStoredImage(path) {
@@ -236,7 +240,30 @@ export async function editSavedPhoto(table, row, kind = 'photo') {
   const image = await editStoredImage(row.image_path || row.thumbnail_path);
   if (!image) return null;
   const paths = await Images.save(kind, crypto.randomUUID(), image);
-  const next = { ...Store.editable(row), image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath };
+  // Bản gốc (trước lần sửa đầu tiên) ghi lại trên dòng để "Restore original"; sửa tiếp thì giữ bản gốc cũ.
+  const keep = hasOriginal(row);
+  const next = {
+    ...Store.editable(row), image_path: paths.imagePath, thumbnail_path: paths.thumbnailPath,
+    original_image_path: keep ? row.original_image_path : row.image_path || null,
+    original_thumbnail_path: keep ? row.original_thumbnail_path : row.thumbnail_path || null,
+  };
+  if (table === 'photos') Object.assign(next, { crop_offset_x: 0, crop_offset_y: 0, crop_scale: 1 });
+  await Store.save(table, next);
+  return next;
+}
+
+/** Dòng ảnh đã được sửa và còn giữ bản gốc. */
+export function hasOriginal(row) {
+  return !!(row && (row.original_image_path || row.original_thumbnail_path));
+}
+
+/** Đưa ảnh của dòng về bản gốc (file gốc vẫn còn trong kho) và lưu ngay. Trả dòng mới. */
+export async function restoreSavedPhoto(table, row) {
+  if (!hasOriginal(row)) return null;
+  const next = {
+    ...Store.editable(row), image_path: row.original_image_path || null, thumbnail_path: row.original_thumbnail_path || row.original_image_path,
+    original_image_path: null, original_thumbnail_path: null,
+  };
   if (table === 'photos') Object.assign(next, { crop_offset_x: 0, crop_offset_y: 0, crop_scale: 1 });
   await Store.save(table, next);
   return next;
