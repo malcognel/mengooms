@@ -21,9 +21,9 @@
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
-import { Prefs } from '../core/prefs.js?v=83749de362';
-import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=83749de362';
-import { formInfo } from './forms.js?v=83749de362';
+import { Prefs } from '../core/prefs.js?v=5aae02d4f5';
+import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=5aae02d4f5';
+import { formInfo } from './forms.js?v=5aae02d4f5';
 
 const KEY = 'glazeUsageRules';
 const RULES_VERSION = 2;

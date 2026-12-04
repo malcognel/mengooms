@@ -1,5 +1,5 @@
 /* Reset, typography, app shell (sidebar / topbar / drawer) and page-level primitives. */
-@import url("tokens.css?v=83749de362");
+@import url("tokens.css?v=5aae02d4f5");
 
 *,
 *::before,
@@ -14,6 +14,7 @@ body {
   min-height: 100dvh;
 }
 body.sheet-open, body.lightbox-open { overflow: hidden; }
+html:has(body.lightbox-open) { overflow: hidden; overscroll-behavior: none; } /* khóa cả khung nhìn khi xem ảnh */
 [hidden], .hidden { display: none !important; }
 
 button:focus-visible, a:focus-visible, input:focus-visible,

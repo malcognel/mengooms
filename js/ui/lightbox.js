@@ -1,7 +1,7 @@
 // Full-screen photo viewer dạng carousel: lướt ngang (vuốt trên điện thoại, cuộn ngang trên máy tính), mũi tên, phím, bấm nền để đóng.
-import { Images } from '../core/images.js?v=83749de362';
-import { icon } from './icons.js?v=83749de362';
-import { esc } from '../core/dom.js?v=83749de362';
+import { Images } from '../core/images.js?v=5aae02d4f5';
+import { icon } from './icons.js?v=5aae02d4f5';
+import { esc } from '../core/dom.js?v=5aae02d4f5';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
@@ -25,7 +25,14 @@ export async function openLightbox(paths, start = 0) {
   document.body.classList.add('lightbox-open'); // khóa cuộn trang phía sau
   const track = box.querySelector('.lightbox-track');
   const count = box.querySelector('.lightbox-count');
-  const close = () => { box.remove(); document.body.classList.remove('lightbox-open'); document.removeEventListener('keydown', onKey, true); };
+  // Chặn con lăn ở mức tài liệu (pha capture), kể cả khi sự kiện không rơi đúng vào khung xem ảnh.
+  const blockScroll = (e) => { if (e.cancelable) e.preventDefault(); };
+  document.addEventListener('wheel', blockScroll, { passive: false, capture: true });
+  const close = () => {
+    box.remove(); document.body.classList.remove('lightbox-open');
+    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('wheel', blockScroll, true);
+  };
   const show = () => { if (count) count.textContent = `${i + 1}/${urls.length}`; };
   // Trong lúc đang trượt do mũi tên/phím, bỏ qua sự kiện scroll để số thứ tự không nhảy theo vị trí giữa đường.
   let sliding = null;
