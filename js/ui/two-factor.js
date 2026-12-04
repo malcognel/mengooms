@@ -1,10 +1,10 @@
 // Two-step verification screens: set it up with an authenticator app (Google Authenticator and similar),
 // turn it off, and get new recovery codes. The codes are checked in this browser; see js/mock/totp.js.
-import { esc } from '../core/dom.js?v=c59693ad60';
-import { Auth } from '../core/auth.js?v=c59693ad60';
-import { server } from '../mock/server.js?v=c59693ad60';
-import { qrSvg } from './qr.js?v=c59693ad60';
-import { openSheet, toast } from './overlay.js?v=c59693ad60';
+import { esc } from '../core/dom.js?v=e886824da6';
+import { Auth } from '../core/auth.js?v=e886824da6';
+import { server } from '../mock/server.js?v=e886824da6';
+import { qrSvg } from './qr.js?v=e886824da6';
+import { openSheet, toast } from './overlay.js?v=e886824da6';
 
 const groups = (secret) => secret.replace(/(.{4})/g, '$1 ').trim();
 
@@ -42,7 +42,7 @@ function setup() {
     let phase = 'scan';
     let on = false;
     openSheet({
-      title: 'Two-Step Verification', confirmLabel: 'Turn On', size: 'large',
+      title: 'Two-Step Verification', confirmLabel: 'Turn On', confirmDiscard: false, size: 'large',
       body: '<div class="loading"><div class="spinner"></div></div>',
       async onMount(el, sheet) {
         sheet.setConfirmEnabled(false);
@@ -94,7 +94,7 @@ function manage(status) {
     let changed = false;
     let phase = 'ask';
     openSheet({
-      title: 'Two-Step Verification', confirmLabel: 'Turn Off', size: 'large',
+      title: 'Two-Step Verification', confirmLabel: 'Turn Off', confirmDiscard: false, size: 'large',
       body: `<div class="field-group">
         <div class="callout"><span><strong>Two-step verification is on</strong>
           <span class="caption">${status.recovery_left} recovery code${status.recovery_left === 1 ? '' : 's'} left.</span></span></div>

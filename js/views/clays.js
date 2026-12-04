@@ -1,21 +1,21 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=c59693ad60';
-import { esc } from '../core/dom.js?v=c59693ad60';
-import { Store } from '../core/store.js?v=c59693ad60';
-import { Images } from '../core/images.js?v=c59693ad60';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=c59693ad60';
-import { Library } from '../data/library.js?v=c59693ad60';
-import { icon } from '../ui/icons.js?v=c59693ad60';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=c59693ad60';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=c59693ad60';
-import { Records } from '../data/records.js?v=c59693ad60';
-import { Firing } from '../data/firing.js?v=c59693ad60';
-import { LibrarySheets } from './library-sheets.js?v=c59693ad60';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=c59693ad60';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=c59693ad60';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c59693ad60';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=c59693ad60';
-import { duplicateClay } from './piece-actions.js?v=c59693ad60';
+import { Money, Pack } from '../core/money.js?v=e886824da6';
+import { esc } from '../core/dom.js?v=e886824da6';
+import { Store } from '../core/store.js?v=e886824da6';
+import { Images } from '../core/images.js?v=e886824da6';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=e886824da6';
+import { Library } from '../data/library.js?v=e886824da6';
+import { icon } from '../ui/icons.js?v=e886824da6';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=e886824da6';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=e886824da6';
+import { Records } from '../data/records.js?v=e886824da6';
+import { Firing } from '../data/firing.js?v=e886824da6';
+import { LibrarySheets } from './library-sheets.js?v=e886824da6';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=e886824da6';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=e886824da6';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e886824da6';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=e886824da6';
+import { duplicateClay } from './piece-actions.js?v=e886824da6';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -70,7 +70,7 @@ function filterSheet() {
   const same = (list) => list.map((x) => [x, x]);
   const types = [...new Set([...CLAY_TYPES, ...clays.map((c) => c.clay_type)])].filter(Boolean).filter((t) => clays.some((c) => c.clay_type === t));
   openSheet({
-    title: 'Filter Clays', confirmLabel: 'Apply', size: 'compact',
+    title: 'Filter Clays', confirmLabel: 'Apply', confirmDiscard: false, size: 'compact',
     body: `<div class="group">
         ${sel('cf-brand', 'Brand', 'brand', same(uniq(clays.map((c) => c.brand))))}
         ${sel('cf-type', 'Clay Type', 'clayType', same(types))}

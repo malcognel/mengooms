@@ -1,10 +1,10 @@
 // Trình sửa ảnh dùng chung (2026-12-04): cắt thật (crop), xoay 90°, lật, sáng, tương phản, bão hòa.
 // editPhoto(file) mở một sheet và trả về File đã sửa (JPEG). "Use original" hoặc đóng sheet thì trả lại file gốc.
 // Cắt thật: ảnh lưu ra là ảnh đã sửa, phần đã cắt bỏ không lấy lại được.
-import { openSheet } from './overlay.js?v=c59693ad60';
-import { esc } from '../core/dom.js?v=c59693ad60';
-import { Images } from '../core/images.js?v=c59693ad60';
-import { Store } from '../core/store.js?v=c59693ad60';
+import { openSheet } from './overlay.js?v=e886824da6';
+import { esc } from '../core/dom.js?v=e886824da6';
+import { Images } from '../core/images.js?v=e886824da6';
+import { Store } from '../core/store.js?v=e886824da6';
 
 const MAX_EDGE = 2400;   // cạnh dài tối đa của ảnh làm việc (giữ bộ nhớ vừa phải trên điện thoại)
 const MIN_CROP = 24;     // cạnh nhỏ nhất của khung cắt, tính bằng px trên màn hình
@@ -66,7 +66,7 @@ export async function editPhoto(file) {
   const finish = (v) => { if (done) return; done = true; URL.revokeObjectURL(url); resolveFn(v); };
 
   const sheetOpts = {
-    title: 'Edit Photo', confirmLabel: 'Done', cancelLabel: 'Use original', size: 'large',
+    title: 'Edit Photo', confirmLabel: 'Done', cancelLabel: 'Use original', size: 'large', confirmDiscard: false,
     body: `<div class="pe">
       <div class="pe-stage"><canvas class="pe-canvas"></canvas><div class="pe-crop" hidden>
         <i class="pe-h" data-c="nw"></i><i class="pe-h" data-c="ne"></i><i class="pe-h" data-c="sw"></i><i class="pe-h" data-c="se"></i></div></div>

@@ -1,7 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=c59693ad60';
-import { icon } from './icons.js?v=c59693ad60';
-import { Images } from '../core/images.js?v=c59693ad60';
+import { esc } from '../core/dom.js?v=e886824da6';
+import { icon } from './icons.js?v=e886824da6';
+import { Images } from '../core/images.js?v=e886824da6';
 
 const sheets = [];
 let activeMenu = null;
@@ -14,7 +14,7 @@ let toastTimer = null;
  */
 export function openSheet({
   title, body, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel, onMount,
-  size = 'medium', extraHeader = '', autofocus = true,
+  size = 'medium', extraHeader = '', autofocus = true, confirmDiscard = true,
 }) {
   const backdrop = document.createElement('div');
   backdrop.className = 'sheet-backdrop';
@@ -36,6 +36,16 @@ export function openSheet({
   const el = backdrop.querySelector('.sheet');
   const confirmBtn = el.querySelector('.sheet-confirm');
   const cancelBtn = el.querySelector('.sheet-cancel');
+  // Theo dõi thay đổi: người dùng gõ, chọn (input, change) hoặc nội dung tự vẽ lại sau khi mở (thêm ảnh, lớp men...).
+  let dirty = false, asking = false;
+  el.addEventListener('input', () => { dirty = true; }, true);
+  el.addEventListener('change', () => { dirty = true; }, true);
+  // Nội dung đổi (thêm ảnh, thêm lớp men...) chỉ tính là thay đổi khi người dùng đã bấm hoặc gõ trong sheet; vẽ lại tự động (tải dữ liệu, ảnh lỗi) thì không.
+  let touched = false;
+  const touch = () => { touched = true; };
+  el.addEventListener('pointerdown', touch, true);
+  el.addEventListener('keydown', touch, true);
+  new MutationObserver(() => { if (touched) dirty = true; }).observe(el.querySelector('.sheet-body'), { childList: true, subtree: true });
 
   const handle = {
     el,
@@ -46,6 +56,19 @@ export function openSheet({
       if (!sheets.length) document.body.classList.remove('sheet-open');
     },
     cancel() { onCancel?.(handle); handle.close(); },
+    /**
+     * Đóng do bấm ra ngoài hoặc Esc (dễ bấm nhầm): sheet có nút xác nhận mà đã có thay đổi thì hỏi trước khi bỏ.
+     * Nút Cancel trong sheet là chủ ý nên đóng thẳng.
+     */
+    async requestCancel() {
+      if (!confirmDiscard || !confirmBtn || !dirty || asking || confirmBtn.classList.contains('is-busy')) { handle.cancel(); return; }
+      asking = true;
+      const ask = confirmDialog('Discard changes?', 'What you entered will be lost.', 'Discard', true);
+      document.querySelector('.alert-backdrop .role-cancel')?.focus(); // Enter nhầm thì giữ lại, không bỏ
+      const ok = await ask;
+      asking = false;
+      if (ok && sheets.includes(handle)) handle.cancel();
+    },
     setConfirmEnabled(on) { if (confirmBtn) confirmBtn.disabled = !on; },
     setConfirmLabel(text) { if (confirmBtn) confirmBtn.textContent = text; },
     setCancelLabel(text) { cancelBtn.textContent = text; },
@@ -58,7 +81,7 @@ export function openSheet({
   sheets.push(handle);
 
   cancelBtn.onclick = () => handle.cancel();
-  backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) handle.cancel(); });
+  backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop && !activeMenu) handle.requestCancel(); }); // đang mở menu thì bấm ra ngoài chỉ đóng menu
   if (confirmBtn) {
     confirmBtn.onclick = async () => {
       if (confirmBtn.disabled) return;
@@ -164,7 +187,7 @@ export function openMenu(anchor, sections, { align = 'right', search } = {}) {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); const first = visible()[0]; if (first) pick(first); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); visible()[0]?.focus(); }
-      else if (e.key === 'Escape') { e.preventDefault(); closeMenu(); anchor.focus?.(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); anchor.focus?.(); }
     });
   }
 
@@ -282,5 +305,5 @@ document.addEventListener('keydown', (e) => {
   if (activeMenu) { closeMenu(); return; }
   const alertEl = document.querySelector('.alert-backdrop');
   if (alertEl) { alertEl.querySelector('.role-cancel')?.click(); return; }
-  topSheet()?.cancel();
+  topSheet()?.requestCancel();
 });
