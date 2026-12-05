@@ -1,9 +1,9 @@
 // Accounts for the in-browser backend: login id + password, roles, disabling, admin rules.
 // Everything lives in this browser's IndexedDB, so it separates people who share one browser but is not
 // a security boundary against someone who opens the developer tools.
-import { idb } from './idb.js?v=c26e1db04f';
-import { HttpError } from './errors.js?v=c26e1db04f';
-import { newSecret, verifyCode, otpauthUri, newRecoveryCodes, normalizeRecovery } from './totp.js?v=c26e1db04f';
+import { idb } from './idb.js?v=871c6ddef1';
+import { HttpError } from './errors.js?v=871c6ddef1';
+import { newSecret, verifyCode, otpauthUri, newRecoveryCodes, normalizeRecovery } from './totp.js?v=871c6ddef1';
 
 const USERS = '__users';
 const SETTINGS = '__settings';

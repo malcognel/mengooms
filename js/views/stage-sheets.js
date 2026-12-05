@@ -1,22 +1,23 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=c26e1db04f';
-import { esc } from '../core/dom.js?v=c26e1db04f';
-import { Store } from '../core/store.js?v=c26e1db04f';
-import { Images } from '../core/images.js?v=c26e1db04f';
-import { Records, uuid } from '../data/records.js?v=c26e1db04f';
-import { Library } from '../data/library.js?v=c26e1db04f';
-import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs } from '../data/derive.js?v=c26e1db04f';
+import { Money } from '../core/money.js?v=871c6ddef1';
+import { esc } from '../core/dom.js?v=871c6ddef1';
+import { Store } from '../core/store.js?v=871c6ddef1';
+import { Images } from '../core/images.js?v=871c6ddef1';
+import { Records, uuid } from '../data/records.js?v=871c6ddef1';
+import { Library } from '../data/library.js?v=871c6ddef1';
+import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=871c6ddef1';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=c26e1db04f';
-import { icon } from '../ui/icons.js?v=c26e1db04f';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=c26e1db04f';
-import { editPendingImage } from '../ui/photo-editor.js?v=c26e1db04f';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=c26e1db04f';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=c26e1db04f';
-import { LibrarySheets } from './library-sheets.js?v=c26e1db04f';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=c26e1db04f';
+} from '../data/constants.js?v=871c6ddef1';
+import { icon } from '../ui/icons.js?v=871c6ddef1';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=871c6ddef1';
+import { editPendingImage } from '../ui/photo-editor.js?v=871c6ddef1';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=871c6ddef1';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=871c6ddef1';
+import { LibrarySheets } from './library-sheets.js?v=871c6ddef1';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=871c6ddef1';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -44,6 +45,28 @@ export async function savePhoto(image, link) {
   await Store.save('photos', rec);
   return rec;
 }
+
+/** Menu chọn test tile để nhập lớp men. onPick(layers, tile): layers có dạng L, bỏ lớp mà men không còn trong thư viện. */
+async function pickTileLayers(anchor, glazes, onPick) {
+  const ctx = await glazeContext();
+  if (!anchor.isConnected) return;
+  const tiles = ctx.test_tiles.filter((t) => tileLayers(t).length).sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'));
+  if (!tiles.length) { toast('No test tiles with glazes yet.'); return; }
+  const toL = (t) => tileLayers(t).map((l) => {
+    const name = String(l.glaze_name || '').trim().toLowerCase();
+    const g = (l.glaze_id && glazes.find((x) => x.id === l.glaze_id)) || (name && glazes.find((x) => String(x.name || '').trim().toLowerCase() === name));
+    return g ? { glaze: g, location: l.location || 'All Over', method: l.method || 'Brush', dip: Number(l.dip_time_seconds) || 3, coats: Number(l.coats) || 1, notes: l.notes || '', result: '', image: null } : null;
+  }).filter(Boolean);
+  openMenu(anchor, [{ title: 'Import from a test tile', items: tiles.map((t) => ({
+    label: tileTitle(t), sublabel: [t.clay_body, t.cone_temp].filter(Boolean).join(' · '), thumb: photoPath(tilePhotos(t, ctx)[0]) || '',
+    onSelect: () => {
+      const layers = toL(t);
+      if (!layers.length) { toast("None of this tile's glazes are in your glaze library."); return; }
+      onPick(layers, t, tileLayers(t).length - layers.length);
+    },
+  })) }], { align: 'left' });
+}
+const importRow = (id) => `<div class="group" style="margin-bottom:10px"><div class="row"><button type="button" class="link-btn" id="${id}">${icon('download', 16)}<span>Import from a test tile</span></button></div></div>`;
 
 const maxSeq = (apps) => apps.reduce((m, a) => Math.max(m, a.sequence || 0), 0);
 
@@ -313,24 +336,37 @@ export const StageSheets = {
       const r = sheet.el.querySelector('#ag-root');
       r.innerHTML = `
         ${lastName ? `<div class="ss-note ss-note--ok">${icon('check', 14)}<span><strong>Added: ${esc(lastName)}</strong><br>Layer ${seq} saved. Add another layer below or tap Skip to finish.</span></div>` : ''}
+        ${importRow('ag-import')}
         ${layerFormHtml(L, libs.glazes, { coneOf: project.cone_temp, withResult: true, photoLabel: 'Result Photo' })}
         <div class="section-footer">You can add the result later after the piece comes out of the kiln.</div>`;
       bindLayerForm(r, L, libs.glazes, draw);
+      const imp = r.querySelector('#ag-import');
+      imp.onclick = () => pickTileLayers(imp, libs.glazes, async (layers, tile, skipped) => {
+        sheet.setBusy(true);
+        let done = 0;
+        try { for (const l of layers) { await saveLayer(l); done += 1; } } catch (e) {
+          toast(`Could not save: ${e.message}. ${done} layer${done === 1 ? '' : 's'} already added.`, 5000);
+        }
+        sheet.setBusy(false);
+        if (done) lastName = `${done} layer${done === 1 ? '' : 's'} from ${tileTitle(tile)}${skipped ? ` (${skipped} skipped: glaze not in your library)` : ''}`;
+        draw();
+      });
       sheet.setConfirmEnabled(!!L.glaze);
       sheet.el.querySelector('#ag-next').disabled = !L.glaze;
       sheet.setCancelLabel(added ? 'Skip' : 'Cancel');
     };
-    const save = async () => {
-      const rec = layerRecord(L, { project_id: project.id }, ++seq);
-      rec.result = L.result.trim();
+    const saveLayer = async (Lx) => {
+      const rec = layerRecord(Lx, { project_id: project.id }, ++seq);
+      rec.result = Lx.result.trim();
       await Store.save('glaze_applications', rec);
-      if (L.image) await savePhoto(L.image, { project_id: project.id, glaze_application_id: rec.id, category: 'Glazed' });
+      if (Lx.image) await savePhoto(Lx.image, { project_id: project.id, glaze_application_id: rec.id, category: 'Glazed' });
       if (added === 0 && sortIndex(libs.stages, projectStage(entries) || 'Project') < sortIndex(libs.stages, 'Glazing')) {
         await Store.save('stage_entries', Records.stageEntry({ project_id: project.id, stage: 'Glazing' }));
       }
       added += 1;
-      lastName = L.glaze.name;
+      lastName = Lx.glaze.name;
     };
+    const save = () => saveLayer(L);
     sheet = openSheet({
       title: 'Add Glaze', confirmLabel: 'Add', size: 'large', body: '<div id="ag-root"></div>',
       extraHeader: '<button type="button" class="sheet-btn" id="ag-next">Add &amp; Next</button>',
@@ -556,33 +592,42 @@ export const StageSheets = {
           <div class="row"><span class="grow">Apply to All Items</span>${toggle('cg-all', st.all)}</div>
           ${st.all ? '' : items.map((i) => `<label class="row"><input type="checkbox" data-item="${i.id}" ${st.selected.has(i.id) ? 'checked' : ''}><span class="grow">Item ${i.item_index + 1}</span></label>`).join('')}
         </div><div class="section-footer">${st.all ? 'Glaze will be added to the entire collection.' : 'Glaze will be added to selected items only.'}</div></div>`}
+        ${importRow('cg-import')}
         ${layerFormHtml(L, libs.glazes, { coneOf: col.cone_temp, withResult: true, photoLabel: 'Result (after firing)' })}
         <div class="section-footer">Optional: add or update the result later by tapping the glaze card.</div>`;
       bindLayerForm(r, L, libs.glazes, draw);
+      const imp = r.querySelector('#cg-import');
+      imp.onclick = () => {
+        if (!item && !st.all && !st.selected.size) { toast('Select the items first.'); return; }
+        pickTileLayers(imp, libs.glazes, (layers) => confirmWith(sheet, () => saveLayers(layers), () => { sheet.close(); onDone?.(); }));
+      };
       const all = r.querySelector('#cg-all');
       if (all) all.onchange = () => { st.all = all.checked; draw(); };
       r.querySelectorAll('[data-item]').forEach((cb) => { cb.onchange = () => { if (cb.checked) st.selected.add(cb.dataset.item); else st.selected.delete(cb.dataset.item); draw(); }; });
       sheet.setConfirmEnabled(!!L.glaze && (!!item || st.all || st.selected.size > 0));
     };
-    sheet = openSheet({
-      title: item ? `Item ${item.item_index + 1} Glaze` : 'Add Glaze', confirmLabel: 'Add', size: 'large', body: '<div id="cg-root"></div>',
-      onConfirm: (h) => confirmWith(h, async () => {
+    const saveLayers = async (layers) => {
         const glazingIdx = sortIndex(libs.stages, 'Glazing');
         const fallback = projectStage(entries) || 'Project';
         const targets = item ? [item] : st.all ? [] : items.filter((i) => st.selected.has(i.id));
-        const saveOne = async (link, seq) => {
-          const rec = layerRecord(L, link, seq);
-          rec.result = L.result.trim();
+        const saveOne = async (Lx, link, seq) => {
+          const rec = layerRecord(Lx, link, seq);
+          rec.result = Lx.result.trim();
           await Store.save('glaze_applications', rec);
-          if (L.image) await savePhoto(L.image, { collection_id: col.id, glaze_application_id: rec.id, category: 'Glazed' });
+          if (Lx.image) await savePhoto(Lx.image, { collection_id: col.id, glaze_application_id: rec.id, category: 'Glazed' });
         };
-        if (!targets.length) await saveOne({ collection_id: col.id }, maxSeq(apps.filter((a) => !a.collection_item_id)) + 1);
-        else for (const i of targets) await saveOne({ collection_item_id: i.id }, maxSeq(apps.filter((a) => a.collection_item_id === i.id)) + 1);
+        for (let k = 0; k < layers.length; k++) {
+          if (!targets.length) await saveOne(layers[k], { collection_id: col.id }, maxSeq(apps.filter((a) => !a.collection_item_id)) + 1 + k);
+          else for (const i of targets) await saveOne(layers[k], { collection_item_id: i.id }, maxSeq(apps.filter((a) => a.collection_item_id === i.id)) + 1 + k);
+        }
         for (const i of targets.length ? targets : items) {
           if (sortIndex(libs.stages, i.stage || fallback) < glazingIdx) await Store.save('collection_items', { ...Store.editable(i), stage: 'Glazing' });
         }
         if (!item && sortIndex(libs.stages, fallback) < glazingIdx) await Store.save('stage_entries', Records.stageEntry({ collection_id: col.id, stage: 'Glazing' }));
-      }, onDone),
+    };
+    sheet = openSheet({
+      title: item ? `Item ${item.item_index + 1} Glaze` : 'Add Glaze', confirmLabel: 'Add', size: 'large', body: '<div id="cg-root"></div>',
+      onConfirm: (h) => confirmWith(h, () => saveLayers([L]), onDone),
     });
     draw();
   },
