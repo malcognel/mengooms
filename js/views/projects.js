@@ -1,28 +1,30 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=a93610545f';
-import { Store } from '../core/store.js?v=a93610545f';
-import { bindQuickRename } from '../ui/quick-rename.js?v=a93610545f';
-import { Router } from '../core/router.js?v=a93610545f';
-import { Images } from '../core/images.js?v=a93610545f';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=a93610545f';
-import { Library } from '../data/library.js?v=a93610545f';
+import { esc, debounce } from '../core/dom.js?v=1a136daaba';
+import { Store } from '../core/store.js?v=1a136daaba';
+import { bindQuickRename } from '../ui/quick-rename.js?v=1a136daaba';
+import { Router } from '../core/router.js?v=1a136daaba';
+import { Images } from '../core/images.js?v=1a136daaba';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=1a136daaba';
+import { Library } from '../data/library.js?v=1a136daaba';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=a93610545f';
-import { icon } from '../ui/icons.js?v=a93610545f';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=a93610545f';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a93610545f';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=a93610545f';
-import { StageSheets } from './stage-sheets.js?v=a93610545f';
-import { openQuickEdit } from './piece-quick-edit.js?v=a93610545f';
-import { openCombineSheet } from './combine-sheet.js?v=a93610545f';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=a93610545f';
-import { matChip } from '../ui/mat-chips.js?v=a93610545f';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=a93610545f';
+} from '../data/derive.js?v=1a136daaba';
+import { icon } from '../ui/icons.js?v=1a136daaba';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=1a136daaba';
+import { FiringCost } from '../data/firing-cost.js?v=1a136daaba';
+import { Records } from '../data/records.js?v=1a136daaba';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=1a136daaba';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=1a136daaba';
+import { StageSheets } from './stage-sheets.js?v=1a136daaba';
+import { openQuickEdit } from './piece-quick-edit.js?v=1a136daaba';
+import { openCombineSheet } from './combine-sheet.js?v=1a136daaba';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=1a136daaba';
+import { matChip } from '../ui/mat-chips.js?v=1a136daaba';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=1a136daaba';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=a93610545f';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=1a136daaba';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -54,7 +56,7 @@ const glazeNames = (apps) => apps.map((a) => ctx.glazesById[a.glaze_id]?.name).f
 function entries() {
   const rows = [
     ...ctx.projects.map((rec) => ({ kind: 'project', rec })),
-    ...(state.combine ? [] : ctx.collections.map((rec) => ({ kind: 'collection', rec }))),
+    ...ctx.collections.map((rec) => ({ kind: 'collection', rec })),
   ];
   const nm = (e) => String(e.rec.name || '');
   const cmp = {
@@ -251,9 +253,16 @@ function draw() {
   bind();
 }
 
+/** Thẻ đang hiện theo chip, tìm kiếm và bộ lọc. */
+const visibleEntries = () => entries().filter((e) => matchesChip(e) && matchesSearch(e) && matchesFilters(e));
+
 function drawList() {
   const box = host.querySelector('#pj-list');
-  const list = entries().filter((e) => matchesChip(e) && matchesSearch(e) && matchesFilters(e));
+  const list = visibleEntries();
+  if (state.combine) { // bộ lọc hoặc tìm kiếm đổi thì bỏ các thẻ đang ẩn khỏi lựa chọn
+    const vis = new Set(list.map((e) => e.rec.id));
+    state.selected = new Set([...state.selected].filter((id) => vis.has(id)));
+  }
   const filtered = state.search || activeFilterCount() || state.chip !== 'all';
   box.innerHTML = list.length
     ? `<div class="pj-grid ${pjLayout.get() !== 'list' ? 'pj-grid--big' : ''} ${pjLayout.get() === 'feed' ? 'pj-grid--feed' : ''}">${list.map(cardHtml).join('')}</div>`
@@ -302,7 +311,11 @@ function quickEdit(kind, rec) {
   return openQuickEdit({ kind, rec, getCtx: () => ctx, reload, table: tableOf(kind) });
 }
 
+const isShared = (rec) => !!(rec?.is_shared_with_me || rec?.is_shared_only);
+
 function toggleSelected(id) {
+  const rec = ctx.projectsById[id] || ctx.collectionsById[id];
+  if (isShared(rec)) { toast('Shared pieces cannot be changed in bulk'); return; }
   if (state.selected.has(id)) state.selected.delete(id); else state.selected.add(id);
   drawList();
   drawCombineBar();
@@ -358,7 +371,7 @@ function bind() {
       { label: 'New Piece', onSelect: () => Router.navigate('#new-project') },
       { label: 'New Collection', onSelect: () => Router.navigate('#new-collection') },
     ] },
-    { items: [{ label: 'Combine into Collection', onSelect: () => { state.combine = true; state.selected = new Set(); draw(); } }] },
+    { items: [{ label: 'Select Multiple', onSelect: () => { state.combine = true; state.selected = new Set(); draw(); } }] },
   ]);
   drawCombineBar();
   host.querySelector('#pj-filter').onclick = filterSheet;
@@ -391,13 +404,104 @@ function drawCombineBar() {
   }
   const n = state.selected.size;
   bar.innerHTML = `<button type="button" class="btn btn-secondary btn-sm" id="pj-cb-cancel">Cancel</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="pj-cb-all">${n && n && n >= visibleEntries().filter((e) => !isShared(e.rec)).length ? 'None' : 'All'}</button>
     <span>${n} selected</span>
-    <button type="button" class="btn btn-primary btn-sm" id="pj-cb-go" ${n >= 2 ? '' : 'disabled'}>Combine</button>`;
+    <button type="button" class="btn btn-primary btn-sm" id="pj-cb-go" ${n ? '' : 'disabled'} aria-haspopup="menu">Actions</button>`;
   bar.querySelector('#pj-cb-cancel').onclick = () => { endCombine(); draw(); };
-  bar.querySelector('#pj-cb-go').onclick = () => {
-    const picked = [...state.selected].map((id) => ctx.projectsById[id]).filter(Boolean);
-    openCombineSheet(picked, ctx, stages, () => { endCombine(); });
+  bar.querySelector('#pj-cb-all').onclick = () => {
+    const ids = visibleEntries().filter((e) => !isShared(e.rec)).map((e) => e.rec.id);
+    state.selected = state.selected.size >= ids.length ? new Set() : new Set(ids);
+    drawList(); drawCombineBar();
   };
+  bar.querySelector('#pj-cb-go').onclick = (e) => bulkMenu(e.currentTarget);
+}
+
+// ---------- Thao tác hàng loạt (2026-12-05) ----------
+/** Các món và collection đang chọn mà cậu sửa được (bản chia sẻ của người khác thì bỏ). */
+function pickedEntries() {
+  return [...state.selected].map((id) => (ctx.projectsById[id] ? { kind: 'project', rec: ctx.projectsById[id] } : ctx.collectionsById[id] ? { kind: 'collection', rec: ctx.collectionsById[id] } : null))
+    .filter((x) => x && !x.rec.is_shared_with_me && !x.rec.is_shared_only);
+}
+
+async function bulkPatch(patch, label) {
+  const list = pickedEntries();
+  if (!list.length) { toast('Nothing to change'); return; }
+  let done = 0;
+  try {
+    for (const { kind, rec } of list) { await Store.save(tableOf(kind), { ...Store.editable(rec), ...patch }); done += 1; }
+    toast(`${label}: ${done} item${done === 1 ? '' : 's'}`);
+  } catch (e) { toast(`Changed ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 5000); }
+  await reload();
+}
+
+async function bulkDelete() {
+  const list = pickedEntries();
+  if (!list.length) return;
+  if (!(await confirmDialog(`Delete ${list.length} item${list.length === 1 ? '' : 's'}?`, 'Each piece or collection and all its photos, glazes, and stage history will be permanently deleted. This cannot be undone.', 'Delete', true))) return;
+  let done = 0;
+  try { for (const { kind, rec } of list) { await deleteSilently(kind, rec); done += 1; } toast(`Deleted ${done}`); } catch (e) { toast(`Deleted ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 5000); }
+  endCombine();
+  await reload();
+}
+
+/**
+ * Thêm men cho cả nhóm: mở sheet Add Glaze cho món đầu tiên, rồi chép các lớp mới sang những món còn lại.
+ * Collection chép vào men cấp collection.
+ */
+const tkey = (t) => (t.kind === 'project' ? 'project_id' : 'collection_id');
+
+async function bulkAddGlaze() {
+  const list = pickedEntries();
+  if (!list.length) return;
+  const [first, ...rest] = list;
+  const key = first.kind === 'project' ? 'project_id' : 'collection_id';
+  const layersOf = async (rec) => (await Store.list('glaze_applications')).filter((a) => a[key] === rec.id && !a.collection_item_id);
+  const before = new Set((await layersOf(first.rec)).map((a) => a.id));
+  const copied = new Set(); // "<đích>|<lớp>" đã chép xong, để gọi onDone lần nữa không chép trùng
+  const glazingIdx = sortIndex(stages, 'Glazing');
+  const onDone = async () => {
+    try {
+      const fresh = (await layersOf(first.rec)).filter((a) => !before.has(a.id)).sort((a, b) => a.sequence - b.sequence);
+      let n = 0;
+      for (const t of rest) {
+        const tk = t.kind === 'project' ? 'project_id' : 'collection_id';
+        let seq = (await Store.list('glaze_applications')).filter((a) => a[tk] === t.rec.id && !a.collection_item_id).reduce((m, a) => Math.max(m, a.sequence || 0), 0);
+        for (const a of fresh) {
+          const key = `${t.rec.id}|${a.id}`;
+          if (copied.has(key)) continue;
+          seq += 1;
+          await Store.save('glaze_applications', Records.glazeApplication({ ...a, result: '', project_id: t.kind === 'project' ? t.rec.id : null, collection_id: t.kind === 'collection' ? t.rec.id : null, collection_item_id: null, sequence: seq }));
+          copied.add(key);
+          n += 1;
+        }
+        // Như Add Glaze: món chưa tới Glazing thì chuyển sang Glazing.
+        if (fresh.length) {
+          const cur = t.kind === 'project' ? stageOfProject(t.rec) : entryStage(t.rec);
+          if (sortIndex(stages, cur || 'Project') < glazingIdx) await Store.save('stage_entries', Records.stageEntry({ [tkey(t)]: t.rec.id, stage: 'Glazing' }));
+        }
+      }
+      if (n) toast(`Glaze copied to ${rest.length} more item${rest.length === 1 ? '' : 's'}`);
+    } catch (e) { toast(`Could not copy to the others: ${e.message || 'error'}`, 5000); }
+    await reload();
+  };
+  if (first.kind === 'project') await StageSheets.addGlaze(first.rec, onDone); else await StageSheets.addCollectionGlaze(first.rec, {}, onDone);
+}
+
+function bulkMenu(anchor) {
+  const list = pickedEntries();
+  const providers = FiringCost.providers();
+  const projects = list.filter((x) => x.kind === 'project').map((x) => x.rec);
+  const sections = [
+    { title: 'Firing', items: [
+      { label: 'Single firing (glaze only)', onSelect: () => bulkPatch({ single_fire: true }, 'Single firing on') },
+      { label: 'Bisque + glaze firing', onSelect: () => bulkPatch({ single_fire: false }, 'Two firings on') },
+      ...(providers.length > 1 ? providers.map((p) => ({ label: `Provider: ${p.name}`, onSelect: () => bulkPatch({ firing_provider_id: p.id }, `Provider ${p.name}`) })) : []),
+    ] },
+    { items: [{ label: 'Add Glaze to all', onSelect: bulkAddGlaze }] },
+    ...(projects.length >= 2 ? [{ items: [{ label: 'Combine into Collection', onSelect: () => openCombineSheet(projects, ctx, stages, () => { endCombine(); }) }] }] : []),
+    { items: [{ label: 'Delete', destructive: true, onSelect: bulkDelete }] },
+  ];
+  openMenu(anchor, sections);
 }
 
 function filterSheet() {
