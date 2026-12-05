@@ -132,6 +132,8 @@ Còn dở hoặc chưa kiểm:
 - **Ví dụ tính trong Settings (2026-12-03):** Glaze Usage Rules có mục "Ví dụ tính từng bước" bằng tiếng Việt, tính lại ngay theo số đang gõ. Cột % lost đang 0 là có chủ ý (bảng số của cậu đã là lượng dùng thực tế).
 - **Sửa lớp men trong Test Tile (2026-12-03):** nút bút chì ở từng lớp trong form New/Edit Test Tile, mở popup sửa riêng lớp đó. Đã kiểm trên localhost, kể cả lưu cả tile sau khi sửa. Danh sách "Added Glazes" trong sheet Add Glaze Layer cũng có bút chì (dùng chung cho Test Tile, New Piece, New Collection).
 
+**2026-12-05 (cuối phiên, đã đẩy GitHub tới 506dab0):** popup sửa nhanh món, kéo thả/Duplicate lớp men, icon method, carousel Test Tile, Est. capacity, nhà cung cấp nung (Settings › Firing Costs › Provider; `firing_provider_id` ở món, collection, item), Single firing (`single_fire`), chọn nhiều thẻ ở My Pieces (+ › Select Multiple › Actions). Chưa thử giao diện thật. Chưa làm: Single firing riêng item của collection, đổi stage hàng loạt.
+
 ## Đẩy lên GitHub (đã tự động hóa)
 Script: `tools/dong-bo-github.ps1`. Nó clone repo vào thư mục tạm, copy file từ `clone\` (đổi xuống dòng về LF), commit, push, rồi xóa thư mục tạm. Chỉ thêm và sửa file, không xóa gì trên GitHub. Bỏ qua `.claude/` và `docs/archive/`.
 
