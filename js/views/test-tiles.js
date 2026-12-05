@@ -1,25 +1,25 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=83d7022e48';
-import { Store } from '../core/store.js?v=83d7022e48';
-import { Images } from '../core/images.js?v=83d7022e48';
-import { Records } from '../data/records.js?v=83d7022e48';
-import { Library } from '../data/library.js?v=83d7022e48';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=83d7022e48';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=83d7022e48';
-import { matChip } from '../ui/mat-chips.js?v=83d7022e48';
-import { icon } from '../ui/icons.js?v=83d7022e48';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=83d7022e48';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=83d7022e48';
-import { segmented, bindSegmented } from '../ui/controls.js?v=83d7022e48';
-import { openLightbox } from '../ui/lightbox.js?v=83d7022e48';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=83d7022e48';
-import { emptyHtml } from './support.js?v=83d7022e48';
-import { LibrarySheets } from './library-sheets.js?v=83d7022e48';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=83d7022e48';
-import { oneOf, text } from '../core/ai.js?v=83d7022e48';
-import { duplicateTile } from './piece-actions.js?v=83d7022e48';
-import { layoutFix } from '../ui/layout-pref.js?v=83d7022e48';
+import { esc, fmtDate } from '../core/dom.js?v=677123a44b';
+import { Store } from '../core/store.js?v=677123a44b';
+import { Images } from '../core/images.js?v=677123a44b';
+import { Records } from '../data/records.js?v=677123a44b';
+import { Library } from '../data/library.js?v=677123a44b';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=677123a44b';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=677123a44b';
+import { matChip } from '../ui/mat-chips.js?v=677123a44b';
+import { icon } from '../ui/icons.js?v=677123a44b';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=677123a44b';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=677123a44b';
+import { segmented, bindSegmented } from '../ui/controls.js?v=677123a44b';
+import { openLightbox } from '../ui/lightbox.js?v=677123a44b';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=677123a44b';
+import { emptyHtml } from './support.js?v=677123a44b';
+import { LibrarySheets } from './library-sheets.js?v=677123a44b';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=677123a44b';
+import { oneOf, text } from '../core/ai.js?v=677123a44b';
+import { duplicateTile } from './piece-actions.js?v=677123a44b';
+import { layoutFix } from '../ui/layout-pref.js?v=677123a44b';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -68,19 +68,17 @@ const stars = (rating, cls = '') => {
 };
 const photoPathOf = (ph, full = false) => (full ? ph.image_path || ph.thumbnail_path : ph.thumbnail_path || ph.image_path);
 const img = (ph, full = false) => Images.tag(photoPathOf(ph, full));
-/** Feed tags: clay, first layer label, cone; empty values skipped. */
-const chipValues = (t) => {
-  const first = tileLayers(t)[0];
-  return [t.clay_body, first ? layerLabel(first) : '', t.cone_temp].filter(Boolean);
-};
-/** Chip của thẻ Feed kèm ảnh nhỏ: đất, lớp men đầu, cone. */
+/** Tag dạng chữ (kiểu List): đất, tất cả lớp men (không lặp), cone; giá trị trống bỏ qua. */
+const chipValues = (t) => [t.clay_body, ...new Set(tileLayers(t).map(layerLabel)), t.cone_temp].filter(Boolean);
+/** Chip của thẻ Feed kèm ảnh nhỏ: đất, TẤT CẢ lớp men (cùng một men lặp lại thì hiện một lần), cone. */
 function chipsHtml(t, ctx) {
-  const first = tileLayers(t)[0];
-  const out = [];
+  const out = [], seen = new Set();
   if (t.clay_body) out.push(matChip(t.clay_body, clayImage(clayByName(t.clay_body, ctx), ctx), 'clay'));
-  if (first) {
-    const g = glazeByRef(first.glaze_id, first.glaze_name, ctx);
-    out.push(matChip(layerLabel(first), g ? glazeThumbCached(g, ctx) : '', 'glaze'));
+  for (const layer of tileLayers(t)) {
+    const g = glazeByRef(layer.glaze_id, layer.glaze_name, ctx), label = layerLabel(layer), key = g?.id || label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(matChip(label, g ? glazeThumbCached(g, ctx) : '', 'glaze'));
   }
   if (t.cone_temp) out.push(matChip(t.cone_temp, '', 'plain'));
   return out.join('');
