@@ -1,10 +1,10 @@
 // Settings > Firing Costs (2026-12-03): giá nung thuê, chủ dự án tự cài số (js/data/firing-cost.js).
 // Gồm nung lẻ theo kích thước, giới hạn lò, charm theo số lượng, giá theo vỉ, thuê nguyên lò.
-import { esc } from '../core/dom.js?v=537288a83b';
-import { Money } from '../core/money.js?v=537288a83b';
-import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=537288a83b';
-import { openSheet, toast } from '../ui/overlay.js?v=537288a83b';
-import { toggle } from '../ui/controls.js?v=537288a83b';
+import { esc } from '../core/dom.js?v=c35450dadc';
+import { Money } from '../core/money.js?v=c35450dadc';
+import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=c35450dadc';
+import { openSheet, toast } from '../ui/overlay.js?v=c35450dadc';
+import { toggle } from '../ui/controls.js?v=c35450dadc';
 
 // Nhóm ô số: [tiêu đề, [[khóa, nhãn, đơn vị]], chú thích]
 const SECTIONS = [

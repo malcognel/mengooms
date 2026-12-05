@@ -1,28 +1,29 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=537288a83b';
-import { esc, fmtDate } from '../core/dom.js?v=537288a83b';
-import { Store } from '../core/store.js?v=537288a83b';
-import { Router } from '../core/router.js?v=537288a83b';
-import { Images } from '../core/images.js?v=537288a83b';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=537288a83b';
-import { Library } from '../data/library.js?v=537288a83b';
-import { GlazeUsage } from '../data/glaze-usage.js?v=537288a83b';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=537288a83b';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=537288a83b';
+import { Money } from '../core/money.js?v=c35450dadc';
+import { esc, fmtDate } from '../core/dom.js?v=c35450dadc';
+import { Store } from '../core/store.js?v=c35450dadc';
+import { Router } from '../core/router.js?v=c35450dadc';
+import { Images } from '../core/images.js?v=c35450dadc';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=c35450dadc';
+import { Library } from '../data/library.js?v=c35450dadc';
+import { GlazeUsage } from '../data/glaze-usage.js?v=c35450dadc';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=c35450dadc';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=c35450dadc';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage,
-} from '../data/derive.js?v=537288a83b';
-import { icon } from '../ui/icons.js?v=537288a83b';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=537288a83b';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=537288a83b';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=537288a83b';
-import { openLightbox } from '../ui/lightbox.js?v=537288a83b';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=537288a83b';
-import { Crop } from '../ui/crop.js?v=537288a83b';
-import { mount, loadingHtml, errorHtml } from './support.js?v=537288a83b';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=537288a83b';
-import { LibrarySheets } from './library-sheets.js?v=537288a83b';
-import { deleteRecord } from './piece-actions.js?v=537288a83b';
+} from '../data/derive.js?v=c35450dadc';
+import { icon } from '../ui/icons.js?v=c35450dadc';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=c35450dadc';
+import { undoToast } from '../ui/photo-tools.js?v=c35450dadc';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=c35450dadc';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=c35450dadc';
+import { openLightbox } from '../ui/lightbox.js?v=c35450dadc';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=c35450dadc';
+import { Crop } from '../ui/crop.js?v=c35450dadc';
+import { mount, loadingHtml, errorHtml } from './support.js?v=c35450dadc';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=c35450dadc';
+import { LibrarySheets } from './library-sheets.js?v=c35450dadc';
+import { deleteRecord } from './piece-actions.js?v=c35450dadc';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -248,7 +249,7 @@ export function glazeCard(a, ctx, piece = null) {
   const use = piece ? GlazeUsage.estimate(a, piece, g) : null;
   let thumb = '';
   try { thumb = g && ctx.appsByGlaze ? glazeImage(g, ctx, 'thumb') : ''; } catch { thumb = ''; }
-  return `<button type="button" class="ga-card" data-app="${a.id}">
+  return `<div class="ga-wrap"><button type="button" class="ga-card" data-app="${a.id}">
     <div class="ga-head"><span class="ga-seq">#${a.sequence}</span>
       ${thumb ? `<span class="ga-thumb">${Images.tag(thumb)}</span>` : ''}
       <span class="ga-name"><strong>${esc(g ? g.name : 'Unknown Glaze')}</strong>${g?.brand ? `<span>${esc(g.brand)}</span>` : ''}</span>
@@ -258,7 +259,44 @@ export function glazeCard(a, ctx, piece = null) {
     ${a.notes ? `<div class="ga-notes">${esc(a.notes)}</div>` : ''}
     ${a.result ? `<div class="ga-result">&#9733; ${esc(a.result)}</div>` : ''}
     ${shots.length ? `<div class="result-row">${shots.map((ph) => `<span class="result-img">${Images.tag(ph.thumbnail_path)}</span>`).join('')}</div>` : ''}
-  </button>`;
+  </button><button type="button" class="icon-link ga-del" data-del-app="${a.id}" aria-label="Delete glaze layer">${icon('trash', 16)}</button></div>`;
+}
+
+/** Xóa một lớp men khỏi món hoặc collection sau khi xác nhận (xóa luôn ảnh kết quả của lớp đó). Có Undo. */
+export async function deleteGlazeApp(app, ctx, onDone) {
+  const g = ctx.glazesById[app.glaze_id];
+  const ok = await confirmDialog('Delete glaze layer?', `${g ? g.name : 'This glaze'} (layer #${app.sequence}) and its result photos will be removed.`, 'Delete', true);
+  if (!ok) return;
+  const shots = ctx.photosByApp[app.id] || [];
+  const gone = [];
+  try {
+    for (const p of shots) { await Store.remove('photos', p.id); gone.push(p); }
+    await Store.remove('glaze_applications', app.id);
+  } catch (e) {
+    for (const p of gone) await Store.restore('photos', p.id).catch(() => {});
+    toast(`Could not delete: ${e.message}`, 5000);
+    onDone?.();
+    return;
+  }
+  onDone?.();
+  undoToast('Glaze layer deleted', async () => {
+    await Store.restore('glaze_applications', app.id);
+    for (const p of shots) await Store.restore('photos', p.id);
+    onDone?.();
+  });
+}
+
+/** Gắn nút xóa trên các thẻ men trong root. */
+export function bindGlazeDeletes(root, ctx, onDone, beforeDelete) {
+  root.querySelectorAll('[data-del-app]').forEach((b) => {
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      const app = ctx.glaze_applications.find((a) => a.id === b.dataset.delApp);
+      if (!app) return;
+      beforeDelete?.(); // giữ chữ đang gõ ở chế độ Edit
+      deleteGlazeApp(app, ctx, onDone);
+    };
+  });
 }
 
 function glazesHtml() {
@@ -356,6 +394,7 @@ function bind() {
   host.querySelectorAll('[data-app]').forEach((b) => {
     b.onclick = () => StageSheets.editGlaze(st.ctx.glaze_applications.find((a) => a.id === b.dataset.app), refresh);
   });
+  bindGlazeDeletes(host, st.ctx, () => (st.editing ? refreshKeepingDraft() : refresh()), () => { if (st.editing) collectEdits(); });
 
   // photos
   host.querySelectorAll('[data-addphoto]').forEach((b) => { b.onclick = () => addPhoto(b.dataset.addphoto === 'cam'); });
