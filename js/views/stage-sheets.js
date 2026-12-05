@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=66d0baa194';
-import { esc } from '../core/dom.js?v=66d0baa194';
-import { Store } from '../core/store.js?v=66d0baa194';
-import { Images } from '../core/images.js?v=66d0baa194';
-import { Records, uuid } from '../data/records.js?v=66d0baa194';
-import { Library } from '../data/library.js?v=66d0baa194';
+import { Money } from '../core/money.js?v=5049304d3c';
+import { esc } from '../core/dom.js?v=5049304d3c';
+import { Store } from '../core/store.js?v=5049304d3c';
+import { Images } from '../core/images.js?v=5049304d3c';
+import { Records, uuid } from '../data/records.js?v=5049304d3c';
+import { Library } from '../data/library.js?v=5049304d3c';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=66d0baa194';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=5049304d3c';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=66d0baa194';
-import { icon } from '../ui/icons.js?v=66d0baa194';
-import { glazePickerThumb } from '../ui/mat-chips.js?v=66d0baa194';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=66d0baa194';
-import { editPendingImage } from '../ui/photo-editor.js?v=66d0baa194';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=66d0baa194';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=66d0baa194';
-import { LibrarySheets } from './library-sheets.js?v=66d0baa194';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=66d0baa194';
+} from '../data/constants.js?v=5049304d3c';
+import { icon } from '../ui/icons.js?v=5049304d3c';
+import { glazePickerThumb } from '../ui/mat-chips.js?v=5049304d3c';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=5049304d3c';
+import { editPendingImage } from '../ui/photo-editor.js?v=5049304d3c';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=5049304d3c';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=5049304d3c';
+import { LibrarySheets } from './library-sheets.js?v=5049304d3c';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=5049304d3c';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -68,6 +68,13 @@ async function pickTileLayers(anchor, glazes, onPick) {
   })) }], { align: 'left' });
 }
 const importRow = (id) => `<div class="group" style="margin-bottom:10px"><div class="row"><button type="button" class="link-btn" id="${id}">${icon('download', 16)}<span>Import from a test tile</span></button></div></div>`;
+
+/** Ngày theo giờ máy (yyyy-mm-dd) của một mốc thời gian, dùng cho ô chọn ngày. */
+const localDay = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 const maxSeq = (apps) => apps.reduce((m, a) => Math.max(m, a.sequence || 0), 0);
 
@@ -446,12 +453,14 @@ export const StageSheets = {
     const L = {
       glaze: libs.glazes.find((g) => g.id === app.glaze_id) || null, location: app.glaze_location, method: app.method,
       dip: app.dip_time_seconds || 3, coats: app.coats || 1, notes: app.notes || '', result: app.result || '', image: null,
+      date: localDay(app.created_at),
     };
     let sheet;
     const draw = () => {
       const r = sheet.el.querySelector('#eg-root');
       r.innerHTML = `
         ${layerFormHtml(L, libs.glazes, { withResult: true, withPhoto: false })}
+        <div class="group" style="margin-top:10px"><div class="row"><span class="row-label">Date</span><span class="row-value"><input type="date" class="row-input" id="eg-date" value="${esc(L.date)}"></span></div></div>
         <div class="section" style="margin-top:14px"><div class="section-title">Result Photos</div>
           <div class="group group-pad">${photos.length ? `<div class="result-row">${photos.map((p) => `<span class="result-thumb"><span class="result-img">${Images.tag(p.thumbnail_path)}</span><button type="button" class="result-x" data-rm="${p.id}" aria-label="Delete photo">${icon('xCircle', 18)}</button></span>`).join('')}</div>` : '<span class="caption">No result photos yet</span>'}</div></div>
         ${photoPickerHtml('layer', L.image, 'New Photo', 'You can add or update the result after the piece comes out of the kiln.')}
@@ -459,6 +468,10 @@ export const StageSheets = {
           <div class="section-footer">This will permanently remove this glaze layer from the project.</div></div>`;
       Images.hydrate(r);
       bindLayerForm(r, L, libs.glazes, draw);
+      const dateEl = r.querySelector('#eg-date');
+      const setDate = () => { if (dateEl.value) L.date = dateEl.value; };
+      dateEl.oninput = setDate;
+      dateEl.onchange = () => { if (dateEl.value) L.date = dateEl.value; else dateEl.value = L.date; }; // ô để trống thì giữ ngày hiện tại
       r.querySelectorAll('[data-rm]').forEach((b) => {
         b.onclick = async () => {
           const ph = photos.find((p) => p.id === b.dataset.rm);
@@ -494,6 +507,8 @@ export const StageSheets = {
           ...Store.editable(app), glaze_id: L.glaze?.id ?? null, glaze_location: L.location, method: L.method,
           dip_time_seconds: TIMED_METHODS.includes(L.method) ? L.dip : 0, coats: COATED_METHODS.includes(L.method) ? L.coats : 1,
           notes: L.notes, result: L.result.trim(),
+          // đổi ngày thì đặt giờ 12:00 của ngày đó; không đổi thì giữ nguyên giờ cũ
+          ...(L.date && L.date !== localDay(app.created_at) ? { created_at: new Date(`${L.date}T12:00:00`).toISOString() } : {}),
         });
         if (L.image) await savePhoto(L.image, { project_id: app.project_id, collection_id: app.collection_id, glaze_application_id: app.id, category: 'Glazed' });
       }, onDone),
@@ -509,7 +524,7 @@ export const StageSheets = {
       title: 'Add Stage', confirmLabel: 'Add',
       body: `<div class="section"><div class="section-title">Stage</div><div class="group">
           <div class="row"><span class="row-label">Stage</span><span class="row-value"><select class="select-inline" id="st-stage">${libs.visible.map((s) => `<option value="${esc(s.base_name)}" ${s === def ? 'selected' : ''}>${esc(s.display_name)}</option>`).join('')}</select></span></div>
-          <div class="row"><span class="row-label">Date</span><span class="row-value"><input type="date" class="row-input" id="st-date" value="${new Date().toISOString().slice(0, 10)}"></span></div></div></div>
+          <div class="row"><span class="row-label">Date</span><span class="row-value"><input type="date" class="row-input" id="st-date" value="${localDay(Date.now())}"></span></div></div></div>
         <div class="section"><div class="section-title">Details</div><div class="group">
           <div class="row"><input class="row-input left" id="st-loc" placeholder="Location"></div>
           <div class="row"><input class="row-input left" id="st-notes" placeholder="Notes"></div></div></div>`,

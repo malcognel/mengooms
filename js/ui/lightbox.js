@@ -1,7 +1,7 @@
 // Full-screen photo viewer dạng carousel: lướt ngang (vuốt trên điện thoại, cuộn ngang trên máy tính), mũi tên, phím, bấm nền để đóng.
-import { Images } from '../core/images.js?v=66d0baa194';
-import { icon } from './icons.js?v=66d0baa194';
-import { esc } from '../core/dom.js?v=66d0baa194';
+import { Images } from '../core/images.js?v=5049304d3c';
+import { icon } from './icons.js?v=5049304d3c';
+import { esc } from '../core/dom.js?v=5049304d3c';
 
 /** `paths` are storage paths; opens at `start`. */
 export async function openLightbox(paths, start = 0) {
