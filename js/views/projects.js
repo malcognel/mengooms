@@ -1,28 +1,28 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=641327a5d2';
-import { Store } from '../core/store.js?v=641327a5d2';
-import { bindQuickRename } from '../ui/quick-rename.js?v=641327a5d2';
-import { Router } from '../core/router.js?v=641327a5d2';
-import { Images } from '../core/images.js?v=641327a5d2';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=641327a5d2';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=641327a5d2';
-import { Library } from '../data/library.js?v=641327a5d2';
+import { esc, debounce } from '../core/dom.js?v=3909556f11';
+import { Store } from '../core/store.js?v=3909556f11';
+import { bindQuickRename } from '../ui/quick-rename.js?v=3909556f11';
+import { Router } from '../core/router.js?v=3909556f11';
+import { Images } from '../core/images.js?v=3909556f11';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=3909556f11';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=3909556f11';
+import { Library } from '../data/library.js?v=3909556f11';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=641327a5d2';
-import { icon } from '../ui/icons.js?v=641327a5d2';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=641327a5d2';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=641327a5d2';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=641327a5d2';
-import { StageSheets } from './stage-sheets.js?v=641327a5d2';
-import { openCombineSheet } from './combine-sheet.js?v=641327a5d2';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=641327a5d2';
-import { matChip } from '../ui/mat-chips.js?v=641327a5d2';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=641327a5d2';
+} from '../data/derive.js?v=3909556f11';
+import { icon } from '../ui/icons.js?v=3909556f11';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=3909556f11';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3909556f11';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=3909556f11';
+import { StageSheets } from './stage-sheets.js?v=3909556f11';
+import { openCombineSheet } from './combine-sheet.js?v=3909556f11';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=3909556f11';
+import { matChip } from '../ui/mat-chips.js?v=3909556f11';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=3909556f11';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=641327a5d2';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=3909556f11';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -382,7 +382,7 @@ function advance(kind, id) {
 function rowMenu(anchor, kind, id) {
   const rec = recordOf(kind, id);
   const setShared = (flag) => attempt(async () => { await Store.save(tableOf(kind), { ...Store.editable(rec), is_shared_only: flag }); return true; });
-  const items = [];
+  const items = [{ label: 'View Details', onSelect: () => Router.navigate(`${kind === 'project' ? '#project/' : '#collection/'}${id}`) }]; // bấm thẻ giờ mở popup sửa nhanh nên cần lối vào trang chi tiết
   if (rec.is_shared_only) {
     items.push({ label: 'Start Tracking', onSelect: () => setShared(false) });
   } else {
