@@ -1,30 +1,30 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=806766a2bf';
-import { esc, fmtDate } from '../core/dom.js?v=806766a2bf';
-import { Store } from '../core/store.js?v=806766a2bf';
-import { Router } from '../core/router.js?v=806766a2bf';
-import { Images } from '../core/images.js?v=806766a2bf';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=806766a2bf';
-import { Library } from '../data/library.js?v=806766a2bf';
-import { GlazeUsage } from '../data/glaze-usage.js?v=806766a2bf';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=806766a2bf';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=806766a2bf';
+import { Money } from '../core/money.js?v=e323606318';
+import { esc, fmtDate } from '../core/dom.js?v=e323606318';
+import { Store } from '../core/store.js?v=e323606318';
+import { Router } from '../core/router.js?v=e323606318';
+import { Images } from '../core/images.js?v=e323606318';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=e323606318';
+import { Library } from '../data/library.js?v=e323606318';
+import { GlazeUsage } from '../data/glaze-usage.js?v=e323606318';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=e323606318';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=e323606318';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage, clayImage,
-} from '../data/derive.js?v=806766a2bf';
-import { matThumb } from '../ui/mat-chips.js?v=806766a2bf';
-import { icon } from '../ui/icons.js?v=806766a2bf';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=806766a2bf';
-import { undoToast } from '../ui/photo-tools.js?v=806766a2bf';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=806766a2bf';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=806766a2bf';
-import { openLightbox } from '../ui/lightbox.js?v=806766a2bf';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=806766a2bf';
-import { Crop } from '../ui/crop.js?v=806766a2bf';
-import { mount, loadingHtml, errorHtml } from './support.js?v=806766a2bf';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=806766a2bf';
-import { LibrarySheets } from './library-sheets.js?v=806766a2bf';
-import { deleteRecord } from './piece-actions.js?v=806766a2bf';
+} from '../data/derive.js?v=e323606318';
+import { matThumb } from '../ui/mat-chips.js?v=e323606318';
+import { icon } from '../ui/icons.js?v=e323606318';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=e323606318';
+import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=e323606318';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=e323606318';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=e323606318';
+import { openLightbox } from '../ui/lightbox.js?v=e323606318';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=e323606318';
+import { Crop } from '../ui/crop.js?v=e323606318';
+import { mount, loadingHtml, errorHtml } from './support.js?v=e323606318';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=e323606318';
+import { LibrarySheets } from './library-sheets.js?v=e323606318';
+import { deleteRecord } from './piece-actions.js?v=e323606318';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -250,7 +250,7 @@ export function glazeCard(a, ctx, piece = null) {
   const use = piece ? GlazeUsage.estimate(a, piece, g) : null;
   let thumb = '';
   try { thumb = g && ctx.appsByGlaze ? glazeImage(g, ctx, 'thumb') : ''; } catch { thumb = ''; }
-  return `<div class="ga-wrap"><button type="button" class="ga-card" data-app="${a.id}">
+  return `<div class="ga-wrap" data-sort="${a.id}"><button type="button" class="ga-card" data-app="${a.id}">
     <div class="ga-head"><span class="ga-seq">#${a.sequence}</span>
       ${thumb ? `<span class="ga-thumb">${Images.tag(thumb)}</span>` : ''}
       <span class="ga-name"><strong>${esc(g ? g.name : 'Unknown Glaze')}</strong>${g?.brand ? `<span>${esc(g.brand)}</span>` : ''}</span></div>
@@ -297,6 +297,40 @@ export function bindGlazeDeletes(root, ctx, onDone, beforeDelete) {
       beforeDelete?.(); // giữ chữ đang gõ ở chế độ Edit
       deleteGlazeApp(app, ctx, onDone);
     };
+  });
+}
+
+/**
+ * Kéo thả đổi thứ tự các thẻ men trong root: giữ nguyên tập số thứ tự (#) của các thẻ, gán lại theo vị trí mới.
+ * Không vẽ lại trang (khỏi mất chữ đang gõ ở ô khác): chỉ đổi số # trên thẻ và số trong bộ nhớ. Lỗi thì khôi phục số cũ rồi onDone() vẽ lại.
+ */
+export function bindGlazeSort(root, ctx, onDone, beforeSort) {
+  let chain = Promise.resolve(); // các lần thả nối đuôi nhau, không ghi song song
+  root.querySelectorAll('.ga-list').forEach((box) => {
+    enableDragSort(box, {
+      item: '.ga-wrap[data-sort]',
+      onSort: (ids) => {
+        chain = chain.then(async () => {
+          const recs = ids.map((id) => ctx.glaze_applications.find((a) => a.id === id));
+          if (recs.some((r) => !r)) { toast('Could not reorder: a glaze layer is missing. Reloading.', 5000); onDone?.(); return; }
+          const old = recs.map((r) => r.sequence || 0);
+          const slots = [...old].sort((x, y) => x - y);
+          const saved = [];
+          try {
+            for (let i = 0; i < recs.length; i++) {
+              if (old[i] !== slots[i]) { await Store.save('glaze_applications', { ...Store.editable(recs[i]), sequence: slots[i] }); saved.push(i); }
+            }
+            recs.forEach((r, i) => { r.sequence = slots[i]; });
+            [...box.querySelectorAll('.ga-wrap[data-sort] .ga-seq')].forEach((el, i) => { el.textContent = `#${slots[i]}`; });
+          } catch (e) {
+            for (const i of saved) await Store.save('glaze_applications', { ...Store.editable(recs[i]), sequence: old[i] }).catch(() => {});
+            toast(`Could not reorder: ${e.message}`, 5000);
+            onDone?.();
+          }
+        });
+        return chain;
+      },
+    });
   });
 }
 
@@ -396,6 +430,7 @@ function bind() {
     b.onclick = () => StageSheets.editGlaze(st.ctx.glaze_applications.find((a) => a.id === b.dataset.app), refresh);
   });
   bindGlazeDeletes(host, st.ctx, () => (st.editing ? refreshKeepingDraft() : refresh()), () => { if (st.editing) collectEdits(); });
+  bindGlazeSort(host, st.ctx, () => (st.editing ? refreshKeepingDraft() : refresh()), () => { if (st.editing) collectEdits(); });
 
   // photos
   host.querySelectorAll('[data-addphoto]').forEach((b) => { b.onclick = () => addPhoto(b.dataset.addphoto === 'cam'); });

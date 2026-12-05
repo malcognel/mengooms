@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-05 (kéo thả lớp men + Done, chưa thử giao diện thật):** kéo thả đổi thứ tự lớp men ở Added Glazes (Add Glaze) và mục GLAZES (chi tiết món, collection); sheet Add Glaze có nút Done sau khi import test tile. Cần thử: lưới nhiều cột khi kéo (thẻ có thể nhảy ở biên), cảm ứng Android (giữ 350ms). Đã audit chéo.
 **2026-12-05 (sau cùng, chưa thử giao diện thật):** chip thẻ Test Tile đủ mọi lớp men; icon method (`methodPrefix` trong `js/ui/method-icons.js`) trước dòng chi tiết lớp men ở chi tiết tile, form tile, Added Glazes (sheet thêm men, Stage). Đã đẩy GitHub. Cậu thử: nạp lại cứng Pages, xem tile nhiều lớp và icon 14px có căn đẹp không.
 **2026-12-05 (carousel chi tiết Test Tile, chưa thử giao diện thật):** ảnh trong sheet chi tiết có mũi tên, không còn thanh cuộn. `js/views/test-tiles.js`, `css/library.css`. Đã audit chéo.
 **2026-12-05 (thẻ Test Tile, chưa thử giao diện thật):** ảnh thẻ Feed không chia đôi nữa: một ảnh, rê chuột đổi ảnh thứ hai, bấm ảnh mở album. `js/views/test-tiles.js`, `css/library.css`. Đã audit chéo.

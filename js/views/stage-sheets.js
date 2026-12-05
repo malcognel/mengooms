@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=806766a2bf';
-import { esc } from '../core/dom.js?v=806766a2bf';
-import { Store } from '../core/store.js?v=806766a2bf';
-import { Images } from '../core/images.js?v=806766a2bf';
-import { Records, uuid } from '../data/records.js?v=806766a2bf';
-import { Library } from '../data/library.js?v=806766a2bf';
+import { Money } from '../core/money.js?v=e323606318';
+import { esc } from '../core/dom.js?v=e323606318';
+import { Store } from '../core/store.js?v=e323606318';
+import { Images } from '../core/images.js?v=e323606318';
+import { Records, uuid } from '../data/records.js?v=e323606318';
+import { Library } from '../data/library.js?v=e323606318';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=806766a2bf';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=e323606318';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=806766a2bf';
-import { icon } from '../ui/icons.js?v=806766a2bf';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=806766a2bf';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=806766a2bf';
-import { editPendingImage } from '../ui/photo-editor.js?v=806766a2bf';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=806766a2bf';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=806766a2bf';
-import { LibrarySheets } from './library-sheets.js?v=806766a2bf';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=806766a2bf';
+} from '../data/constants.js?v=e323606318';
+import { icon } from '../ui/icons.js?v=e323606318';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=e323606318';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=e323606318';
+import { editPendingImage } from '../ui/photo-editor.js?v=e323606318';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=e323606318';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=e323606318';
+import { LibrarySheets } from './library-sheets.js?v=e323606318';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=e323606318';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -361,8 +361,8 @@ export const StageSheets = {
       const r = sheet.el.querySelector('#ag-root');
       r.innerHTML = `
         ${importRow('ag-import')}
-        ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${addedLayers.map((a) => `
-          <div class="row"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(thumbs[a.glaze.id] || '')}</span>
+        ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group" id="ag-added">${addedLayers.map((a) => `
+          <div class="row" data-sort="${esc(a.id)}"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(thumbs[a.glaze.id] || '')}</span>
             <span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${methodPrefix(a.method)}${esc(a.detail)}</span></span>
             <button type="button" class="icon-link muted" data-edit-added="${a.id}" aria-label="Edit ${esc(a.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-del-added="${a.id}" aria-label="Remove ${esc(a.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div>
@@ -404,6 +404,28 @@ export const StageSheets = {
             await refreshAdded().then(draw).catch(() => {});
           } finally { deleting = false; }
         };
+      });
+      // Kéo thả đổi thứ tự các lớp đã thêm: giữ nguyên tập số thứ tự (#), gán lại theo vị trí mới.
+      const box = r.querySelector('#ag-added');
+      if (box) enableDragSort(box, {
+        onSort: async (ids) => {
+          const slots = addedLayers.map((a) => a.seq).sort((x, y) => x - y);
+          sheet.setBusy(true); // chặn đóng sheet khi đang ghi
+          try {
+            const live = new Map((await Store.list('glaze_applications')).map((x) => [x.id, x])); // tải một lần; lớp đã xóa thì bỏ qua
+            for (let i = 0; i < ids.length; i++) {
+              const rec = live.get(ids[i]);
+              if (rec && !rec.deleted_at && rec.sequence !== slots[i]) await Store.save('glaze_applications', { ...Store.editable(rec), sequence: slots[i] });
+            }
+          } catch (e) {
+            toast(`Could not reorder: ${e.message}`, 5000);
+          } finally {
+            await refreshAdded().catch((e) => toast(`Could not refresh: ${e.message}`, 5000));
+            addedLayers.sort((a, b2) => a.seq - b2.seq);
+            sheet.setBusy(false);
+            draw();
+          }
+        },
       });
       const imp = r.querySelector('#ag-import');
       imp.onclick = () => pickTileLayers(imp, libs.glazes, async (layers, tile, skipped) => {
