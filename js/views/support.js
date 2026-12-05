@@ -1,6 +1,6 @@
 // Helpers every view shares: mounting a section, and the loading / empty / error states.
-import { esc } from '../core/dom.js?v=8bcdfc5fe3';
-import { icon } from '../ui/icons.js?v=8bcdfc5fe3';
+import { esc } from '../core/dom.js?v=f6aec67c04';
+import { icon } from '../ui/icons.js?v=f6aec67c04';
 
 /** Get (or create) the `<section class="view">` for a route and show it. */
 export function mount(id, { narrow = false, feed = false } = {}) {

@@ -1,25 +1,25 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=8bcdfc5fe3';
-import { Store } from '../core/store.js?v=8bcdfc5fe3';
-import { Images } from '../core/images.js?v=8bcdfc5fe3';
-import { Records } from '../data/records.js?v=8bcdfc5fe3';
-import { Library } from '../data/library.js?v=8bcdfc5fe3';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=8bcdfc5fe3';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=8bcdfc5fe3';
-import { matChip } from '../ui/mat-chips.js?v=8bcdfc5fe3';
-import { icon } from '../ui/icons.js?v=8bcdfc5fe3';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=8bcdfc5fe3';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=8bcdfc5fe3';
-import { segmented, bindSegmented } from '../ui/controls.js?v=8bcdfc5fe3';
-import { openLightbox } from '../ui/lightbox.js?v=8bcdfc5fe3';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=8bcdfc5fe3';
-import { emptyHtml } from './support.js?v=8bcdfc5fe3';
-import { LibrarySheets } from './library-sheets.js?v=8bcdfc5fe3';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=8bcdfc5fe3';
-import { oneOf, text } from '../core/ai.js?v=8bcdfc5fe3';
-import { duplicateTile } from './piece-actions.js?v=8bcdfc5fe3';
-import { layoutFix } from '../ui/layout-pref.js?v=8bcdfc5fe3';
+import { esc, fmtDate } from '../core/dom.js?v=f6aec67c04';
+import { Store } from '../core/store.js?v=f6aec67c04';
+import { Images } from '../core/images.js?v=f6aec67c04';
+import { Records } from '../data/records.js?v=f6aec67c04';
+import { Library } from '../data/library.js?v=f6aec67c04';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=f6aec67c04';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=f6aec67c04';
+import { matChip } from '../ui/mat-chips.js?v=f6aec67c04';
+import { icon } from '../ui/icons.js?v=f6aec67c04';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=f6aec67c04';
+import { segmented, bindSegmented } from '../ui/controls.js?v=f6aec67c04';
+import { openLightbox } from '../ui/lightbox.js?v=f6aec67c04';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
+import { emptyHtml } from './support.js?v=f6aec67c04';
+import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=f6aec67c04';
+import { oneOf, text } from '../core/ai.js?v=f6aec67c04';
+import { duplicateTile } from './piece-actions.js?v=f6aec67c04';
+import { layoutFix } from '../ui/layout-pref.js?v=f6aec67c04';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -462,6 +462,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
     const root = sheet.el.querySelector('#tt-form');
     const n = st.layers.length;
     root.innerHTML = `
+      <div class="section"><div class="section-title"><label for="tt-name">Name</label></div><input class="field" id="tt-name" placeholder="Optional, e.g. Ivy over Smoke" value="${esc(st.name)}" maxlength="120"></div>
       ${editing ? '' : `<div class="section">${aiButtonHtml('tt-ai')}</div>`}
       <div class="section"><div class="section-title tt-sec-title"><span>Photos<span class="tt-req" aria-label="required">*</span></span><span class="caption">${st.photos.length}/${MAX_PHOTOS}</span></div>
         <div class="tt-form-photos">
@@ -492,7 +493,6 @@ async function openTileForm({ ctx, tile, onSaved }) {
       <div class="section"><div class="section-title">Rating</div><div class="tt-rate" role="radiogroup" aria-label="Rating">
         ${[1, 2, 3, 4, 5].map((k) => `<button type="button" class="tt-rate-btn ${k <= st.rating ? 'is-on' : ''}" data-rate="${k}" role="radio" aria-checked="${k === st.rating}" aria-label="${k} star${k === 1 ? '' : 's'}">&#9733;</button>`).join('')}
         ${st.rating ? '<button type="button" class="link-btn" id="tt-rate-clear">Clear</button>' : ''}</div></div>
-      <div class="section"><div class="section-title"><label for="tt-name">Name</label></div><input class="field" id="tt-name" placeholder="Optional, e.g. Ivy over Smoke" value="${esc(st.name)}" maxlength="120"></div>
       <div class="section"><div class="section-title"><label for="tt-notes">Notes</label></div><textarea class="textarea" id="tt-notes" rows="3" placeholder="Thickness, breaking, how it moved…">${esc(st.notes)}</textarea></div>
       ${st.photos.length ? '' : `<div class="tt-need-photo">${icon('info', 14)}<span>Add at least one photo to save.</span></div>`}`;
 
