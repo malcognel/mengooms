@@ -1,5 +1,5 @@
 // Community placeholder. The real feed is multi-user and is built later (internal-only build).
-import { emptyHtml, mount } from './support.js?v=677123a44b';
+import { emptyHtml, mount } from './support.js?v=8bcdfc5fe3';
 
 export const CommunityView = {
   render() {

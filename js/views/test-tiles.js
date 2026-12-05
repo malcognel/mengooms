@@ -1,25 +1,25 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=677123a44b';
-import { Store } from '../core/store.js?v=677123a44b';
-import { Images } from '../core/images.js?v=677123a44b';
-import { Records } from '../data/records.js?v=677123a44b';
-import { Library } from '../data/library.js?v=677123a44b';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=677123a44b';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=677123a44b';
-import { matChip } from '../ui/mat-chips.js?v=677123a44b';
-import { icon } from '../ui/icons.js?v=677123a44b';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=677123a44b';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=677123a44b';
-import { segmented, bindSegmented } from '../ui/controls.js?v=677123a44b';
-import { openLightbox } from '../ui/lightbox.js?v=677123a44b';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=677123a44b';
-import { emptyHtml } from './support.js?v=677123a44b';
-import { LibrarySheets } from './library-sheets.js?v=677123a44b';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=677123a44b';
-import { oneOf, text } from '../core/ai.js?v=677123a44b';
-import { duplicateTile } from './piece-actions.js?v=677123a44b';
-import { layoutFix } from '../ui/layout-pref.js?v=677123a44b';
+import { esc, fmtDate } from '../core/dom.js?v=8bcdfc5fe3';
+import { Store } from '../core/store.js?v=8bcdfc5fe3';
+import { Images } from '../core/images.js?v=8bcdfc5fe3';
+import { Records } from '../data/records.js?v=8bcdfc5fe3';
+import { Library } from '../data/library.js?v=8bcdfc5fe3';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=8bcdfc5fe3';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=8bcdfc5fe3';
+import { matChip } from '../ui/mat-chips.js?v=8bcdfc5fe3';
+import { icon } from '../ui/icons.js?v=8bcdfc5fe3';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=8bcdfc5fe3';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=8bcdfc5fe3';
+import { segmented, bindSegmented } from '../ui/controls.js?v=8bcdfc5fe3';
+import { openLightbox } from '../ui/lightbox.js?v=8bcdfc5fe3';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=8bcdfc5fe3';
+import { emptyHtml } from './support.js?v=8bcdfc5fe3';
+import { LibrarySheets } from './library-sheets.js?v=8bcdfc5fe3';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=8bcdfc5fe3';
+import { oneOf, text } from '../core/ai.js?v=8bcdfc5fe3';
+import { duplicateTile } from './piece-actions.js?v=8bcdfc5fe3';
+import { layoutFix } from '../ui/layout-pref.js?v=8bcdfc5fe3';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -471,7 +471,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
         </div><div class="section-footer">The feed shows the first two photos. All of them show when the tile is opened.</div></div>
       <div class="section"><div class="section-title tt-sec-title"><span>Glaze Layers</span>
         <button type="button" class="link-btn link-btn--medium" id="tt-add-glaze">${icon('plusCircle', 16)}<span>Add Glaze</span></button></div>
-        ${n ? `<div class="group">${st.layers.map((l, i) => `<div class="row"><span class="tt-num">${i + 1}</span><span class="grow tt-layer-main"><strong>${esc(l.glaze.name)}</strong>
+        ${n ? `<div class="group">${st.layers.map((l, i) => `<div class="row"><span class="tt-num">${i + 1}</span><span class="mat-thumb mat-thumb--lg">${icon('flask', 18)}${Images.tag(l.glaze.id ? glazeThumbCached(l.glaze, ctx) : "")}</span><span class="grow tt-layer-main"><strong>${esc(l.glaze.name)}</strong>
             <span>${esc(layerDetail({ method: l.method, dip_time_seconds: l.dipTimeSeconds, coats: l.coats, location: l.location }))}</span>
             ${(l.notes || '').trim() ? `<span class="tt-layer-notes">${esc(l.notes.trim().replace(/\s*\n\s*/g, ' '))}</span>` : ''}</span>
           ${n > 1 ? `<button type="button" class="icon-link muted" data-up="${i}" aria-label="Move layer up" ${i === 0 ? 'disabled' : ''}>${icon('chevronUp', 16)}</button>
