@@ -1,8 +1,8 @@
 // Chip nguyên liệu có ảnh nhỏ (đất, men) để dễ phân biệt trên thẻ. Gọi Images.hydrate(root) sau khi chèn.
-import { esc } from '../core/dom.js?v=e5b3e1baca';
-import { Images } from '../core/images.js?v=e5b3e1baca';
-import { icon } from './icons.js?v=e5b3e1baca';
-import { glazeThumbs } from '../data/derive.js?v=e5b3e1baca';
+import { esc } from '../core/dom.js?v=86a3fff1a9';
+import { Images } from '../core/images.js?v=86a3fff1a9';
+import { icon } from './icons.js?v=86a3fff1a9';
+import { glazeThumbs } from '../data/derive.js?v=86a3fff1a9';
 
 /** kind: 'clay' | 'glaze' | 'plain'. path: đường dẫn ảnh nhỏ (có thể rỗng, khi đó hiện icon). */
 export function matChip(label, path, kind = 'plain') {

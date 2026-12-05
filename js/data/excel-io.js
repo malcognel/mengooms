@@ -1,12 +1,12 @@
 // Xuất, nhập và mẫu Excel cho My Pieces, Glazes (Individual), Clays, Test Tiles (2026-12-05).
 // Nhập luôn TẠO MỚI, không bao giờ ghi đè dữ liệu có sẵn. Mỗi dòng có kết quả riêng (thành công hoặc lỗi kèm lý do).
 // plan(sheets, ctx) → { items, problems }: items là các dòng đã kiểm, mỗi dòng có error (rỗng nếu hợp lệ) và run(state) để ghi.
-import { Store } from '../core/store.js?v=e5b3e1baca';
-import { Records } from './records.js?v=e5b3e1baca';
-import { Library } from './library.js?v=e5b3e1baca';
+import { Store } from '../core/store.js?v=86a3fff1a9';
+import { Records } from './records.js?v=86a3fff1a9';
+import { Library } from './library.js?v=86a3fff1a9';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, FIRING_TYPES, CLAY_TYPES, GLAZE_LOCATIONS, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, RECIPE_UNITS,
-} from './constants.js?v=e5b3e1baca';
+} from './constants.js?v=86a3fff1a9';
 
 const MAX_ROWS = 2000;
 const norm = (s) => String(s ?? '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
