@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-05 (carousel chi tiết Test Tile, chưa thử giao diện thật):** ảnh trong sheet chi tiết có mũi tên, không còn thanh cuộn. `js/views/test-tiles.js`, `css/library.css`. Đã audit chéo.
 **2026-12-05 (thẻ Test Tile, chưa thử giao diện thật):** ảnh thẻ Feed không chia đôi nữa: một ảnh, rê chuột đổi ảnh thứ hai, bấm ảnh mở album. `js/views/test-tiles.js`, `css/library.css`. Đã audit chéo.
 **2026-12-05 (sau Excel, chưa thử giao diện thật):** (1) Đổi tên nhanh: bấm vào tên trên thẻ (My Pieces, Glazes, Combinations, Clays, Test Tiles) thì sửa tại chỗ, `js/ui/quick-rename.js`; đổi tên clay/glaze kéo theo món, tile, combination, giá. (2) Thumbnail ở mục xem: chi tiết Test Tile, sheet Combination, Added Glazes, Next Step, chi tiết món/collection, Clay Costs. (3) Form Test Tile: nút Duplicate lớp men. Ô Excel có dropdown glaze/clay từ kho. Đã audit chéo.
 

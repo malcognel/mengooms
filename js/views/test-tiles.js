@@ -1,26 +1,26 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=38bbf56921';
-import { Store } from '../core/store.js?v=38bbf56921';
-import { Images } from '../core/images.js?v=38bbf56921';
-import { Records } from '../data/records.js?v=38bbf56921';
-import { Library } from '../data/library.js?v=38bbf56921';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=38bbf56921';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=38bbf56921';
-import { matChip, matThumb } from '../ui/mat-chips.js?v=38bbf56921';
-import { bindQuickRename } from '../ui/quick-rename.js?v=38bbf56921';
-import { icon } from '../ui/icons.js?v=38bbf56921';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=38bbf56921';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=38bbf56921';
-import { segmented, bindSegmented } from '../ui/controls.js?v=38bbf56921';
-import { openLightbox } from '../ui/lightbox.js?v=38bbf56921';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=38bbf56921';
-import { emptyHtml } from './support.js?v=38bbf56921';
-import { LibrarySheets } from './library-sheets.js?v=38bbf56921';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=38bbf56921';
-import { oneOf, text } from '../core/ai.js?v=38bbf56921';
-import { duplicateTile } from './piece-actions.js?v=38bbf56921';
-import { layoutFix } from '../ui/layout-pref.js?v=38bbf56921';
+import { esc, fmtDate } from '../core/dom.js?v=e5b3e1baca';
+import { Store } from '../core/store.js?v=e5b3e1baca';
+import { Images } from '../core/images.js?v=e5b3e1baca';
+import { Records } from '../data/records.js?v=e5b3e1baca';
+import { Library } from '../data/library.js?v=e5b3e1baca';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=e5b3e1baca';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=e5b3e1baca';
+import { matChip, matThumb } from '../ui/mat-chips.js?v=e5b3e1baca';
+import { bindQuickRename } from '../ui/quick-rename.js?v=e5b3e1baca';
+import { icon } from '../ui/icons.js?v=e5b3e1baca';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=e5b3e1baca';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=e5b3e1baca';
+import { segmented, bindSegmented } from '../ui/controls.js?v=e5b3e1baca';
+import { openLightbox } from '../ui/lightbox.js?v=e5b3e1baca';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=e5b3e1baca';
+import { emptyHtml } from './support.js?v=e5b3e1baca';
+import { LibrarySheets } from './library-sheets.js?v=e5b3e1baca';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=e5b3e1baca';
+import { oneOf, text } from '../core/ai.js?v=e5b3e1baca';
+import { duplicateTile } from './piece-actions.js?v=e5b3e1baca';
+import { layoutFix } from '../ui/layout-pref.js?v=e5b3e1baca';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -377,6 +377,7 @@ export function openTileDetail(t, ctx, onChange, onFavorite) {
     extraHeader: `<span class="tt-detail-actions">${favButton(t)}<button type="button" class="icon-link" id="tt-more" aria-label="Tile actions">${icon('ellipsisCircle', 22)}</button></span>`,
     body: `
       ${photos.length ? `<div class="tt-pager"><div class="tt-pager-track">${photos.map((ph, i) => `<button type="button" class="tt-photo tt-slide" data-i="${i}" aria-label="View photo ${i + 1}">${icon('photo', 22)}${img(ph, true)}</button>`).join('')}</div>
+        ${photos.length > 1 ? `<button type="button" class="pd-hero-nav prev" aria-label="Previous photo">${icon('chevronRight', 18)}</button><button type="button" class="pd-hero-nav next" aria-label="Next photo">${icon('chevronRight', 18)}</button>` : ''}
         ${photos.length > 1 ? `<div class="tt-dots">${photos.map((_, i) => `<span class="tt-dot ${i === 0 ? 'is-on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
       <h2 class="tt-detail-title">${esc(tileTitle(t))}</h2>
       ${t.rating ? `<div class="tt-detail-rating">${stars(t.rating, 'lg')}</div>` : ''}
@@ -405,10 +406,22 @@ export function openTileDetail(t, ctx, onChange, onFavorite) {
       const track = el.querySelector('.tt-pager-track');
       if (track) {
         const dots = el.querySelectorAll('.tt-dot');
+        const prevBtn = el.querySelector('.pd-hero-nav.prev'), nextBtn = el.querySelector('.pd-hero-nav.next');
+        let cur = 0;
         track.addEventListener('scroll', () => {
           const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
           dots.forEach((d, k) => d.classList.toggle('is-on', k === i));
+          cur = i;
+          if (prevBtn) prevBtn.disabled = i === 0;
+          if (nextBtn) nextBtn.disabled = i === photos.length - 1;
         }, { passive: true });
+        const go = (d) => {
+          cur = Math.max(0, Math.min(photos.length - 1, cur + d));
+          track.scrollTo({ left: cur * track.clientWidth, behavior: 'smooth' });
+        };
+        prevBtn?.addEventListener('click', () => go(-1));
+        nextBtn?.addEventListener('click', () => go(1));
+        if (prevBtn) prevBtn.disabled = true;
         track.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => openLightbox(photos.map((p) => photoPathOf(p, true)), +b.dataset.i); });
       }
       const fav = el.querySelector('[data-fav]');

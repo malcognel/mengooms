@@ -128,7 +128,10 @@
 .tt-ta-option { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tt-detail-actions { display: inline-flex; align-items: center; gap: 6px; }
 .tt-pager { position: relative; margin-bottom: 14px; }
-.tt-pager-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius); }
+.tt-pager-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; border-radius: var(--radius); }
+.tt-pager-track::-webkit-scrollbar { display: none; }
+@media (hover: none) { .tt-pager .pd-hero-nav { display: none; } }
+.tt-pager .pd-hero-nav:disabled { opacity: .35; cursor: default; }
 .tt-slide { flex: 0 0 100%; aspect-ratio: 1; scroll-snap-align: center; cursor: zoom-in; }
 .tt-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; }
 .tt-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.5); }
