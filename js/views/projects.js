@@ -1,25 +1,25 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=243e96e183';
-import { Store } from '../core/store.js?v=243e96e183';
-import { Router } from '../core/router.js?v=243e96e183';
-import { Images } from '../core/images.js?v=243e96e183';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=243e96e183';
-import { Library } from '../data/library.js?v=243e96e183';
+import { esc, debounce } from '../core/dom.js?v=c26e1db04f';
+import { Store } from '../core/store.js?v=c26e1db04f';
+import { Router } from '../core/router.js?v=c26e1db04f';
+import { Images } from '../core/images.js?v=c26e1db04f';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=c26e1db04f';
+import { Library } from '../data/library.js?v=c26e1db04f';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=243e96e183';
-import { icon } from '../ui/icons.js?v=243e96e183';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=243e96e183';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=243e96e183';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=243e96e183';
-import { StageSheets } from './stage-sheets.js?v=243e96e183';
-import { openCombineSheet } from './combine-sheet.js?v=243e96e183';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=243e96e183';
-import { matChip } from '../ui/mat-chips.js?v=243e96e183';
+} from '../data/derive.js?v=c26e1db04f';
+import { icon } from '../ui/icons.js?v=c26e1db04f';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=c26e1db04f';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c26e1db04f';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=c26e1db04f';
+import { StageSheets } from './stage-sheets.js?v=c26e1db04f';
+import { openCombineSheet } from './combine-sheet.js?v=c26e1db04f';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=c26e1db04f';
+import { matChip } from '../ui/mat-chips.js?v=c26e1db04f';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=243e96e183';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=c26e1db04f';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
