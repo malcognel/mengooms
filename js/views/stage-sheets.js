@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=c35450dadc';
-import { esc } from '../core/dom.js?v=c35450dadc';
-import { Store } from '../core/store.js?v=c35450dadc';
-import { Images } from '../core/images.js?v=c35450dadc';
-import { Records, uuid } from '../data/records.js?v=c35450dadc';
-import { Library } from '../data/library.js?v=c35450dadc';
+import { Money } from '../core/money.js?v=5f27cea396';
+import { esc } from '../core/dom.js?v=5f27cea396';
+import { Store } from '../core/store.js?v=5f27cea396';
+import { Images } from '../core/images.js?v=5f27cea396';
+import { Records, uuid } from '../data/records.js?v=5f27cea396';
+import { Library } from '../data/library.js?v=5f27cea396';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=c35450dadc';
+  glazeContext, layerDetail, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=5f27cea396';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=c35450dadc';
-import { icon } from '../ui/icons.js?v=c35450dadc';
-import { glazePickerThumb } from '../ui/mat-chips.js?v=c35450dadc';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=c35450dadc';
-import { editPendingImage } from '../ui/photo-editor.js?v=c35450dadc';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=c35450dadc';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=c35450dadc';
-import { LibrarySheets } from './library-sheets.js?v=c35450dadc';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=c35450dadc';
+} from '../data/constants.js?v=5f27cea396';
+import { icon } from '../ui/icons.js?v=5f27cea396';
+import { glazePickerThumb } from '../ui/mat-chips.js?v=5f27cea396';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=5f27cea396';
+import { editPendingImage } from '../ui/photo-editor.js?v=5f27cea396';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=5f27cea396';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=5f27cea396';
+import { LibrarySheets } from './library-sheets.js?v=5f27cea396';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=5f27cea396';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -331,14 +331,18 @@ export const StageSheets = {
     const entries = d.stage_entries.filter((e) => e.project_id === project.id);
     let L = layerDefaults();
     let added = 0;
-    let lastName = '';
+    const addedLayers = []; // các lớp đã lưu trong lần mở sheet này, hiện thành danh sách
+    let skippedNote = '';
     let seq = maxSeq(apps);
     let sheet;
     const draw = () => {
       const r = sheet.el.querySelector('#ag-root');
       r.innerHTML = `
-        ${lastName ? `<div class="ss-note ss-note--ok">${icon('check', 14)}<span><strong>Added: ${esc(lastName)}</strong><br>Layer ${seq} saved. Add another layer below or tap Skip to finish.</span></div>` : ''}
         ${importRow('ag-import')}
+        ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${addedLayers.map((a) => `
+          <div class="row"><span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${esc(a.detail)}</span></span>${icon('check', 16)}</div>`).join('')}</div>
+          </div><div class="section-title">Add Another Layer</div>` : ''}
+        ${skippedNote ? `<div class="ss-note ss-note--warn">${icon('info', 14)}<span>${esc(skippedNote)}</span></div>` : ''}
         ${layerFormHtml(L, libs.glazes, { coneOf: project.cone_temp, withResult: true, photoLabel: 'Result Photo' })}
         <div class="section-footer">You can add the result later after the piece comes out of the kiln.</div>`;
       bindLayerForm(r, L, libs.glazes, draw);
@@ -350,7 +354,7 @@ export const StageSheets = {
           toast(`Could not save: ${e.message}. ${done} layer${done === 1 ? '' : 's'} already added.`, 5000);
         }
         sheet.setBusy(false);
-        if (done) lastName = `${done} layer${done === 1 ? '' : 's'} from ${tileTitle(tile)}${skipped ? ` (${skipped} skipped: glaze not in your library)` : ''}`;
+        skippedNote = skipped ? `${skipped} layer${skipped === 1 ? '' : 's'} of ${tileTitle(tile)} skipped: glaze not in your library.` : '';
         draw();
       });
       sheet.setConfirmEnabled(!!L.glaze);
@@ -366,7 +370,7 @@ export const StageSheets = {
         await Store.save('stage_entries', Records.stageEntry({ project_id: project.id, stage: 'Glazing' }));
       }
       added += 1;
-      lastName = Lx.glaze.name;
+      addedLayers.push({ seq, glaze: Lx.glaze, detail: layerDetail({ method: Lx.method, dip_time_seconds: TIMED_METHODS.includes(Lx.method) ? Lx.dip : 0, coats: COATED_METHODS.includes(Lx.method) ? Lx.coats : 1, location: Lx.location }) });
     };
     const save = () => saveLayer(L);
     sheet = openSheet({
