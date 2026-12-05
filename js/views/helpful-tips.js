@@ -1,8 +1,8 @@
 // Helpful Tips: 11-page walkthrough sheet opened from Settings. Same pages and order as the original.
 // Pages about Studio, Community sharing and the iPhone Action Button are kept for fidelity.
-import { icon, hasIcon } from '../ui/icons.js?v=5049304d3c';
-import { openSheet } from '../ui/overlay.js?v=5049304d3c';
-import { Router } from '../core/router.js?v=5049304d3c';
+import { icon, hasIcon } from '../ui/icons.js?v=35cc804a79';
+import { openSheet } from '../ui/overlay.js?v=35cc804a79';
+import { Router } from '../core/router.js?v=35cc804a79';
 
 // Icons the shared set does not have.
 const EXTRA = {

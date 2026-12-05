@@ -1,28 +1,29 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=5049304d3c';
-import { Pack } from '../core/money.js?v=5049304d3c';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=5049304d3c';
-import { Store } from '../core/store.js?v=5049304d3c';
-import { duplicateGlaze } from './piece-actions.js?v=5049304d3c';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=5049304d3c';
-import { Router } from '../core/router.js?v=5049304d3c';
-import { Images } from '../core/images.js?v=5049304d3c';
-import { CONES } from '../data/constants.js?v=5049304d3c';
-import { Records } from '../data/records.js?v=5049304d3c';
+import { esc } from '../core/dom.js?v=35cc804a79';
+import { Pack } from '../core/money.js?v=35cc804a79';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=35cc804a79';
+import { Store } from '../core/store.js?v=35cc804a79';
+import { duplicateGlaze } from './piece-actions.js?v=35cc804a79';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=35cc804a79';
+import { Router } from '../core/router.js?v=35cc804a79';
+import { Images } from '../core/images.js?v=35cc804a79';
+import { CONES } from '../data/constants.js?v=35cc804a79';
+import { Records } from '../data/records.js?v=35cc804a79';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=5049304d3c';
-import { icon } from '../ui/icons.js?v=5049304d3c';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=5049304d3c';
-import { toggle } from '../ui/controls.js?v=5049304d3c';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=5049304d3c';
-import { LibrarySheets } from './library-sheets.js?v=5049304d3c';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=5049304d3c';
+} from '../data/derive.js?v=35cc804a79';
+import { icon } from '../ui/icons.js?v=35cc804a79';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=35cc804a79';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=35cc804a79';
+import { toggle } from '../ui/controls.js?v=35cc804a79';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=35cc804a79';
+import { LibrarySheets } from './library-sheets.js?v=35cc804a79';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=35cc804a79';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=5049304d3c';
+} from './test-tiles.js?v=35cc804a79';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -200,7 +201,7 @@ function draw() {
   const tab = (v, l) => `<button type="button" role="tab" class="tab ${state.tab === v ? 'is-on' : ''}" data-tab="${v}" aria-selected="${state.tab === v}">${l}</button>`;
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Glaze Library</h1>
-      <span class="head-actions"><button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(layoutIcon(curLayout()), 17)}</button>
+      <span class="head-actions">${state.tab === 'combinations' ? '' : excelButton('gz-xl')}<button type="button" class="icon-btn" id="gz-layout" aria-label="Change view" aria-haspopup="menu">${icon(layoutIcon(curLayout()), 17)}</button>
       <button type="button" class="gz-add-btn" id="gz-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button></span></div>
     <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="gz-q" placeholder="${placeholder}" value="${esc(state.search)}" aria-label="Search">
@@ -255,6 +256,8 @@ function bind() {
   const all = host.querySelector('[data-clearf]');
   if (all) all.onclick = () => { if (state.tab === 'tiles') TileState.filters = {}; else state.filters = {}; draw(); };
   const add = host.querySelector('#gz-add');
+  const xl = host.querySelector('#gz-xl');
+  if (xl) xl.onclick = (e) => { e.stopPropagation(); openExcelMenu(xl, state.tab === 'tiles' ? 'tiles' : 'glazes', () => GlazesView.render()); };
   const layout = host.querySelector('#gz-layout');
   if (layout) {
     layout.onclick = () => openMenu(layout, [{ items: layoutChoices().map((v) => ({

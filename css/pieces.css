@@ -345,3 +345,23 @@ label.row { cursor: pointer; }
 /* Thumbnail men ở thẻ glaze của món (2026-12-04) */
 .ga-thumb { flex-shrink: 0; width: 40px; height: 40px; border-radius: 6px; background: var(--fill); overflow: hidden; }
 .ga-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Excel: xem trước và kết quả nhập (2026-12-05) */
+.xl-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; font-size: 14px; }
+.xl-sum .xl-bad { color: var(--danger); }
+.xl-sum .xl-file { margin-left: auto; color: var(--text-3); }
+.xl-hint { margin: 0 0 8px; }
+.xl-warn { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); font-size: 13px; }
+.xl-actions { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.xl-only { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.xl-wrap { overflow-x: auto; }
+.xl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.xl-table th { position: sticky; top: -16px; z-index: 1; padding: 6px 8px; text-align: left; font-weight: 600; background: var(--surface); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.xl-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.xl-table td:nth-child(2) { color: var(--text-3); }
+.xl-note { min-width: 240px; white-space: normal; word-break: break-word; }
+.xl-st { font-weight: 600; white-space: nowrap; }
+.xl-st--ok { color: var(--success); }
+.xl-st--bad { color: var(--danger); }
+.xl-table.xl--errs tr.is-ok { display: none; }
+.xl-prog { margin-top: 8px; }

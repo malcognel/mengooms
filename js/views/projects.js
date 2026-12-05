@@ -1,25 +1,26 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=5049304d3c';
-import { Store } from '../core/store.js?v=5049304d3c';
-import { Router } from '../core/router.js?v=5049304d3c';
-import { Images } from '../core/images.js?v=5049304d3c';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=5049304d3c';
-import { Library } from '../data/library.js?v=5049304d3c';
+import { esc, debounce } from '../core/dom.js?v=35cc804a79';
+import { Store } from '../core/store.js?v=35cc804a79';
+import { Router } from '../core/router.js?v=35cc804a79';
+import { Images } from '../core/images.js?v=35cc804a79';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=35cc804a79';
+import { Library } from '../data/library.js?v=35cc804a79';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=5049304d3c';
-import { icon } from '../ui/icons.js?v=5049304d3c';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=5049304d3c';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=5049304d3c';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=5049304d3c';
-import { StageSheets } from './stage-sheets.js?v=5049304d3c';
-import { openCombineSheet } from './combine-sheet.js?v=5049304d3c';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=5049304d3c';
-import { matChip } from '../ui/mat-chips.js?v=5049304d3c';
+} from '../data/derive.js?v=35cc804a79';
+import { icon } from '../ui/icons.js?v=35cc804a79';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=35cc804a79';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=35cc804a79';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=35cc804a79';
+import { StageSheets } from './stage-sheets.js?v=35cc804a79';
+import { openCombineSheet } from './combine-sheet.js?v=35cc804a79';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=35cc804a79';
+import { matChip } from '../ui/mat-chips.js?v=35cc804a79';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=35cc804a79';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=5049304d3c';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=35cc804a79';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -227,6 +228,7 @@ function draw() {
     <div class="page-header">
       <h1 class="page-title">My Pieces</h1>
       <span class="head-actions">
+        ${excelButton('pj-xl')}
         <button type="button" class="icon-btn" id="pj-layout" aria-label="Change view" title="Change view" aria-haspopup="menu">${icon(layoutIcon(pjLayout.get()), 17)}</button>
         <button type="button" class="gz-add-btn" id="pj-add" aria-label="Add" aria-haspopup="menu">${icon('plus', 18)}</button>
       </span>
@@ -341,6 +343,7 @@ function bind() {
   ]);
   drawCombineBar();
   host.querySelector('#pj-filter').onclick = filterSheet;
+  host.querySelector('#pj-xl').onclick = (e) => { e.stopPropagation(); openExcelMenu(e.currentTarget, 'pieces', () => ProjectsView.render()); };
   const layoutBtn = host.querySelector('#pj-layout');
   layoutBtn.onclick = () => openMenu(layoutBtn, [{ items: layoutChoices().map((v) => ({
     label: { cards: 'Cards', feed: 'Large', list: 'List' }[v], selected: pjLayout.get() === v, onSelect: () => { pjLayout.set(v); draw(); },
