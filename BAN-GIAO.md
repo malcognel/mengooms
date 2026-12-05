@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-05 (popup sửa nhanh My Pieces v2, chưa thử giao diện thật):** bấm thẻ mở popup có cân nặng, kích thước, độ dày/quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm); `js/views/piece-quick-edit.js`. Collection chỉ có trường chung. Menu ⋯ có View Details. Đã sửa `convertWeight`. Biết: đóng popup sau khi thao tác men có thể hiện hộp "Discard changes?" thừa. Cậu thử và báo.
 **2026-12-05 (popup sửa nhanh My Pieces, chưa thử giao diện thật):** bấm thẻ mở popup Edit Piece/Collection (`quickEdit` trong `js/views/projects.js`), trang chi tiết qua nút Open full page. Chip men trên thẻ hiện đủ mọi lớp. Đã audit chéo. Cậu thử: bấm thẻ, sửa, Save; bấm Enter khi focus nút Next.
 **2026-12-05 (kéo thả lớp men + Done, chưa thử giao diện thật):** kéo thả đổi thứ tự lớp men ở Added Glazes (Add Glaze) và mục GLAZES (chi tiết món, collection); sheet Add Glaze có nút Done sau khi import test tile. Cần thử: lưới nhiều cột khi kéo (thẻ có thể nhảy ở biên), cảm ứng Android (giữ 350ms). Đã audit chéo.
 **2026-12-05 (sau cùng, chưa thử giao diện thật):** chip thẻ Test Tile đủ mọi lớp men; icon method (`methodPrefix` trong `js/ui/method-icons.js`) trước dòng chi tiết lớp men ở chi tiết tile, form tile, Added Glazes (sheet thêm men, Stage). Đã đẩy GitHub. Cậu thử: nạp lại cứng Pages, xem tile nhiều lớp và icon 14px có căn đẹp không.

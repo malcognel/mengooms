@@ -1,31 +1,31 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=521a9f4b49';
-import { esc, fmtDate } from '../core/dom.js?v=521a9f4b49';
-import { Store } from '../core/store.js?v=521a9f4b49';
-import { Router } from '../core/router.js?v=521a9f4b49';
-import { Images } from '../core/images.js?v=521a9f4b49';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=521a9f4b49';
-import { Library } from '../data/library.js?v=521a9f4b49';
-import { GlazeUsage } from '../data/glaze-usage.js?v=521a9f4b49';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=521a9f4b49';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=521a9f4b49';
+import { Money } from '../core/money.js?v=c5a22cae2c';
+import { esc, fmtDate } from '../core/dom.js?v=c5a22cae2c';
+import { Store } from '../core/store.js?v=c5a22cae2c';
+import { Router } from '../core/router.js?v=c5a22cae2c';
+import { Images } from '../core/images.js?v=c5a22cae2c';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=c5a22cae2c';
+import { Library } from '../data/library.js?v=c5a22cae2c';
+import { GlazeUsage } from '../data/glaze-usage.js?v=c5a22cae2c';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=c5a22cae2c';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=c5a22cae2c';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage, clayImage,
-} from '../data/derive.js?v=521a9f4b49';
-import { matThumb } from '../ui/mat-chips.js?v=521a9f4b49';
-import { icon } from '../ui/icons.js?v=521a9f4b49';
-import { methodPrefix } from '../ui/method-icons.js?v=521a9f4b49';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=521a9f4b49';
-import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=521a9f4b49';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=521a9f4b49';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=521a9f4b49';
-import { openLightbox } from '../ui/lightbox.js?v=521a9f4b49';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=521a9f4b49';
-import { Crop } from '../ui/crop.js?v=521a9f4b49';
-import { mount, loadingHtml, errorHtml } from './support.js?v=521a9f4b49';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=521a9f4b49';
-import { LibrarySheets } from './library-sheets.js?v=521a9f4b49';
-import { deleteRecord } from './piece-actions.js?v=521a9f4b49';
+} from '../data/derive.js?v=c5a22cae2c';
+import { matThumb } from '../ui/mat-chips.js?v=c5a22cae2c';
+import { icon } from '../ui/icons.js?v=c5a22cae2c';
+import { methodPrefix } from '../ui/method-icons.js?v=c5a22cae2c';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=c5a22cae2c';
+import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=c5a22cae2c';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=c5a22cae2c';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=c5a22cae2c';
+import { openLightbox } from '../ui/lightbox.js?v=c5a22cae2c';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=c5a22cae2c';
+import { Crop } from '../ui/crop.js?v=c5a22cae2c';
+import { mount, loadingHtml, errorHtml } from './support.js?v=c5a22cae2c';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=c5a22cae2c';
+import { LibrarySheets } from './library-sheets.js?v=c5a22cae2c';
+import { deleteRecord } from './piece-actions.js?v=c5a22cae2c';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -402,14 +402,15 @@ async function addPhoto(capture, given, edit = true) {
   } catch (e) { toast(e.message); return false; }
 }
 
-function convertWeight(d, to) {
+export function convertWeight(d, to) {
   if (to === 'kg' && d.weight_unit !== 'kg') {
     const oz = (d.weight_pounds || 0) * 16 + (d.weight_ounces || 0);
     if (oz > 0) d.weight_kg = Math.round(oz * 0.0283495 * 10) / 10;
   } else if (to === 'lb' && d.weight_unit === 'kg' && d.weight_kg > 0) {
     const oz = d.weight_kg * 35.274;
-    d.weight_pounds = Math.floor(Math.trunc(oz) / 16);
-    d.weight_ounces = Math.round(oz) % 16;
+    const t = Math.round(oz); // làm tròn một lần để lb và oz khớp nhau (trước lệch 1 lb khi oz sát 16)
+    d.weight_pounds = Math.floor(t / 16);
+    d.weight_ounces = t % 16;
   }
 }
 

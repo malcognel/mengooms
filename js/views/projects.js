@@ -1,28 +1,28 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=521a9f4b49';
-import { Store } from '../core/store.js?v=521a9f4b49';
-import { bindQuickRename } from '../ui/quick-rename.js?v=521a9f4b49';
-import { Router } from '../core/router.js?v=521a9f4b49';
-import { Images } from '../core/images.js?v=521a9f4b49';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=521a9f4b49';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=521a9f4b49';
-import { Library } from '../data/library.js?v=521a9f4b49';
+import { esc, debounce } from '../core/dom.js?v=c5a22cae2c';
+import { Store } from '../core/store.js?v=c5a22cae2c';
+import { bindQuickRename } from '../ui/quick-rename.js?v=c5a22cae2c';
+import { Router } from '../core/router.js?v=c5a22cae2c';
+import { Images } from '../core/images.js?v=c5a22cae2c';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=c5a22cae2c';
+import { Library } from '../data/library.js?v=c5a22cae2c';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=521a9f4b49';
-import { icon } from '../ui/icons.js?v=521a9f4b49';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=521a9f4b49';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=521a9f4b49';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=521a9f4b49';
-import { StageSheets } from './stage-sheets.js?v=521a9f4b49';
-import { openCombineSheet } from './combine-sheet.js?v=521a9f4b49';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=521a9f4b49';
-import { matChip } from '../ui/mat-chips.js?v=521a9f4b49';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=521a9f4b49';
+} from '../data/derive.js?v=c5a22cae2c';
+import { icon } from '../ui/icons.js?v=c5a22cae2c';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=c5a22cae2c';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=c5a22cae2c';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=c5a22cae2c';
+import { StageSheets } from './stage-sheets.js?v=c5a22cae2c';
+import { openQuickEdit } from './piece-quick-edit.js?v=c5a22cae2c';
+import { openCombineSheet } from './combine-sheet.js?v=c5a22cae2c';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=c5a22cae2c';
+import { matChip } from '../ui/mat-chips.js?v=c5a22cae2c';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=c5a22cae2c';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=521a9f4b49';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=c5a22cae2c';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -297,66 +297,9 @@ function drawList() {
   }
 }
 
-/** Popup sửa nhanh món hoặc collection; chi tiết (kích thước, men, ảnh, giai đoạn) vẫn ở trang riêng qua "Open full page". */
-let quickEditOpening = false;
-async function quickEdit(kind, rec) {
-  if (quickEditOpening) return; // bấm nhanh nhiều lần không mở chồng popup
-  quickEditOpening = true;
-  const clays = await Library.clays().catch(() => []).finally(() => { quickEditOpening = false; });
-  const s = { name: rec.name || '', form: rec.form || '', clayBody: rec.clay_body || '', method: rec.forming_method || '', methodChanged: false };
-  const page = `${kind === 'project' ? '#project/' : '#collection/'}${rec.id}`;
-  openSheet({
-    title: kind === 'project' ? 'Edit Piece' : 'Edit Collection', confirmLabel: 'Save', size: 'large',
-    body: `<div class="field-group">
-      <div><label class="field-label" for="qe-name">NAME</label><input class="field" id="qe-name" maxlength="120" value="${esc(s.name)}"></div>
-      <div><span class="field-label">FORM</span>${formPickerHtml('qe-form', s.form)}</div>
-      <div><span class="field-label">CLAY BODY</span>${clays.length
-    ? `<button type="button" class="picker ${s.clayBody ? 'is-dark' : 'is-placeholder'}" id="qe-clay"><span class="picker-text">${esc(s.clayBody || 'Select…')}</span>${icon('chevrons', 11)}</button>`
-    : `<input class="field" id="qe-clay-text" placeholder="Stoneware…" value="${esc(s.clayBody)}">`}</div>
-      <div><span class="field-label">METHOD</span><button type="button" class="picker" id="qe-method"><span class="picker-text">${esc(s.method || 'Select…')}</span>${icon('chevrons', 11)}</button></div>
-      <div><label class="field-label" for="qe-loc">LOCATION</label><input class="field" id="qe-loc" placeholder="Studio shelf…" value="${esc(rec.location || '')}"></div>
-      <div><label class="field-label" for="qe-notes">NOTES</label><textarea class="textarea" id="qe-notes">${esc(rec.notes || '')}</textarea></div>
-      <button type="button" class="link-btn" id="qe-open">Open full page (photos, glazes, stages, size)</button>
-    </div>`,
-    onMount(el, sheet) {
-      const name = el.querySelector('#qe-name');
-      name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
-      sheet.setConfirmEnabled(!!name.value.trim());
-      bindFormPicker(el, 'qe-form', () => s.form, (v) => { s.form = v; });
-      const clayBtn = el.querySelector('#qe-clay');
-      if (clayBtn) clayBtn.onclick = () => openMenu(clayBtn, Library.claySections(clays, (c) => c.name === s.clayBody, (c) => {
-        s.clayBody = c.name;
-        Library.markClayUsed(c);
-        clayBtn.classList.add('is-dark');
-        clayBtn.classList.remove('is-placeholder');
-        clayBtn.querySelector('.picker-text').textContent = c.name;
-      }));
-      const methodBtn = el.querySelector('#qe-method');
-      methodBtn.onclick = () => openMenu(methodBtn, [{ items: FORMING_METHODS.map((m) => ({
-        label: m, selected: m === s.method, onSelect: () => { s.method = m; s.methodChanged = true; methodBtn.querySelector('.picker-text').textContent = m; },
-      })) }]);
-      el.querySelector('#qe-open').onclick = async () => { await sheet.requestCancel?.(); if (!sheet.el.isConnected) Router.navigate(page); };
-    },
-    onConfirm: async (sheet) => {
-      sheet.setBusy(true);
-      try {
-        const el = sheet.el;
-        const clayText = el.querySelector('#qe-clay-text');
-        const cur = recordOf(kind, rec.id) || rec; // bản mới nhất lúc lưu
-        await Store.save(tableOf(kind), {
-          ...Store.editable(cur), name: el.querySelector('#qe-name').value.trim(), form: s.form,
-          clay_body: clayText ? clayText.value.trim() : s.clayBody, ...(s.methodChanged ? { forming_method: s.method } : {}),
-          location: el.querySelector('#qe-loc').value.trim(), notes: el.querySelector('#qe-notes').value,
-        });
-      } catch (e) {
-        toast(`Could not save: ${e.message}`, 5000);
-        sheet.setBusy(false);
-        return false;
-      }
-      await reload().catch((e) => toast(`Saved, but could not refresh: ${e.message}`, 5000));
-      return true;
-    },
-  });
+/** Bấm thẻ mở popup sửa nhanh (js/views/piece-quick-edit.js). */
+function quickEdit(kind, rec) {
+  return openQuickEdit({ kind, rec, getCtx: () => ctx, reload, table: tableOf(kind) });
 }
 
 function toggleSelected(id) {

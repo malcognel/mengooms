@@ -1,10 +1,10 @@
 // Two-step verification screens: set it up with an authenticator app (Google Authenticator and similar),
 // turn it off, and get new recovery codes. The codes are checked in this browser; see js/mock/totp.js.
-import { esc } from '../core/dom.js?v=521a9f4b49';
-import { Auth } from '../core/auth.js?v=521a9f4b49';
-import { server } from '../mock/server.js?v=521a9f4b49';
-import { qrSvg } from './qr.js?v=521a9f4b49';
-import { openSheet, toast } from './overlay.js?v=521a9f4b49';
+import { esc } from '../core/dom.js?v=c5a22cae2c';
+import { Auth } from '../core/auth.js?v=c5a22cae2c';
+import { server } from '../mock/server.js?v=c5a22cae2c';
+import { qrSvg } from './qr.js?v=c5a22cae2c';
+import { openSheet, toast } from './overlay.js?v=c5a22cae2c';
 
 const groups = (secret) => secret.replace(/(.{4})/g, '$1 ').trim();
 
