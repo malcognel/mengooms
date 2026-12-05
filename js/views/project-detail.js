@@ -1,31 +1,32 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=bb3a2fa7dc';
-import { esc, fmtDate } from '../core/dom.js?v=bb3a2fa7dc';
-import { Store } from '../core/store.js?v=bb3a2fa7dc';
-import { Router } from '../core/router.js?v=bb3a2fa7dc';
-import { Images } from '../core/images.js?v=bb3a2fa7dc';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=bb3a2fa7dc';
-import { Library } from '../data/library.js?v=bb3a2fa7dc';
-import { GlazeUsage } from '../data/glaze-usage.js?v=bb3a2fa7dc';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=bb3a2fa7dc';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=bb3a2fa7dc';
+import { Money } from '../core/money.js?v=a93610545f';
+import { esc, fmtDate } from '../core/dom.js?v=a93610545f';
+import { Store } from '../core/store.js?v=a93610545f';
+import { Router } from '../core/router.js?v=a93610545f';
+import { Images } from '../core/images.js?v=a93610545f';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=a93610545f';
+import { Library } from '../data/library.js?v=a93610545f';
+import { GlazeUsage } from '../data/glaze-usage.js?v=a93610545f';
+import { FiringCost } from '../data/firing-cost.js?v=a93610545f';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=a93610545f';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=a93610545f';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage, clayImage,
-} from '../data/derive.js?v=bb3a2fa7dc';
-import { matThumb } from '../ui/mat-chips.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { methodPrefix } from '../ui/method-icons.js?v=bb3a2fa7dc';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=bb3a2fa7dc';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=bb3a2fa7dc';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=bb3a2fa7dc';
-import { openLightbox } from '../ui/lightbox.js?v=bb3a2fa7dc';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=bb3a2fa7dc';
-import { Crop } from '../ui/crop.js?v=bb3a2fa7dc';
-import { mount, loadingHtml, errorHtml } from './support.js?v=bb3a2fa7dc';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=bb3a2fa7dc';
-import { LibrarySheets } from './library-sheets.js?v=bb3a2fa7dc';
-import { deleteRecord } from './piece-actions.js?v=bb3a2fa7dc';
+} from '../data/derive.js?v=a93610545f';
+import { matThumb } from '../ui/mat-chips.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { methodPrefix } from '../ui/method-icons.js?v=a93610545f';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=a93610545f';
+import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=a93610545f';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a93610545f';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a93610545f';
+import { openLightbox } from '../ui/lightbox.js?v=a93610545f';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=a93610545f';
+import { Crop } from '../ui/crop.js?v=a93610545f';
+import { mount, loadingHtml, errorHtml } from './support.js?v=a93610545f';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=a93610545f';
+import { LibrarySheets } from './library-sheets.js?v=a93610545f';
+import { deleteRecord } from './piece-actions.js?v=a93610545f';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -192,6 +193,7 @@ function aboutHtml() {
       ${row('WEIGHT', esc(weightText(p)) || '—')}
       ${row('DIMENSIONS', esc(dimsText(p)) || '—')}
       ${fired}${kilnHtml}
+      ${row('FIRING', esc(`${FiringCost.providers().length > 1 ? `${FiringCost.provider(p.firing_provider_id).name} · ` : ''}${FiringCost.isSingle(p) ? 'Glaze firing only' : 'Bisque + glaze firing'}`))}
       ${row('CUSTOMER', esc(p.customer_tag))}${row('ORDER #', esc(p.order_number))}
     </div></section>${costHtml()}`;
   }
@@ -204,6 +206,8 @@ function aboutHtml() {
     : `<input class="row-input" id="pd-clay-text" placeholder="Stoneware…" value="${esc(p.clay_body)}">`}
         <button type="button" class="icon-link" id="pd-clay-new" aria-label="New clay">${icon('plusCircle', 22)}</button></span></div>
       <div class="row"><span class="row-label">Method</span><span class="row-value"><button type="button" class="picker" id="pd-method"><span class="picker-text">${esc(p.forming_method)}</span>${icon('chevrons', 11)}</button></span></div>
+      ${FiringCost.providers().length > 1 ? `<div class="row"><span class="row-label">Firing provider</span><span class="row-value"><button type="button" class="picker" id="pd-fprov"><span class="picker-text">${esc(FiringCost.provider(p.firing_provider_id).name)}</span>${icon('chevrons', 11)}</button></span></div>` : ''}
+      <div class="row"><span class="grow"><span>Single firing</span><span class="caption">Glaze fired on raw clay, no bisque firing in the cost</span></span>${toggle('pd-single', FiringCost.isSingle(p))}</div>
       <div class="row"><label class="row-label" for="pd-loc">Location</label><span class="row-value"><input class="row-input" id="pd-loc" placeholder="Studio, shelf…" value="${esc(p.location)}"></span></div>
       <div class="row row-header"><span>Weight</span>${segmented('pd-wunit', ['kg', 'lb'], p.weight_unit || 'lb')}</div>
       ${weightStageRow('pd', p)}
@@ -514,6 +518,9 @@ function bind() {
   };
   bindFormPicker(host, 'pd-form', () => d.form, (v) => { collectEdits(); d.form = v; draw(); });
   $('pd-method').onclick = () => openMenu($('pd-method'), [{ items: FORMING_METHODS.map((m) => ({ label: m, selected: m === d.forming_method, onSelect: () => { collectEdits(); d.forming_method = m; draw(); } })) }]);
+  const fpb = $('pd-fprov');
+  if (fpb) fpb.onclick = () => openMenu(fpb, [{ items: FiringCost.providers().map((x) => ({ label: x.name, selected: x.id === FiringCost.provider(d.firing_provider_id).id, onSelect: () => { collectEdits(); d.firing_provider_id = x.id; draw(); } })) }]);
+  $('pd-single').onchange = (e) => { d.single_fire = e.target.checked; };
   const kb = $('pd-kiln');
   if (kb) kb.onclick = () => openMenu(kb, Library.kilnSections(st.kilns, kilnOf(), (k) => {
     collectEdits();

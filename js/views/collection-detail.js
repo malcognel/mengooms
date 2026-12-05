@@ -1,37 +1,37 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=bb3a2fa7dc';
-import { esc } from '../core/dom.js?v=bb3a2fa7dc';
-import { Store } from '../core/store.js?v=bb3a2fa7dc';
-import { Router } from '../core/router.js?v=bb3a2fa7dc';
-import { Images } from '../core/images.js?v=bb3a2fa7dc';
-import { bindPasteImages } from '../ui/photo-tools.js?v=bb3a2fa7dc';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=bb3a2fa7dc';
-import { FORMING_METHODS } from '../data/constants.js?v=bb3a2fa7dc';
-import { Records } from '../data/records.js?v=bb3a2fa7dc';
-import { Library } from '../data/library.js?v=bb3a2fa7dc';
-import { GlazeUsage } from '../data/glaze-usage.js?v=bb3a2fa7dc';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=bb3a2fa7dc';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=bb3a2fa7dc';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=bb3a2fa7dc';
+import { Money } from '../core/money.js?v=a93610545f';
+import { esc } from '../core/dom.js?v=a93610545f';
+import { Store } from '../core/store.js?v=a93610545f';
+import { Router } from '../core/router.js?v=a93610545f';
+import { Images } from '../core/images.js?v=a93610545f';
+import { bindPasteImages } from '../ui/photo-tools.js?v=a93610545f';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=a93610545f';
+import { FORMING_METHODS } from '../data/constants.js?v=a93610545f';
+import { Records } from '../data/records.js?v=a93610545f';
+import { Library } from '../data/library.js?v=a93610545f';
+import { GlazeUsage } from '../data/glaze-usage.js?v=a93610545f';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=a93610545f';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=a93610545f';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=a93610545f';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary, clayImage, glazeThumbCached,
-} from '../data/derive.js?v=bb3a2fa7dc';
-import { matThumb } from '../ui/mat-chips.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=bb3a2fa7dc';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=bb3a2fa7dc';
-import { openLightbox } from '../ui/lightbox.js?v=bb3a2fa7dc';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=bb3a2fa7dc';
-import { Crop } from '../ui/crop.js?v=bb3a2fa7dc';
-import { mount, loadingHtml, errorHtml } from './support.js?v=bb3a2fa7dc';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=bb3a2fa7dc';
-import { LibrarySheets } from './library-sheets.js?v=bb3a2fa7dc';
-import { methodPrefix } from '../ui/method-icons.js?v=bb3a2fa7dc';
-import { deleteRecord } from './piece-actions.js?v=bb3a2fa7dc';
+} from '../data/derive.js?v=a93610545f';
+import { matThumb } from '../ui/mat-chips.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=a93610545f';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a93610545f';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a93610545f';
+import { openLightbox } from '../ui/lightbox.js?v=a93610545f';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=a93610545f';
+import { Crop } from '../ui/crop.js?v=a93610545f';
+import { mount, loadingHtml, errorHtml } from './support.js?v=a93610545f';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=a93610545f';
+import { LibrarySheets } from './library-sheets.js?v=a93610545f';
+import { methodPrefix } from '../ui/method-icons.js?v=a93610545f';
+import { deleteRecord } from './piece-actions.js?v=a93610545f';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, bindGlazeSort, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=bb3a2fa7dc';
+} from './project-detail.js?v=a93610545f';
 
 let host = null;
 let st = null;
@@ -104,7 +104,7 @@ const DIM_FIELDS = ['dim_length', 'dim_width', 'dim_height'];
 function itemPiece(i) {
   const c = st.draft;
   const p = { ...c };
-  for (const k of ['form', 'clay_body']) if (i[k]) p[k] = i[k];
+  for (const k of ['form', 'clay_body', 'firing_provider_id']) if (i[k]) p[k] = i[k];
   if (!c.all_weights_same) for (const k of WEIGHT_FIELDS) p[k] = i[k] ?? 0;
   if (!c.all_dimensions_same) for (const k of DIM_FIELDS) p[k] = i[k] ?? 0;
   return p;
@@ -314,6 +314,7 @@ function itemsHtml() {
         ${editD ? `<div class="item-sub"><span class="caption">Dims</span>${['dim_length', 'dim_width', 'dim_height'].map((k, n) => `<span class="unit">${'LWH'[n]}</span>${input(k, i, i[k])}`).join('')}<span class="unit">${c.dim_unit || 'in'}</span></div>`
     : itemDims(i) ? row('DIMENSIONS', esc(itemDims(i))) : ''}
         ${i.sale_price ? row('SOLD FOR', Money.both(i.sale_price), 'sage') : ''}
+        ${FiringCost.providers().length > 1 ? `<div class="row"><span class="row-label">Firing provider</span><span class="row-value"><button type="button" class="picker" data-iprov="${i.id}"><span class="picker-text">${esc(FiringCost.provider(i.firing_provider_id || c.firing_provider_id).name)}</span>${icon('chevrons', 11)}</button></span></div>` : ''}
         <div class="pd-label">GLAZES${!own.length && apps.length ? ' · shared' : ''}</div>
         ${apps.map((a, n) => `<button type="button" class="ci-glaze" data-app="${a.id}">${st.ctx.glazesById[a.glaze_id] ? matThumb(glazeThumbCached(st.ctx.glazesById[a.glaze_id], st.ctx), 'glaze', false) + ' ' : ''}#${n + 1} <strong>${esc(st.ctx.glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</button>`).join('') || '<div class="caption">No glazes</div>'}
         <button type="button" class="link-btn link-btn--medium" data-itemglaze="${i.id}">${icon('plusCircle', 16)}<span>Add Glaze</span></button>
@@ -509,6 +510,15 @@ function bind() {
   // items
   host.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => { if (st.editing) collectEdits(); st.open = st.open === b.dataset.open ? null : b.dataset.open; draw(); }; });
   host.querySelectorAll('[data-itemglaze]').forEach((b) => { b.onclick = () => StageSheets.addCollectionGlaze(st.c, { item: st.ctx.itemsById[b.dataset.itemglaze] }, done); });
+  host.querySelectorAll('[data-iprov]').forEach((b) => {
+    const it = st.ctx.itemsById[b.dataset.iprov];
+    b.onclick = () => openMenu(b, [{ items: FiringCost.providers().map((x) => ({
+      label: x.name, selected: x.id === FiringCost.provider(it.firing_provider_id || st.c.firing_provider_id).id,
+      onSelect: async () => {
+        try { if (st.editing) collectEdits(); await Store.save('collection_items', { ...Store.editable(it), firing_provider_id: x.id }); it.firing_provider_id = x.id; await done(); } catch (e) { toast(`Could not save: ${e.message}`); }
+      },
+    })) }]);
+  });
   host.querySelectorAll('[data-inotes]').forEach((t) => {
     t.onchange = async () => {
       const it = st.ctx.itemsById[t.dataset.inotes];

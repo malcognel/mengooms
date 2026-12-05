@@ -1,13 +1,13 @@
 // Administration: who can sign in, and what each account may do. Only administrators get here.
 // The accounts live in this browser (see js/mock/accounts.js), so this page manages this browser's users.
-import { esc, fmtDateTime } from '../core/dom.js?v=bb3a2fa7dc';
-import { Auth } from '../core/auth.js?v=bb3a2fa7dc';
-import { Router } from '../core/router.js?v=bb3a2fa7dc';
-import { server } from '../mock/server.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=bb3a2fa7dc';
-import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=bb3a2fa7dc';
+import { esc, fmtDateTime } from '../core/dom.js?v=a93610545f';
+import { Auth } from '../core/auth.js?v=a93610545f';
+import { Router } from '../core/router.js?v=a93610545f';
+import { server } from '../mock/server.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=a93610545f';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=a93610545f';
+import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=a93610545f';
 
 let host = null;
 let me = null;

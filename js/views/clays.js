@@ -1,24 +1,24 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=bb3a2fa7dc';
-import { esc } from '../core/dom.js?v=bb3a2fa7dc';
-import { Store } from '../core/store.js?v=bb3a2fa7dc';
-import { bindQuickRename } from '../ui/quick-rename.js?v=bb3a2fa7dc';
-import { cascadeClayRename } from '../data/rename-cascade.js?v=bb3a2fa7dc';
-import { Images } from '../core/images.js?v=bb3a2fa7dc';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=bb3a2fa7dc';
-import { Library } from '../data/library.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=bb3a2fa7dc';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=bb3a2fa7dc';
-import { Records } from '../data/records.js?v=bb3a2fa7dc';
-import { Firing } from '../data/firing.js?v=bb3a2fa7dc';
-import { LibrarySheets } from './library-sheets.js?v=bb3a2fa7dc';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=bb3a2fa7dc';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=bb3a2fa7dc';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=bb3a2fa7dc';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=bb3a2fa7dc';
-import { duplicateClay } from './piece-actions.js?v=bb3a2fa7dc';
+import { Money, Pack } from '../core/money.js?v=a93610545f';
+import { esc } from '../core/dom.js?v=a93610545f';
+import { Store } from '../core/store.js?v=a93610545f';
+import { bindQuickRename } from '../ui/quick-rename.js?v=a93610545f';
+import { cascadeClayRename } from '../data/rename-cascade.js?v=a93610545f';
+import { Images } from '../core/images.js?v=a93610545f';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=a93610545f';
+import { Library } from '../data/library.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=a93610545f';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=a93610545f';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=a93610545f';
+import { Records } from '../data/records.js?v=a93610545f';
+import { Firing } from '../data/firing.js?v=a93610545f';
+import { LibrarySheets } from './library-sheets.js?v=a93610545f';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=a93610545f';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=a93610545f';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=a93610545f';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=a93610545f';
+import { duplicateClay } from './piece-actions.js?v=a93610545f';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };

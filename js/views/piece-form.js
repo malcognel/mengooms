@@ -1,28 +1,29 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=bb3a2fa7dc';
-import { Store } from '../core/store.js?v=bb3a2fa7dc';
-import { Router } from '../core/router.js?v=bb3a2fa7dc';
-import { Images } from '../core/images.js?v=bb3a2fa7dc';
-import { Prefs } from '../core/prefs.js?v=bb3a2fa7dc';
-import { Records, uuid } from '../data/records.js?v=bb3a2fa7dc';
-import { Library } from '../data/library.js?v=bb3a2fa7dc';
-import { sortIndex } from '../data/derive.js?v=bb3a2fa7dc';
+import { esc } from '../core/dom.js?v=a93610545f';
+import { Store } from '../core/store.js?v=a93610545f';
+import { Router } from '../core/router.js?v=a93610545f';
+import { Images } from '../core/images.js?v=a93610545f';
+import { Prefs } from '../core/prefs.js?v=a93610545f';
+import { Records, uuid } from '../data/records.js?v=a93610545f';
+import { Library } from '../data/library.js?v=a93610545f';
+import { FiringCost } from '../data/firing-cost.js?v=a93610545f';
+import { sortIndex } from '../data/derive.js?v=a93610545f';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { methodPrefix } from '../ui/method-icons.js?v=bb3a2fa7dc';
-import { glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=bb3a2fa7dc';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { editPendingImage } from '../ui/photo-editor.js?v=bb3a2fa7dc';
-import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=bb3a2fa7dc';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=bb3a2fa7dc';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=bb3a2fa7dc';
-import { GlazeUsage } from '../data/glaze-usage.js?v=bb3a2fa7dc';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=bb3a2fa7dc';
-import { mount, loadingHtml, errorHtml } from './support.js?v=bb3a2fa7dc';
-import { LibrarySheets } from './library-sheets.js?v=bb3a2fa7dc';
+} from '../data/constants.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { methodPrefix } from '../ui/method-icons.js?v=a93610545f';
+import { glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=a93610545f';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=a93610545f';
+import { editPendingImage } from '../ui/photo-editor.js?v=a93610545f';
+import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=a93610545f';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a93610545f';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a93610545f';
+import { GlazeUsage } from '../data/glaze-usage.js?v=a93610545f';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=a93610545f';
+import { mount, loadingHtml, errorHtml } from './support.js?v=a93610545f';
+import { LibrarySheets } from './library-sheets.js?v=a93610545f';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
@@ -56,7 +57,7 @@ function createForm(kind) {
       allWeightsSame: e.all_weights_same !== false,
       dimUnit: e.dim_unit || 'cm', dimL: e.dim_length || null, dimW: e.dim_width || null, dimH: e.dim_height || null, glazeArea: e.glaze_area_cm2 || null,
       dimStage: e.dim_stage === 'fired' ? 'fired' : 'wet', weightStage: e.weight_stage === 'fired' ? 'fired' : 'wet',
-      wall: e.wall_cm || null, base: e.base_cm || null, hasHandle: e.has_handle ?? null,
+      wall: e.wall_cm || null, base: e.base_cm || null, hasHandle: e.has_handle ?? null, singleFire: typeof e.single_fire === 'boolean' ? e.single_fire : null, firingProvider: e.firing_provider_id || null,
       handleL: e.handle_l_cm || null, handleW: e.handle_w_cm || null, handleT: e.handle_t_cm || null, handleG: e.handle_weight_g || null,
       allDimsSame: e.all_dimensions_same !== false,
       image: null, items: [], saving: false,
@@ -179,7 +180,12 @@ function createForm(kind) {
       <div class="row"><span class="row-label">Clay Body</span><span class="row-value">${clayControl}<button type="button" class="icon-link" id="pf-clay-new" aria-label="New clay">${icon('plusCircle', 22)}</button></span></div>
       <div class="row"><span class="row-label">Method</span><span class="row-value"><button type="button" class="picker" id="pf-method"><span class="picker-text">${esc(s.method)}</span>${icon('chevrons', 11)}</button></span></div>
       <div class="row"><label class="row-label" for="pf-loc">Location</label><span class="row-value"><input class="row-input" id="pf-loc" placeholder="${isCol ? 'Studio shelf…' : 'Studio shelf 3…'}" value="${esc(s.location)}"></span></div>
-      <div class="row"><span class="row-label">Kiln</span><span class="row-value">${kilnControl}</span></div>`;
+      <div class="row"><span class="row-label">Kiln</span><span class="row-value">${kilnControl}</span></div>
+      ${FiringCost.providers().length > 1 ? `<div class="row"><span class="row-label">Firing provider</span><span class="row-value"><button type="button" class="picker" id="pf-fprov"><span class="picker-text">${esc(FiringCost.provider(s.firingProvider).name)}</span>${icon('chevrons', 11)}</button></span></div>` : ''}
+      <div class="row"><span class="grow"><span>Single firing</span><span class="caption">Glaze fired on raw clay, no bisque firing in the cost</span></span>${toggle('pf-single', s.singleFire ?? FiringCost.rules(s.firingProvider).singleFire)}</div>`;
+    q('#pf-single').onchange = (e) => { s.singleFire = e.target.checked; };
+    const fprov = q('#pf-fprov');
+    if (fprov) fprov.onclick = () => openMenu(fprov, [{ items: FiringCost.providers().map((x) => ({ label: x.name, selected: x.id === FiringCost.provider(s.firingProvider).id, onSelect: () => { s.firingProvider = x.id; fprov.querySelector('.picker-text').textContent = x.name; if (s.singleFire == null) q('#pf-single').checked = FiringCost.rules(x.id).singleFire; } })) }]);
 
     q('#pf-name').oninput = (e) => { s.name = e.target.value; updateSave(); };
     bindFormPicker(q('#pf-form').parentElement, 'pf-form', () => s.form, (v) => { s.form = v; renderDims(); renderShape(); });
@@ -513,7 +519,7 @@ function createForm(kind) {
     name: s.name.trim(), form: s.form, clay_body: s.clayBody, forming_method: s.method, location: s.location, notes: s.notes,
     // Hình học cho diện tích men và tiền đất (2026-12-03), dùng cho cả project và collection.
     glaze_area_cm2: s.glazeArea > 0 ? s.glazeArea : null,
-    wall_cm: s.wall > 0 ? s.wall : null, base_cm: s.base > 0 ? s.base : null, has_handle: s.hasHandle,
+    wall_cm: s.wall > 0 ? s.wall : null, base_cm: s.base > 0 ? s.base : null, has_handle: s.hasHandle, single_fire: s.singleFire, firing_provider_id: s.firingProvider,
     handle_l_cm: s.handleL > 0 ? s.handleL : null, handle_w_cm: s.handleW > 0 ? s.handleW : null,
     handle_t_cm: s.handleT > 0 ? s.handleT : null, handle_weight_g: s.handleG > 0 ? s.handleG : null,
     dim_stage: s.dimStage, fired_shrink_pct: clayShrink(), weight_stage: s.weightStage,

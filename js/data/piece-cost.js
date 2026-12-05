@@ -1,10 +1,10 @@
 // Tiền vật liệu của một món: một dòng đất, một dòng mỗi lớp men (2026-12-03).
 // Dùng ở trang dự án (js/views/project-detail.js) và trang Collection (js/views/collection-detail.js).
 // Mỗi dòng: { label, detail, amount (null khi thiếu giá hoặc số liệu), hint (cần làm gì để có số) }.
-import { Money, Pack } from '../core/money.js?v=bb3a2fa7dc';
-import { GlazeUsage } from './glaze-usage.js?v=bb3a2fa7dc';
-import { applicationSummary } from './derive.js?v=bb3a2fa7dc';
-import { FiringCost } from './firing-cost.js?v=bb3a2fa7dc';
+import { Money, Pack } from '../core/money.js?v=a93610545f';
+import { GlazeUsage } from './glaze-usage.js?v=a93610545f';
+import { applicationSummary } from './derive.js?v=a93610545f';
+import { FiringCost } from './firing-cost.js?v=a93610545f';
 
 /** Cân nặng đã nhập, đổi ra kg (chưa quy về ướt). */
 const enteredKg = (p) => ((p.weight_unit || 'lb') === 'kg'
@@ -60,13 +60,15 @@ export function pieceCostLines(p, apps, { glazesById = {}, costs = [], rules = G
   // Giá nung thuê (2026-12-03): một dòng cho nung mộc, một dòng cho nung men; hệ số 0 trong Settings thì bỏ dòng đó.
   // Collection tự tính phí nung cho cả bộ (firing: false), theo cách nung đã chọn.
   if (!firing) return lines;
-  const fr = FiringCost.rules();
+  const prov = FiringCost.provider(p.firing_provider_id);
+  const fr = prov.rules;
+  const many = FiringCost.providers().length > 1;
   for (const [which, name] of [['bisque', 'Bisque firing'], ['glaze', 'Glaze firing']]) {
     const q = FiringCost.quote(p, which, fr);
     if (!q) continue;
     const fl = `${prefix}${name}`;
     if (q.amount == null) lines.push({ label: fl, detail: 'Rented kiln', amount: null, hint: 'Add the dimensions' });
-    else lines.push({ label: fl, detail: q.how, amount: q.amount, hint: q.warn });
+    else lines.push({ label: fl, detail: many ? `${prov.name}: ${q.how}` : q.how, amount: q.amount, hint: q.warn });
   }
   return lines;
 }

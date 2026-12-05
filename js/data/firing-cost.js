@@ -13,7 +13,7 @@
 //   shelf-same  đủ vỉ, cao tương đồng: số vỉ × giá vỉ theo món cao nhất (bảng shelves; chỉ khi dùng nguyên liệu của tiệm).
 //               Số vỉ = tổng diện tích đáy (D × R) ÷ diện tích vỉ (49 × 52 cm), làm tròn lên.
 //   kiln-small, kiln-large  thuê nguyên lò, giảm % khi tự xếp lò (firing_self_load).
-import { Prefs } from '../core/prefs.js?v=bb3a2fa7dc';
+import { Prefs } from '../core/prefs.js?v=a93610545f';
 
 const KEY = 'firingCostRules';
 
@@ -53,21 +53,52 @@ const pieceKg = (p) => ((p?.weight_unit || 'lb') === 'kg'
   ? Number(p.weight_kg) || 0
   : ((Number(p?.weight_pounds) || 0) * 16 + (Number(p?.weight_ounces) || 0)) / 35.274);
 
+/** Bộ quy tắc đầy đủ từ số đã lưu (thiếu hoặc sai thì dùng mặc định). */
+function parseRules(saved) {
+  saved = saved || {};
+  const r = { ...DEFAULT_FIRING, shelves: DEFAULT_SHELVES.map((s) => ({ ...s })) };
+  for (const k of Object.keys(DEFAULT_FIRING)) {
+    const v = saved[k];
+    if (typeof DEFAULT_FIRING[k] === 'boolean') { if (typeof v === 'boolean') r[k] = v; } else if (Number.isFinite(v) && v >= 0) r[k] = v;
+  }
+  if (Array.isArray(saved.shelves) && saved.shelves.every((s) => [s.maxH, s.post, s.price].every((x) => Number.isFinite(x) && x >= 0))) {
+    r.shelves = saved.shelves.map((s) => ({ ...s })).sort((a, b) => a.maxH - b.maxH);
+  }
+  return r;
+}
+
+const PROVIDERS_KEY = 'firingProviders';
+const DEFAULT_KEY = 'firingDefaultProvider';
+
 export const FiringCost = {
-  rules() {
-    const saved = Prefs.get(KEY) || {};
-    const r = { ...DEFAULT_FIRING, shelves: DEFAULT_SHELVES.map((s) => ({ ...s })) };
-    for (const k of Object.keys(DEFAULT_FIRING)) {
-      const v = saved[k];
-      if (typeof DEFAULT_FIRING[k] === 'boolean') { if (typeof v === 'boolean') r[k] = v; } else if (Number.isFinite(v) && v >= 0) r[k] = v;
-    }
-    if (Array.isArray(saved.shelves) && saved.shelves.every((s) => [s.maxH, s.post, s.price].every((x) => Number.isFinite(x) && x >= 0))) {
-      r.shelves = saved.shelves.map((s) => ({ ...s })).sort((a, b) => a.maxH - b.maxH);
-    }
-    return r;
+  /**
+   * Nhà cung cấp nung (2026-12-05): mỗi nhà một bộ giá đầy đủ. [{ id, name, rules }].
+   * Chưa tạo nhà nào thì có một nhà "Default" lấy bộ giá cũ (khóa firingCostRules).
+   */
+  providers() {
+    const saved = Prefs.get(PROVIDERS_KEY);
+    const list = Array.isArray(saved) ? saved.filter((x) => x && x.id && x.name) : [];
+    if (!list.length) return [{ id: 'default', name: 'Default', rules: parseRules(Prefs.get(KEY)) }];
+    return list.map((x) => ({ id: x.id, name: String(x.name), rules: parseRules(x.rules) }));
   },
-  save(rules) { return Prefs.set({ [KEY]: rules }); },
-  reset() { return Prefs.set({ [KEY]: null }); },
+  defaultId() {
+    const list = this.providers();
+    const id = Prefs.get(DEFAULT_KEY);
+    return list.some((x) => x.id === id) ? id : list[0].id;
+  },
+  /** Nhà cung cấp theo id; id lạ hoặc rỗng thì nhà mặc định. */
+  provider(id) {
+    const list = this.providers();
+    return list.find((x) => x.id === id) || list.find((x) => x.id === this.defaultId()) || list[0];
+  },
+  /** Bộ giá của nhà cung cấp (không truyền id: nhà mặc định). */
+  rules(id) { return this.provider(id).rules; },
+  /** Lưu cả danh sách nhà cung cấp và nhà mặc định. */
+  saveProviders(list, defaultId) { return Prefs.set({ [PROVIDERS_KEY]: list.map((x) => ({ id: x.id, name: x.name, rules: x.rules })), [DEFAULT_KEY]: defaultId }); },
+  reset() { return Prefs.set({ [PROVIDERS_KEY]: null, [DEFAULT_KEY]: null, [KEY]: null }); },
+
+  /** Món chỉ nung men một lần (không nung mộc)? Cài riêng của món (single_fire) thắng, không có thì theo Settings. */
+  isSingle(piece, rules = this.rules(piece?.firing_provider_id)) { return typeof piece?.single_fire === 'boolean' ? piece.single_fire : !!rules.singleFire; },
 
   /** Kích thước món theo cm (đúng số đã nhập); null khi thiếu. */
   dims(piece) {
@@ -102,8 +133,8 @@ export const FiringCost = {
    * Phí một lần nung lẻ một món. which: 'bisque' | 'glaze'. coef: hệ số khác (ví dụ 55 khi đủ vỉ).
    * Trả null khi hệ số của lần nung là 0, { amount: null } khi thiếu kích thước, còn lại { amount, how, warn, small }.
    */
-  quote(piece, which, rules = this.rules(), coef = rules[which]) {
-    if (!(rules[which] > 0) || (which === 'bisque' && rules.singleFire)) return null; // singleFire: chỉ nung men một lần, không có nung mộc
+  quote(piece, which, rules = this.rules(piece?.firing_provider_id), coef = rules[which]) {
+    if (!(rules[which] > 0) || (which === 'bisque' && this.isSingle(piece, rules))) return null; // chỉ nung men một lần: không có nung mộc
     const d = this.dims(piece);
     if (!d) return { amount: null, how: '', warn: '', small: false };
     const warn = this.warnings(piece, rules, d);
@@ -122,15 +153,34 @@ export const FiringCost = {
    * Phí nung của cả collection theo cách nung đã chọn. pieces: [{ piece, n }] (n là số thứ tự item, từ 1).
    * Trả các dòng { label, detail, amount, hint, items } (items: số thứ tự các item của dòng).
    */
-  collection(pieces, mode = 'piece', selfLoad = false, rules = this.rules()) {
+  collection(pieces, mode = 'piece', selfLoad = false, rules = null) {
+    if (rules) return this.collectionWith(pieces, mode, selfLoad, rules);
+    // Mỗi item có thể chọn nhà cung cấp riêng: tính riêng từng nhà, nhiều nhà thì ghi tên nhà vào dòng.
+    const groups = new Map();
+    for (const x of pieces) {
+      const id = this.provider(x.piece?.firing_provider_id).id;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(x);
+    }
+    const out = [];
+    for (const [id, list] of groups) {
+      const pv = this.provider(id);
+      for (const l of this.collectionWith(list, mode, selfLoad, pv.rules)) out.push(this.providers().length > 1 ? { ...l, detail: `${pv.name}: ${l.detail || ''}`.replace(/: $/, '') } : l);
+    }
+    return out;
+  },
+
+  collectionWith(pieces, mode = 'piece', selfLoad = false, rules = this.rules()) {
     const out = [];
     const all = pieces.map((x) => x.n);
     const shopOnly = (mode === 'shelf-mixed' || mode === 'shelf-same') && rules.outsideMaterials;
     const m = shopOnly ? 'piece' : mode;
     const note = shopOnly ? 'Shelf prices are only for the shop\'s materials: priced per piece' : '';
     for (const [which, name] of FIRINGS) {
-      if (!(rules[which] > 0) || (which === 'bisque' && rules.singleFire)) continue;
-      const withDims = pieces.map((x) => ({ ...x, d: this.dims(x.piece) }));
+      if (!(rules[which] > 0)) continue;
+      const used = which === 'bisque' ? pieces.filter((x) => !this.isSingle(x.piece, rules)) : pieces; // món nung một lần không có nung mộc
+      if (!used.length) continue;
+      const withDims = used.map((x) => ({ ...x, d: this.dims(x.piece) }));
       const missing = withDims.filter((x) => !x.d).map((x) => x.n);
       const ok = withDims.filter((x) => x.d);
       const warnLine = (x) => this.warnings(x.piece, rules, x.d);
@@ -138,9 +188,10 @@ export const FiringCost = {
         const k = m === 'kiln-small' ? 'Small' : 'Large';
         const price = rules[`kiln${k}Price`], off = selfLoad ? rules[`kiln${k}Self`] : 0;
         const [KL, KW, KH] = [rules[`kiln${k}L`], rules[`kiln${k}W`], rules[`kiln${k}H`]];
+        const usedNums = used.map((x) => x.n); // món nung một lần không vào lò nung mộc
         const tooBig = ok.filter((x) => Math.max(x.d.L, x.d.W) > Math.max(KL, KW) || x.d.H > KH).map((x) => x.n);
         out.push({
-          label: name, items: all, whole: true, amount: price * (1 - off / 100),
+          label: name, items: usedNums, whole: true, amount: price * (1 - off / 100),
           detail: `Whole ${k.toLowerCase()} kiln ${KL} × ${KW} × ${KH} cm · ${vnd(price)}${off ? ` − ${off}% self-loaded` : ''}`,
           hint: tooBig.length ? `Too big for this kiln: item ${tooBig.join(', ')}` : '',
         });

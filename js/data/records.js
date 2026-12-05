@@ -1,6 +1,6 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js?v=bb3a2fa7dc';
-import { cleanSuppliers } from '../ui/suppliers.js?v=bb3a2fa7dc';
+import { TIMED_METHODS } from './constants.js?v=a93610545f';
+import { cleanSuppliers } from '../ui/suppliers.js?v=a93610545f';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
@@ -26,7 +26,7 @@ export const Records = {
       sale_price: f.sale_price ?? null, studio_name: f.studio_name || '', cone_temp: f.cone_temp || '',
       glaze_area_cm2: f.glaze_area_cm2 ?? null,
       // Hình học món cho diện tích men và tiền đất (2026-12-03), đơn vị cm và g; null = dùng mặc định / theo Form.
-      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null,
+      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null, single_fire: f.single_fire ?? null, firing_provider_id: f.firing_provider_id ?? null,
       handle_l_cm: f.handle_l_cm ?? null, handle_w_cm: f.handle_w_cm ?? null, handle_t_cm: f.handle_t_cm ?? null,
       handle_weight_g: f.handle_weight_g ?? null,
       // Kích thước đo lúc nào: 'wet' (mặc định) hoặc 'fired'; độ co của đất lúc lưu, để quy về ướt (2026-12-03).
@@ -47,7 +47,7 @@ export const Records = {
       display_photo_item_index: f.display_photo_item_index ?? null,
       // Hình học cho diện tích men và tiền đất, dùng chung cho mọi item (2026-12-03); ý nghĩa như ở project.
       glaze_area_cm2: f.glaze_area_cm2 ?? null,
-      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null,
+      wall_cm: f.wall_cm ?? null, base_cm: f.base_cm ?? null, has_handle: f.has_handle ?? null, single_fire: f.single_fire ?? null, firing_provider_id: f.firing_provider_id ?? null,
       handle_l_cm: f.handle_l_cm ?? null, handle_w_cm: f.handle_w_cm ?? null, handle_t_cm: f.handle_t_cm ?? null,
       handle_weight_g: f.handle_weight_g ?? null,
       dim_stage: f.dim_stage === 'fired' ? 'fired' : 'wet', fired_shrink_pct: f.fired_shrink_pct ?? null,
@@ -57,7 +57,7 @@ export const Records = {
 
   collectionItem(f) {
     const nullable = ['weight_pounds', 'weight_ounces', 'weight_kg', 'dim_length', 'dim_width', 'dim_height',
-      'clay_body', 'forming_method', 'form', 'cone_temp', 'sale_price', 'image_path', 'thumbnail_path', 'stage'];
+      'clay_body', 'forming_method', 'form', 'cone_temp', 'sale_price', 'image_path', 'thumbnail_path', 'stage', 'firing_provider_id'];
     const row = { ...stamp(f), collection_id: f.collection_id, item_index: f.item_index, notes: f.notes || '' };
     for (const k of nullable) row[k] = f[k] ?? null;
     return row;

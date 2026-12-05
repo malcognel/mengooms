@@ -1,24 +1,25 @@
 // Popup sửa nhanh món/collection mở khi bấm thẻ ở My Pieces (2026-12-05).
 // Món: tên, form, đất, method, vị trí, cân nặng, kích thước, độ dày, quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm), ghi chú.
 // Collection: các trường chung (kích thước, men theo từng item nằm ở trang chi tiết qua "Open full page").
-import { esc } from '../core/dom.js?v=bb3a2fa7dc';
-import { Store } from '../core/store.js?v=bb3a2fa7dc';
-import { Router } from '../core/router.js?v=bb3a2fa7dc';
-import { FORMING_METHODS } from '../data/constants.js?v=bb3a2fa7dc';
-import { Library } from '../data/library.js?v=bb3a2fa7dc';
-import { Records } from '../data/records.js?v=bb3a2fa7dc';
-import { applicationSummary, glazeThumbs } from '../data/derive.js?v=bb3a2fa7dc';
-import { Images } from '../core/images.js?v=bb3a2fa7dc';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=bb3a2fa7dc';
-import { icon } from '../ui/icons.js?v=bb3a2fa7dc';
-import { openMenu, openSheet, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=bb3a2fa7dc';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=bb3a2fa7dc';
-import { methodPrefix } from '../ui/method-icons.js?v=bb3a2fa7dc';
-import { enableDragSort } from '../ui/photo-tools.js?v=bb3a2fa7dc';
-import { GlazeUsage } from '../data/glaze-usage.js?v=bb3a2fa7dc';
-import { StageSheets } from './stage-sheets.js?v=bb3a2fa7dc';
-import { deleteGlazeApp, convertWeight } from './project-detail.js?v=bb3a2fa7dc';
+import { esc } from '../core/dom.js?v=a93610545f';
+import { Store } from '../core/store.js?v=a93610545f';
+import { Router } from '../core/router.js?v=a93610545f';
+import { FORMING_METHODS } from '../data/constants.js?v=a93610545f';
+import { Library } from '../data/library.js?v=a93610545f';
+import { Records } from '../data/records.js?v=a93610545f';
+import { applicationSummary, glazeThumbs } from '../data/derive.js?v=a93610545f';
+import { Images } from '../core/images.js?v=a93610545f';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { openMenu, openSheet, toast } from '../ui/overlay.js?v=a93610545f';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=a93610545f';
+import { FiringCost } from '../data/firing-cost.js?v=a93610545f';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=a93610545f';
+import { methodPrefix } from '../ui/method-icons.js?v=a93610545f';
+import { enableDragSort } from '../ui/photo-tools.js?v=a93610545f';
+import { GlazeUsage } from '../data/glaze-usage.js?v=a93610545f';
+import { StageSheets } from './stage-sheets.js?v=a93610545f';
+import { deleteGlazeApp, convertWeight } from './project-detail.js?v=a93610545f';
 
 let opening = false;
 
@@ -95,6 +96,8 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
     : `<input class="field" id="qe-clay-text" placeholder="Stoneware…" value="${esc(d.clay_body || '')}">`}</div>
       <div><span class="field-label">METHOD</span><button type="button" class="picker" id="qe-method"><span class="picker-text">${esc(d.forming_method || 'Select…')}</span>${icon('chevrons', 11)}</button></div>
       <div><label class="field-label" for="qe-loc">LOCATION</label><input class="field" id="qe-loc" placeholder="Studio shelf…" value="${esc(d.location || '')}"></div>
+      ${isProject ? `<div><span class="field-label">FIRING</span>${FiringCost.providers().length > 1 ? `<button type="button" class="picker" id="qe-fprov"><span class="picker-text">${esc(FiringCost.provider(d.firing_provider_id).name)}</span>${icon('chevrons', 11)}</button>` : ''}
+        <div class="row"><span class="grow"><span>Single firing</span><span class="caption">Glaze fired on raw clay, no bisque firing in the cost</span></span>${toggle('qe-single', FiringCost.isSingle(d))}</div></div>` : ''}
       ${isProject ? `<div><span class="field-label">SIZE AND WEIGHT</span><div id="qe-geo">${geoHtml()}</div></div>${glazesHtml()}` : ''}
       <div><label class="field-label" for="qe-notes">NOTES</label><textarea class="textarea" id="qe-notes">${esc(d.notes || '')}</textarea></div>
       <button type="button" class="link-btn" id="qe-open">Open full page (photos, stages, ${isProject ? 'cost' : 'items'})</button>
@@ -126,6 +129,9 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
     })) }]);
     field('qe-open').onclick = async () => { await sheet.requestCancel?.(); if (!sheet.el.isConnected) Router.navigate(page); };
     if (!isProject) return;
+    const fpb = field('qe-fprov');
+    if (fpb) fpb.onclick = () => openMenu(fpb, [{ items: FiringCost.providers().map((x) => ({ label: x.name, selected: x.id === FiringCost.provider(d.firing_provider_id).id, onSelect: () => { collect(); d.firing_provider_id = x.id; render(); } })) }]);
+    field('qe-single').onchange = (e) => { d.single_fire = e.target.checked; };
     bindSegmented(el, 'qe-wunit', (u) => { collect(); convertWeight(d, u); d.weight_unit = u; render(); });
     bindSegmented(el, 'qe-dunit', (u) => {
       collect();
@@ -203,7 +209,7 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
         };
         if (isProject) {
           for (const k of ['weight_unit', 'weight_stage', 'weight_kg', 'weight_pounds', 'weight_ounces', 'dim_unit', 'dim_stage', 'dim_length', 'dim_width', 'dim_height', 'glaze_area_cm2',
-            'wall_cm', 'base_cm', 'handle_l_cm', 'handle_w_cm', 'handle_t_cm', 'handle_weight_g', 'has_handle']) patch[k] = d[k];
+            'wall_cm', 'base_cm', 'handle_l_cm', 'handle_w_cm', 'handle_t_cm', 'handle_weight_g', 'has_handle', 'single_fire', 'firing_provider_id']) patch[k] = d[k];
           const clay = clays.find((c) => c.name === patch.clay_body);
           const sh = clay ? Library.shrinkagePercent(clay) : 0;
           if (clays.length) patch.fired_shrink_pct = sh > 0 ? sh : null; // kho đất không tải được thì giữ độ co cũ

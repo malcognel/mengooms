@@ -1,10 +1,12 @@
 // Settings > Firing Costs (2026-12-03): giá nung thuê, chủ dự án tự cài số (js/data/firing-cost.js).
 // Gồm nung lẻ theo kích thước, giới hạn lò, charm theo số lượng, giá theo vỉ, thuê nguyên lò.
-import { esc } from '../core/dom.js?v=bb3a2fa7dc';
-import { Money } from '../core/money.js?v=bb3a2fa7dc';
-import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=bb3a2fa7dc';
-import { openSheet, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
-import { toggle } from '../ui/controls.js?v=bb3a2fa7dc';
+import { esc } from '../core/dom.js?v=a93610545f';
+import { Money } from '../core/money.js?v=a93610545f';
+import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=a93610545f';
+import { openSheet, openMenu, toast, confirmDialog } from '../ui/overlay.js?v=a93610545f';
+import { icon } from '../ui/icons.js?v=a93610545f';
+import { uuid } from '../data/records.js?v=a93610545f';
+import { toggle } from '../ui/controls.js?v=a93610545f';
 
 // Nhóm ô số: [tiêu đề, [[khóa, nhãn, đơn vị]], chú thích]
 const SECTIONS = [
@@ -52,7 +54,7 @@ const num = (el, id) => Money.parse(el.querySelector(`#${id}`).value);
 
 /** Bộ quy tắc từ các ô đang gõ; ô không đọc được thì giữ số đã lưu. strict: trả null khi có ô sai. */
 function read(el, st, strict = false) {
-  const r = { ...FiringCost.rules(), outsideMaterials: st.outside, singleFire: st.single };
+  const r = { ...st.list[st.cur].rules, outsideMaterials: st.outside, singleFire: st.single };
   for (const [k] of FIELDS) {
     const v = num(el, `fc-${k}`);
     if (Number.isFinite(v) && v >= 0) r[k] = v; else if (strict) return null;
@@ -95,13 +97,27 @@ function shelfRowsHtml(shelves) {
     <span class="row-value">${cell(i, s, SHELF_COLS[2])}<span class="unit">₫</span></span></div>`).join('');
 }
 
+/** Hộp chọn nhà cung cấp: chọn, đổi tên, thêm (nhân bản bộ giá đang mở), đặt mặc định, xóa. */
+function providerBoxHtml(st) {
+  const cur = st.list[st.cur];
+  return `<div class="row"><span class="row-label">Provider</span><span class="row-value"><button type="button" class="picker" id="fc-pick"><span class="picker-text">${esc(cur.name)}${cur.id === st.defId ? ' (default)' : ''}</span>${icon('chevrons', 11)}</button></span></div>
+    <div class="row"><label class="row-label" for="fc-pname">Name</label><span class="row-value"><input class="row-input" id="fc-pname" maxlength="60" value="${esc(cur.name)}"></span></div>
+    <div class="row"><span class="grow"><button type="button" class="link-btn" id="fc-padd">New provider (copy of these prices)</button></span></div>
+    ${cur.id === st.defId ? '' : '<div class="row"><span class="grow"><button type="button" class="link-btn" id="fc-pdef">Make default</button></span></div>'}
+    ${st.list.length > 1 ? '<div class="row"><span class="grow"><button type="button" class="link-btn link-btn--danger" id="fc-pdel">Delete this provider</button></span></div>' : ''}`;
+}
+
 export function openFiringCosts() {
   return new Promise((resolve) => {
-    const r = FiringCost.rules();
-    const st = { outside: r.outsideMaterials, single: r.singleFire, rows: r.shelves.length };
+    const list = FiringCost.providers().map((x) => ({ id: x.id, name: x.name, rules: { ...x.rules, shelves: x.rules.shelves.map((v) => ({ ...v })) } }));
+    const st = { list, cur: Math.max(0, list.findIndex((x) => x.id === FiringCost.defaultId())), defId: FiringCost.defaultId() };
+    const r = list[st.cur].rules;
+    Object.assign(st, { outside: r.outsideMaterials, single: r.singleFire, rows: r.shelves.length });
     openSheet({
       title: 'Firing Costs', confirmLabel: 'Save', size: 'large',
-      body: `${SECTIONS.map(([title, fields, foot], n) => `<div class="section"><div class="section-title">${esc(title)}</div><div class="group">
+      body: `<div class="section"><div class="section-title">Provider</div><div class="group" id="fc-prov-box">${providerBoxHtml(st)}</div>
+        <div class="section-footer">Each kiln or shop you fire with has its own prices. Pick which one a piece uses in the piece's Firing provider row. The default is used when none is chosen.</div></div>
+        ${SECTIONS.map(([title, fields, foot], n) => `<div class="section"><div class="section-title">${esc(title)}</div><div class="group">
           ${fields.map((f) => rowHtml(f, r)).join('')}
           ${n === 0 ? `<div class="row"><span class="grow"><span>Single firing (glaze only)</span><span class="caption">Some kilns fire the glaze straight onto raw clay: MATERIAL COST then has no bisque firing line</span></span>${toggle('fc-single', st.single)}</div><div class="row"><span class="grow"><span>I use materials bought elsewhere</span><span class="caption">Adds the extra % above to every firing; shelf prices are then not used</span></span>${toggle('fc-outside', st.outside)}</div>` : ''}
         </div><div class="section-footer">${esc(foot)}</div></div>`).join('')}
@@ -115,7 +131,35 @@ export function openFiringCosts() {
         <div class="section-footer">Defaults come from the shop's price list: factor 65 per firing, minimum 20.000 ₫, under 5 cm counts as 4 cm, charms up to 5 cm 7.000 ₫ (20–50 pieces 6.000 ₫, more: lowest shelf + 70.000 ₫), +15% for materials bought elsewhere, rounded to 1.000 ₫, limits 35 cm and 4 kg, full shelf factor 55, shelf 49 × 52 cm, small kiln 1.500.000 ₫ (−5% self-loaded), large kiln 4.800.000 ₫ (−10%).</div>`,
       onMount(el) {
         const ex = el.querySelector('#fc-example');
+        const box = el.querySelector('#fc-prov-box');
         const redo = () => { ex.innerHTML = exampleHtml(read(el, st)); };
+        // Ghi các ô đang gõ vào nhà cung cấp hiện tại, rồi nạp nhà khác vào các ô.
+        const commit = () => { const cur = st.list[st.cur]; cur.rules = read(el, st); };
+        const fill = (rr) => {
+          for (const [k, , unit] of FIELDS) el.querySelector(`#fc-${k}`).value = unit === '₫' ? Math.round(rr[k]).toLocaleString('vi-VN') : rr[k];
+          st.rows = rr.shelves.length;
+          el.querySelector('#fc-shelves').innerHTML = shelfRowsHtml(rr.shelves);
+          el.querySelector('#fc-outside').checked = rr.outsideMaterials; st.outside = rr.outsideMaterials;
+          el.querySelector('#fc-single').checked = rr.singleFire; st.single = rr.singleFire;
+        };
+        const redrawProv = () => { box.innerHTML = providerBoxHtml(st); bindProv(); };
+        const switchTo = (i) => { commit(); st.cur = i; fill(st.list[i].rules); redrawProv(); redo(); };
+        function bindProv() {
+          const cur = st.list[st.cur];
+          box.querySelector('#fc-pick').onclick = (e) => openMenu(e.currentTarget, [{ items: st.list.map((x, i) => ({ label: x.name + (x.id === st.defId ? ' (default)' : ''), selected: i === st.cur, onSelect: () => switchTo(i) })) }]);
+          box.querySelector('#fc-pname').oninput = (e) => { cur.name = e.target.value.trim() || cur.name; };
+          box.querySelector('#fc-padd').onclick = () => { commit(); st.list.push({ id: uuid(), name: `Provider ${st.list.length + 1}`, rules: { ...st.list[st.cur].rules, shelves: st.list[st.cur].rules.shelves.map((v) => ({ ...v })) } }); switchTo(st.list.length - 1); };
+          box.querySelector('#fc-pdef').onclick = () => { st.defId = cur.id; redrawProv(); };
+          const del = box.querySelector('#fc-pdel');
+          if (del) del.onclick = async () => {
+            if (!(await confirmDialog('Delete this provider?', `${cur.name} is removed. Pieces that use it fall back to the default provider${cur.id === st.defId ? ` (${(st.list.find((x) => x.id !== cur.id) || cur).name} becomes the default)` : ''}.`, 'Delete', true))) return;
+            st.list.splice(st.cur, 1);
+            if (!st.list.some((x) => x.id === st.defId)) st.defId = st.list[0].id;
+            st.cur = Math.min(st.cur, st.list.length - 1);
+            fill(st.list[st.cur].rules); redrawProv(); redo();
+          };
+        }
+        bindProv();
         el.addEventListener('input', (e) => { if (e.target.closest?.('.gr-num')) redo(); });
         el.querySelector('#fc-single').onchange = (e) => { st.single = e.target.checked; redo(); };
         el.querySelector('#fc-outside').onchange = (e) => { st.outside = e.target.checked; redo(); };
@@ -136,10 +180,11 @@ export function openFiringCosts() {
       onCancel: () => resolve(false),
       async onConfirm(sheet) {
         const el = sheet.el;
-        const next = read(el, st, false);
+        const cur = st.list[st.cur];
+        cur.rules = read(el, st, false);
         const badField = FIELDS.some(([k]) => { const v = num(el, `fc-${k}`); return !Number.isFinite(v) || v < 0; });
         if (badField) { toast('Please enter numbers of 0 or more.', 4000); return false; }
-        const ok = await FiringCost.save(next);
+        const ok = await FiringCost.saveProviders(st.list, st.defId);
         if (!ok) toast('Saved on this device. Could not reach your account.');
         resolve(true);
         return true;
