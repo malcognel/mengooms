@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=5aae02d4f5';
-import { esc } from '../core/dom.js?v=5aae02d4f5';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=5aae02d4f5';
+import { Store } from '../core/store.js?v=83c08bc20a';
+import { esc } from '../core/dom.js?v=83c08bc20a';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=83c08bc20a';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 
@@ -83,7 +83,7 @@ export function applicationSummary(a) {
 export async function glazeContext() {
   const d = await Store.load(
     'glazes', 'glaze_applications', 'projects', 'collections', 'collection_items', 'photos',
-    'studios', 'glaze_recipe_components', 'persisted_glaze_combos', 'stage_entries', 'test_tiles',
+    'studios', 'glaze_recipe_components', 'persisted_glaze_combos', 'stage_entries', 'test_tiles', 'clays',
   );
   return {
     ...d,
@@ -100,6 +100,7 @@ export async function glazeContext() {
     photosByApp: groupBy(d.photos, 'glaze_application_id'),
     photosByGlazeResult: groupBy(d.photos, 'glaze_result_id'),
     photosByTile: groupBy(d.photos, 'test_tile_id'),
+    photosByClay: groupBy(d.photos, 'clay_id'),
     itemsByCollection: groupBy(d.collection_items, 'collection_id'),
     componentsByGlaze: groupBy(d.glaze_recipe_components, 'glaze_id'),
     stagesByProject: groupBy(d.stage_entries, 'project_id'),
@@ -107,7 +108,6 @@ export async function glazeContext() {
   };
 }
 
-/** The picture for a glaze card: its own, else a piece it was used on, else its newest test tile. */
 /** Đường dẫn ảnh nhỏ của từng men (id → path) để hiện thumbnail trong danh sách chọn men. */
 export async function glazeThumbs(glazes) {
   if (!glazes.length) return {};
@@ -117,6 +117,36 @@ export async function glazeThumbs(glazes) {
   return out;
 }
 
+/** Tìm đất theo tên (không phân biệt hoa thường). */
+export const clayByName = (name, ctx) => {
+  const n = String(name || '').trim().toLowerCase();
+  return n ? (ctx.clays || []).find((c) => String(c.name || '').trim().toLowerCase() === n) || null : null;
+};
+
+/** Ảnh nhỏ của đất: ảnh chính, không có thì ảnh đầu album. */
+export function clayImage(clay, ctx) {
+  if (!clay) return '';
+  const own = clay.thumbnail_path || clay.image_path;
+  if (own) return own;
+  const first = [...(ctx.photosByClay?.[clay.id] || [])].sort(byPhotoOrder)[0];
+  return first ? photoPath(first) || '' : '';
+}
+
+/** Tìm men theo id (nếu còn) hoặc tên. */
+export const glazeByRef = (id, name, ctx) => {
+  if (id && ctx.glazesById[id]) return ctx.glazesById[id];
+  const n = String(name || '').trim().toLowerCase();
+  return n ? ctx.glazes.find((g) => String(g.name || '').trim().toLowerCase() === n) || null : null;
+};
+
+/** Ảnh nhỏ của men, nhớ theo ctx để vẽ nhiều thẻ không quét lại. */
+export function glazeThumbCached(glaze, ctx) {
+  const m = (ctx._glazeThumb ||= new Map());
+  if (!m.has(glaze.id)) m.set(glaze.id, glazeImage(glaze, ctx, 'thumb') || '');
+  return m.get(glaze.id);
+}
+
+/** The picture for a glaze card: its own, else a piece it was used on, else its newest test tile. */
 export function glazeImage(glaze, ctx, size = 'thumb') {
   const own = size === 'full' ? glaze.display_image_path || glaze.display_thumbnail_path : glaze.display_thumbnail_path || glaze.display_image_path;
   if (own) return own;

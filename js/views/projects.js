@@ -1,24 +1,25 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=5aae02d4f5';
-import { Store } from '../core/store.js?v=5aae02d4f5';
-import { Router } from '../core/router.js?v=5aae02d4f5';
-import { Images } from '../core/images.js?v=5aae02d4f5';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=5aae02d4f5';
-import { Library } from '../data/library.js?v=5aae02d4f5';
+import { esc, debounce } from '../core/dom.js?v=83c08bc20a';
+import { Store } from '../core/store.js?v=83c08bc20a';
+import { Router } from '../core/router.js?v=83c08bc20a';
+import { Images } from '../core/images.js?v=83c08bc20a';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=83c08bc20a';
+import { Library } from '../data/library.js?v=83c08bc20a';
 import {
-  glazeContext, time, byPhotoOrder, displayPhoto, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=5aae02d4f5';
-import { icon } from '../ui/icons.js?v=5aae02d4f5';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=5aae02d4f5';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=5aae02d4f5';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=5aae02d4f5';
-import { StageSheets } from './stage-sheets.js?v=5aae02d4f5';
-import { openCombineSheet } from './combine-sheet.js?v=5aae02d4f5';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=5aae02d4f5';
+  glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, projectStage, itemStages, stageChip, sortIndex, stageConfig,
+} from '../data/derive.js?v=83c08bc20a';
+import { icon } from '../ui/icons.js?v=83c08bc20a';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=83c08bc20a';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=83c08bc20a';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=83c08bc20a';
+import { StageSheets } from './stage-sheets.js?v=83c08bc20a';
+import { openCombineSheet } from './combine-sheet.js?v=83c08bc20a';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=83c08bc20a';
+import { matChip } from '../ui/mat-chips.js?v=83c08bc20a';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=5aae02d4f5';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=83c08bc20a';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -161,10 +162,26 @@ function stageHtml({ kind, rec }) {
   return stageChip(stages, distinct[0] || entryStage(rec));
 }
 
+/** Chip đất, men, cone kèm ảnh nhỏ cho thẻ. */
+function matsHtml({ kind, rec }) {
+  const apps = kind === 'project' ? ctx.appsByProject[rec.id] || [] : collectionApps(rec);
+  const seen = new Set();
+  const glazes = [...apps].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
+    .map((a) => ctx.glazesById[a.glaze_id]).filter((g) => g && !seen.has(g.id) && seen.add(g.id));
+  const chips = [
+    rec.clay_body ? matChip(rec.clay_body, clayImage(clayByName(rec.clay_body, ctx), ctx), 'clay') : '',
+    ...glazes.map((g) => matChip(g.name, glazeThumbCached(g, ctx), 'glaze')),
+    rec.cone_temp ? matChip(rec.cone_temp, '', 'plain') : '',
+  ].filter(Boolean);
+  const MAX = 4;
+  return chips.slice(0, MAX).join('') + (chips.length > MAX ? `<span class="badge badge--muted">+${chips.length - MAX}</span>` : '');
+}
+
 function cardHtml(entry) {
   const { kind, rec } = entry;
   const path = thumbPath(entry);
-  const sub = [rec.clay_body, rec.form].filter(Boolean).join(' · ');
+  const sub = rec.form || '';
+  const mats = matsHtml(entry);
   const picked = state.combine && state.selected.has(rec.id);
   const name = rec.name || 'Untitled';
   return `<div class="pj-card ${picked ? 'is-selected' : ''}" data-kind="${kind}" data-id="${esc(rec.id)}" role="${state.combine ? 'checkbox' : 'link'}" ${state.combine ? `aria-checked="${picked}"` : ''} tabindex="0" aria-label="${esc(name)}">
@@ -177,6 +194,7 @@ function cardHtml(entry) {
     <span class="pj-main">
       <span class="pj-name">${esc(name)}</span>
       ${sub ? `<span class="pj-sub">${esc(sub)}</span>` : ''}
+      ${mats ? `<span class="pj-mats">${mats}</span>` : ''}
       <span class="pj-badges">${rec.is_shared_with_me ? `<span class="badge badge--terracotta">${icon('people', 11)}Shared</span>` : ''}${stageHtml(entry)}</span>
     </span>
     ${state.combine || rec.is_shared_only ? '' : `<button type="button" class="pj-next" data-next title="Move to the next stage" aria-label="Next step for ${esc(name)}">Next ${icon('chevronRight', 12)}</button>`}

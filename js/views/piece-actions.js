@@ -1,8 +1,8 @@
 // Actions shared by the pieces list and detail screens: delete a piece or collection.
-import { Store } from '../core/store.js?v=5aae02d4f5';
-import { uuid } from '../data/records.js?v=5aae02d4f5';
-import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=5aae02d4f5';
-import { confirmDialog, toast } from '../ui/overlay.js?v=5aae02d4f5';
+import { Store } from '../core/store.js?v=83c08bc20a';
+import { uuid } from '../data/records.js?v=83c08bc20a';
+import { glazeContext, displayPhoto, glazeImage, photoPath } from '../data/derive.js?v=83c08bc20a';
+import { confirmDialog, toast } from '../ui/overlay.js?v=83c08bc20a';
 
 const ownerKey = (kind) => (kind === 'project' ? 'project_id' : 'collection_id');
 
@@ -49,7 +49,14 @@ export async function deleteRecord(kind, record, { title = 'Delete this item?', 
 }
 
 // ---------- Nhân đôi (2026-12-03) ----------
-const copyName = (name) => `${name || 'Untitled'} (copy)`;
+/** Tên bản sao: bỏ đuôi " (n)" hoặc " (copy)" cũ, rồi lấy số (1), (2)... nhỏ nhất chưa có trong bảng. */
+async function copyName(table, name) {
+  const base = (name || 'Untitled').replace(/(?:\s*\((?:\d+|copy)\))+$/i, '') || 'Untitled';
+  const used = new Set((await Store.list(table)).map((r) => r.name));
+  let n = 1;
+  while (used.has(`${base} (${n})`)) n++;
+  return `${base} (${n})`;
+}
 const fresh = (row, over) => ({ ...Store.editable(row), ...over, id: uuid(), created_at: new Date().toISOString(), deleted_at: null });
 
 /** Lưu nhiều dòng; lỗi giữa chừng thì xóa mềm những dòng đã lưu, không để bản sao dở. */
@@ -65,7 +72,7 @@ async function saveAll(steps) {
 
 /**
  * Nhân đôi một món hoặc collection cùng stage, men, ảnh (ảnh dùng chung file với bản gốc) và item.
- * Tên thêm " (copy)". Trả bản ghi mới.
+ * Tên thêm số (1), (2)... Trả bản ghi mới.
  */
 export async function duplicateRecord(kind, record) {
   const key = ownerKey(kind);
@@ -96,7 +103,7 @@ export async function duplicateRecord(kind, record) {
     photoMap.set(ph.id, c.id);
     steps.push(['photos', c]);
   }
-  const parent = { ...fresh(record, { name: copyName(record.name) }), id: newId };
+  const parent = { ...fresh(record, { name: await copyName(table, record.name) }), id: newId };
   if (kind === 'project' && record.display_photo_id) parent.display_photo_id = photoMap.get(record.display_photo_id) ?? null;
   if (record.hover_photo_id) parent.hover_photo_id = photoMap.get(record.hover_photo_id) ?? null;
   steps.push([table, parent]);
@@ -107,7 +114,7 @@ export async function duplicateRecord(kind, record) {
 /** Nhân đôi một men: bản ghi, công thức và ảnh album. */
 export async function duplicateGlaze(glaze) {
   const [comps, photos] = await Promise.all([Store.list('glaze_recipe_components'), Store.list('photos')]);
-  const copy = fresh(glaze, { name: copyName(glaze.name) });
+  const copy = fresh(glaze, { name: await copyName('glazes', glaze.name) });
   await saveAll([
     ['glazes', copy],
     ...comps.filter((x) => x.glaze_id === glaze.id).map((c) => ['glaze_recipe_components', fresh(c, { glaze_id: copy.id })]),
@@ -118,13 +125,13 @@ export async function duplicateGlaze(glaze) {
 
 /** Nhân đôi một lò nung (bản sao không được chọn). */
 export async function duplicateKiln(kiln) {
-  return Store.save('studios', fresh(kiln, { name: copyName(kiln.name), is_selected: false }));
+  return Store.save('studios', fresh(kiln, { name: await copyName('studios', kiln.name), is_selected: false }));
 }
 
 /** Nhân đôi một loại đất: bản ghi, ảnh album và dòng giá (giá nối với đất theo tên). */
 export async function duplicateClay(clay) {
   const [photos, costs] = await Promise.all([Store.list('photos'), Store.list('material_costs')]);
-  const copy = fresh(clay, { name: copyName(clay.name) });
+  const copy = fresh(clay, { name: await copyName('clays', clay.name) });
   await saveAll([
     ['clays', copy],
     ...costs.filter((m) => (m.category || 'Clay') === 'Clay' && m.material_name === clay.name).map((m) => ['material_costs', fresh(m, { material_name: copy.name })]),
@@ -136,7 +143,7 @@ export async function duplicateClay(clay) {
 /** Nhân đôi một test tile cùng ảnh (dùng chung file ảnh). */
 export async function duplicateTile(tile) {
   const photos = await Store.list('photos');
-  const copy = fresh(tile, { name: tile.name ? copyName(tile.name) : tile.name, is_favorite: false });
+  const copy = fresh(tile, { name: tile.name ? await copyName('test_tiles', tile.name) : tile.name, is_favorite: false });
   if (!('deleted_at' in tile)) delete copy.deleted_at; // bảng test_tiles có thể không có cột này
   await saveAll([
     ['test_tiles', copy],

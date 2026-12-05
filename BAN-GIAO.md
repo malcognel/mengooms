@@ -1,6 +1,6 @@
 # MENGOOMS: bàn giao (đọc file này trước khi làm gì)
 
-Cập nhật: 2026-12-04 (cuối phiên). Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
+Cập nhật: 2026-12-05. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
 
 ## Dự án là gì
 - MENGOOMS: bản clone web của app gốc (tên cũ Pottery Pal), ES modules thuần, không bước build.
@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-05 (chưa thử giao diện thật):** tên bản sao Duplicate là "X (1)", "X (2)"; chip đất và men có ảnh nhỏ ở thẻ Test Tile (Feed) và thẻ Projects (hàng chip mới: đất, men, cone). List của Test Tile vẫn chữ thuần. Ảnh chip lấy từ ảnh đất/men (ảnh chính, rồi album, rồi ảnh món/tile cho men).
 **Xác nhận bỏ thay đổi (2026-12-04, chưa thử giao diện thật):** bấm ra ngoài hoặc Esc khi sheet đã có thay đổi thì hỏi "Discard changes?" (`openSheet`, `confirmDiscard`). Sheet lọc, chỉnh ảnh, 2FA không hỏi. Có thể hỏi nhầm ở sheet vẽ lại sau khi cậu bấm; báo tớ sheet nào để tắt.
 **Trình sửa ảnh (2026-12-04, bước 1 xong, chưa thử giao diện thật):** `js/ui/photo-editor.js`, mở khi chọn hoặc dán một ảnh ở mọi mục ảnh. Bước 2 xong (2026-12-04, chưa thử giao diện thật): menu Edit photo trên ảnh đã có (album men/đất, thư viện ảnh món/collection khi Edit, ảnh mục collection, test tile, form tạo món, stage). Ảnh sửa lưu ra file mới, không ghi đè. Ảnh test tile đã lưu sửa là lưu ngay, Cancel form không hoàn lại. Có Restore original (cột `original_image_path`, `original_thumbnail_path` trên `photos` và `collection_items`, chưa xác nhận với backend thật). Chưa làm: sửa ảnh trong Cards/List không vào Edit, ảnh bìa Reposition vẫn là chức năng riêng.
 **Bổ sung 2026-12-04 (sau chốt):** nhãn Large thay Feed ở Projects/Glazes/Clays; xóa clay xóa luôn giá; dán Ctrl+V vào mục đang mở của collection; số lớp men nút 1-2-3-4-X; sửa lệch chỉ số lightbox. Đã audit, chưa thử trên giao diện thật. Nút 1-2-3-4-X suy từ app iPhone, chưa đối chiếu ảnh.

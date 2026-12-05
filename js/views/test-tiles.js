@@ -1,24 +1,25 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=5aae02d4f5';
-import { Store } from '../core/store.js?v=5aae02d4f5';
-import { Images } from '../core/images.js?v=5aae02d4f5';
-import { Records } from '../data/records.js?v=5aae02d4f5';
-import { Library } from '../data/library.js?v=5aae02d4f5';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=5aae02d4f5';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time } from '../data/derive.js?v=5aae02d4f5';
-import { icon } from '../ui/icons.js?v=5aae02d4f5';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=5aae02d4f5';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=5aae02d4f5';
-import { segmented, bindSegmented } from '../ui/controls.js?v=5aae02d4f5';
-import { openLightbox } from '../ui/lightbox.js?v=5aae02d4f5';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=5aae02d4f5';
-import { emptyHtml } from './support.js?v=5aae02d4f5';
-import { LibrarySheets } from './library-sheets.js?v=5aae02d4f5';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=5aae02d4f5';
-import { oneOf, text } from '../core/ai.js?v=5aae02d4f5';
-import { duplicateTile } from './piece-actions.js?v=5aae02d4f5';
-import { layoutFix } from '../ui/layout-pref.js?v=5aae02d4f5';
+import { esc, fmtDate } from '../core/dom.js?v=83c08bc20a';
+import { Store } from '../core/store.js?v=83c08bc20a';
+import { Images } from '../core/images.js?v=83c08bc20a';
+import { Records } from '../data/records.js?v=83c08bc20a';
+import { Library } from '../data/library.js?v=83c08bc20a';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=83c08bc20a';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=83c08bc20a';
+import { matChip } from '../ui/mat-chips.js?v=83c08bc20a';
+import { icon } from '../ui/icons.js?v=83c08bc20a';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=83c08bc20a';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=83c08bc20a';
+import { segmented, bindSegmented } from '../ui/controls.js?v=83c08bc20a';
+import { openLightbox } from '../ui/lightbox.js?v=83c08bc20a';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=83c08bc20a';
+import { emptyHtml } from './support.js?v=83c08bc20a';
+import { LibrarySheets } from './library-sheets.js?v=83c08bc20a';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=83c08bc20a';
+import { oneOf, text } from '../core/ai.js?v=83c08bc20a';
+import { duplicateTile } from './piece-actions.js?v=83c08bc20a';
+import { layoutFix } from '../ui/layout-pref.js?v=83c08bc20a';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -72,6 +73,18 @@ const chipValues = (t) => {
   const first = tileLayers(t)[0];
   return [t.clay_body, first ? layerLabel(first) : '', t.cone_temp].filter(Boolean);
 };
+/** Chip của thẻ Feed kèm ảnh nhỏ: đất, lớp men đầu, cone. */
+function chipsHtml(t, ctx) {
+  const first = tileLayers(t)[0];
+  const out = [];
+  if (t.clay_body) out.push(matChip(t.clay_body, clayImage(clayByName(t.clay_body, ctx), ctx), 'clay'));
+  if (first) {
+    const g = glazeByRef(first.glaze_id, first.glaze_name, ctx);
+    out.push(matChip(layerLabel(first), g ? glazeThumbCached(g, ctx) : '', 'glaze'));
+  }
+  if (t.cone_temp) out.push(matChip(t.cone_temp, '', 'plain'));
+  return out.join('');
+}
 const dateLabel = (t) => fmtDate(t.tested_at || t.created_at);
 const newestFirst = (tiles) => [...tiles].sort((a, b) => time(b, 'tested_at') - time(a, 'tested_at'));
 const tileName = (t) => String(t.name || tileTitle(t) || '');
@@ -237,14 +250,14 @@ function photoRow(photos) {
 }
 
 function feedCard(t, ctx) {
-  const chips = chipValues(t);
+  const chips = chipsHtml(t, ctx);
   const title = tileTitle(t);
   return `<article class="tt-card" data-tile="${esc(t.id)}" role="button" tabindex="0" aria-label="${esc(title)}">
     ${photoRow(tilePhotos(t, ctx))}
     <button type="button" class="icon-link tt-more-btn" data-tile-more="${esc(t.id)}" aria-label="Tile actions">${icon('dotsRing', 22)}</button>
     <div class="tt-card-body">
       <div class="tt-title">${esc(title)}</div>
-      ${chips.length ? `<div class="tt-chips">${chips.map((c) => `<span class="badge">${esc(c)}</span>`).join('')}</div>` : ''}
+      ${chips ? `<div class="tt-chips">${chips}</div>` : ''}
       <div class="tt-card-foot">${stars(t.rating)}${favButton(t, 'tt-fav-card')}</div>
     </div></article>`;
 }

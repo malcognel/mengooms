@@ -1,28 +1,28 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=5aae02d4f5';
-import { Pack } from '../core/money.js?v=5aae02d4f5';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=5aae02d4f5';
-import { Store } from '../core/store.js?v=5aae02d4f5';
-import { duplicateGlaze } from './piece-actions.js?v=5aae02d4f5';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=5aae02d4f5';
-import { Router } from '../core/router.js?v=5aae02d4f5';
-import { Images } from '../core/images.js?v=5aae02d4f5';
-import { CONES } from '../data/constants.js?v=5aae02d4f5';
-import { Records } from '../data/records.js?v=5aae02d4f5';
+import { esc } from '../core/dom.js?v=83c08bc20a';
+import { Pack } from '../core/money.js?v=83c08bc20a';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=83c08bc20a';
+import { Store } from '../core/store.js?v=83c08bc20a';
+import { duplicateGlaze } from './piece-actions.js?v=83c08bc20a';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=83c08bc20a';
+import { Router } from '../core/router.js?v=83c08bc20a';
+import { Images } from '../core/images.js?v=83c08bc20a';
+import { CONES } from '../data/constants.js?v=83c08bc20a';
+import { Records } from '../data/records.js?v=83c08bc20a';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath,
-} from '../data/derive.js?v=5aae02d4f5';
-import { icon } from '../ui/icons.js?v=5aae02d4f5';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=5aae02d4f5';
-import { toggle } from '../ui/controls.js?v=5aae02d4f5';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=5aae02d4f5';
-import { LibrarySheets } from './library-sheets.js?v=5aae02d4f5';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=5aae02d4f5';
+} from '../data/derive.js?v=83c08bc20a';
+import { icon } from '../ui/icons.js?v=83c08bc20a';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=83c08bc20a';
+import { toggle } from '../ui/controls.js?v=83c08bc20a';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=83c08bc20a';
+import { LibrarySheets } from './library-sheets.js?v=83c08bc20a';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=83c08bc20a';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=5aae02d4f5';
+} from './test-tiles.js?v=83c08bc20a';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };

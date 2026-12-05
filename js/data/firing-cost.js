@@ -13,7 +13,7 @@
 //   shelf-same  đủ vỉ, cao tương đồng: số vỉ × giá vỉ theo món cao nhất (bảng shelves; chỉ khi dùng nguyên liệu của tiệm).
 //               Số vỉ = tổng diện tích đáy (D × R) ÷ diện tích vỉ (49 × 52 cm), làm tròn lên.
 //   kiln-small, kiln-large  thuê nguyên lò, giảm % khi tự xếp lò (firing_self_load).
-import { Prefs } from '../core/prefs.js?v=5aae02d4f5';
+import { Prefs } from '../core/prefs.js?v=83c08bc20a';
 
 const KEY = 'firingCostRules';
 
