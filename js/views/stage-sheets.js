@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=810d2f1afd';
-import { esc } from '../core/dom.js?v=810d2f1afd';
-import { Store } from '../core/store.js?v=810d2f1afd';
-import { Images } from '../core/images.js?v=810d2f1afd';
-import { Records, uuid } from '../data/records.js?v=810d2f1afd';
-import { Library } from '../data/library.js?v=810d2f1afd';
+import { Money } from '../core/money.js?v=806766a2bf';
+import { esc } from '../core/dom.js?v=806766a2bf';
+import { Store } from '../core/store.js?v=806766a2bf';
+import { Images } from '../core/images.js?v=806766a2bf';
+import { Records, uuid } from '../data/records.js?v=806766a2bf';
+import { Library } from '../data/library.js?v=806766a2bf';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=810d2f1afd';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=806766a2bf';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=810d2f1afd';
-import { icon } from '../ui/icons.js?v=810d2f1afd';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=810d2f1afd';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=810d2f1afd';
-import { editPendingImage } from '../ui/photo-editor.js?v=810d2f1afd';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=810d2f1afd';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=810d2f1afd';
-import { LibrarySheets } from './library-sheets.js?v=810d2f1afd';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=810d2f1afd';
+} from '../data/constants.js?v=806766a2bf';
+import { icon } from '../ui/icons.js?v=806766a2bf';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=806766a2bf';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=806766a2bf';
+import { editPendingImage } from '../ui/photo-editor.js?v=806766a2bf';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=806766a2bf';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=806766a2bf';
+import { LibrarySheets } from './library-sheets.js?v=806766a2bf';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=806766a2bf';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -416,7 +416,10 @@ export const StageSheets = {
         skippedNote = skipped ? `${skipped} layer${skipped === 1 ? '' : 's'} of ${tileTitle(tile)} skipped: glaze not in your library.` : '';
         draw();
       });
-      sheet.setConfirmEnabled(!!L.glaze);
+      // Đã có lớp đã thêm (kể cả import từ test tile) mà chưa chọn men mới: nút xác nhận thành "Done", bấm là xong, không bắt thêm men.
+      const done = !L.glaze && addedLayers.length > 0 && !(L.notes || '').trim() && !(L.result || '').trim() && !L.image; // có chữ/ảnh nhập dở thì không cho Done (tránh mất im lặng)
+      sheet.setConfirmEnabled(!!L.glaze || done);
+      sheet.setConfirmLabel(done ? 'Done' : 'Add');
       sheet.el.querySelector('#ag-next').disabled = !L.glaze;
       sheet.setCancelLabel(added && addedLayers.length ? 'Skip' : 'Cancel');
     };
@@ -431,7 +434,7 @@ export const StageSheets = {
       added += 1;
       addedLayers.push({ id: rec.id, seq, glaze: Lx.glaze, detail: applicationSummary(rec), method: rec.method || 'Dip' });
     };
-    const save = () => saveLayer(L);
+    const save = () => (L.glaze ? saveLayer(L) : Promise.resolve());
     sheet = openSheet({
       title: 'Add Glaze', confirmLabel: 'Add', size: 'large', body: '<div id="ag-root"></div>',
       extraHeader: '<button type="button" class="sheet-btn" id="ag-next">Add &amp; Next</button>',
