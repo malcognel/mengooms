@@ -36,7 +36,7 @@
 .pj-name { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pj-sub { overflow: hidden; font-size: 14px; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
 .pj-mats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.mat-thumb { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 20px; height: 20px; overflow: hidden; border-radius: 50%; background: var(--surface); color: var(--text-3); }
+.mat-thumb { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 22px; height: 22px; overflow: hidden; border-radius: 6px; background: var(--surface); color: var(--text-3); }
 .mat-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
