@@ -1,5 +1,5 @@
 // Server-side functions (RPC). Return column names match what the hosted service returns.
-import { HttpError } from './errors.js?v=3909556f11';
+import { HttpError } from './errors.js?v=521a9f4b49';
 
 const lower = (s) => (s || '').toLowerCase();
 

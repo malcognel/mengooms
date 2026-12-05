@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=3909556f11';
-import { esc } from '../core/dom.js?v=3909556f11';
-import { Store } from '../core/store.js?v=3909556f11';
-import { Images } from '../core/images.js?v=3909556f11';
-import { Records, uuid } from '../data/records.js?v=3909556f11';
-import { Library } from '../data/library.js?v=3909556f11';
+import { Money } from '../core/money.js?v=521a9f4b49';
+import { esc } from '../core/dom.js?v=521a9f4b49';
+import { Store } from '../core/store.js?v=521a9f4b49';
+import { Images } from '../core/images.js?v=521a9f4b49';
+import { Records, uuid } from '../data/records.js?v=521a9f4b49';
+import { Library } from '../data/library.js?v=521a9f4b49';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=3909556f11';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=521a9f4b49';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=3909556f11';
-import { icon } from '../ui/icons.js?v=3909556f11';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=3909556f11';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=3909556f11';
-import { editPendingImage } from '../ui/photo-editor.js?v=3909556f11';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=3909556f11';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=3909556f11';
-import { LibrarySheets } from './library-sheets.js?v=3909556f11';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=3909556f11';
+} from '../data/constants.js?v=521a9f4b49';
+import { icon } from '../ui/icons.js?v=521a9f4b49';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=521a9f4b49';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=521a9f4b49';
+import { editPendingImage } from '../ui/photo-editor.js?v=521a9f4b49';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=521a9f4b49';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=521a9f4b49';
+import { LibrarySheets } from './library-sheets.js?v=521a9f4b49';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=521a9f4b49';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -355,6 +355,7 @@ export const StageSheets = {
     };
     let skippedNote = '';
     let deleting = false;
+    let duplicating = false;
     let seq = maxSeq(apps);
     let sheet;
     const draw = () => {
@@ -364,6 +365,7 @@ export const StageSheets = {
         ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group" id="ag-added">${addedLayers.map((a) => `
           <div class="row" data-sort="${esc(a.id)}"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(thumbs[a.glaze.id] || '')}</span>
             <span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${methodPrefix(a.method)}${esc(a.detail)}</span></span>
+            <button type="button" class="icon-link muted" data-dup-added="${a.id}" aria-label="Duplicate ${esc(a.glaze.name)}" title="Duplicate">${icon('copy', 18)}</button>
             <button type="button" class="icon-link muted" data-edit-added="${a.id}" aria-label="Edit ${esc(a.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-del-added="${a.id}" aria-label="Remove ${esc(a.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div>
           </div><div class="section-title">Add Another Layer</div>` : ''}
@@ -377,6 +379,26 @@ export const StageSheets = {
           const redraw = () => refreshAdded().then(draw).catch((e) => toast(`Could not refresh: ${e.message}`, 5000));
           const rec = await Store.get('glaze_applications', b.dataset.editAdded);
           if (rec) StageSheets.editGlaze(rec, redraw); else { toast('This layer no longer exists.'); redraw(); }
+        };
+      });
+      // Duplicate (2026-12-05): bản sao thành lớp mới ở cuối (kéo thả để đổi chỗ); không chép ảnh kết quả.
+      r.querySelectorAll('[data-dup-added]').forEach((b) => {
+        b.onclick = async () => {
+          if (duplicating) return; // bấm đúp không tạo hai bản sao
+          duplicating = true;
+          const item = addedLayers.find((x) => x.id === b.dataset.dupAdded);
+          const rec = item && await Store.get('glaze_applications', item.id).catch(() => null);
+          if (!rec) { duplicating = false; toast('This layer no longer exists.'); return; }
+          sheet.setBusy(true);
+          try {
+            const nu = Records.glazeApplication({ ...rec, result: '', sequence: ++seq });
+            await Store.save('glaze_applications', nu);
+            added += 1;
+            addedLayers.push({ ...item, id: nu.id, seq: nu.sequence });
+          } catch (e) { toast(`Could not duplicate: ${e.message}`, 5000); }
+          duplicating = false;
+          sheet.setBusy(false);
+          draw();
         };
       });
       r.querySelectorAll('[data-del-added]').forEach((b) => {

@@ -1,28 +1,28 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=3909556f11';
-import { esc } from '../core/dom.js?v=3909556f11';
-import { Store } from '../core/store.js?v=3909556f11';
-import { Router } from '../core/router.js?v=3909556f11';
-import { Images } from '../core/images.js?v=3909556f11';
-import { Records } from '../data/records.js?v=3909556f11';
-import { Library } from '../data/library.js?v=3909556f11';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=3909556f11';
+import { Pack } from '../core/money.js?v=521a9f4b49';
+import { esc } from '../core/dom.js?v=521a9f4b49';
+import { Store } from '../core/store.js?v=521a9f4b49';
+import { Router } from '../core/router.js?v=521a9f4b49';
+import { Images } from '../core/images.js?v=521a9f4b49';
+import { Records } from '../data/records.js?v=521a9f4b49';
+import { Library } from '../data/library.js?v=521a9f4b49';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=521a9f4b49';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=3909556f11';
-import { icon } from '../ui/icons.js?v=3909556f11';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=3909556f11';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=3909556f11';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=3909556f11';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=3909556f11';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=3909556f11';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=3909556f11';
-import { oneOf, text } from '../core/ai.js?v=3909556f11';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=3909556f11';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=3909556f11';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=3909556f11';
+} from '../data/constants.js?v=521a9f4b49';
+import { icon } from '../ui/icons.js?v=521a9f4b49';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=521a9f4b49';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=521a9f4b49';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=521a9f4b49';
+import { confirmRemove, removeListItem, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=521a9f4b49';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=521a9f4b49';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=521a9f4b49';
+import { oneOf, text } from '../core/ai.js?v=521a9f4b49';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=521a9f4b49';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=521a9f4b49';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=521a9f4b49';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -397,8 +397,9 @@ export const LibrarySheets = {
           ? layerDetail({ method: l.method, dip_time_seconds: l.dipTimeSeconds, coats: l.coats, location: l.location })
           : `${l.method} · ${l.location}`);
         root.innerHTML = `
-          ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
-            <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${methodPrefix(l.method)}${esc(detail(l))}</span></span>
+          ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group" id="gl-added">${pending.map((l, i) => `
+            <div class="row" data-sort="${i}">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${methodPrefix(l.method)}${esc(detail(l))}</span></span>
+            <button type="button" class="icon-link muted" data-dup-pending="${i}" aria-label="Duplicate ${esc(l.glaze.name)}" title="Duplicate">${icon('copy', 18)}</button>
             <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit ${esc(l.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${pending.length && !editing ? 'Add Another Layer' : 'Glaze'}</div>
@@ -431,6 +432,10 @@ export const LibrarySheets = {
         if (nextBtn) nextBtn.disabled = !st.glaze;
         if (!editing) sheet.setCancelLabel(st.added ? 'Skip' : 'Cancel');
 
+        // Duplicate (chèn bản sao ngay sau dòng) và kéo thả đổi thứ tự các lớp đã thêm (2026-12-05).
+        root.querySelectorAll('[data-dup-pending]').forEach((b) => { b.onclick = () => { const i = +b.dataset.dupPending; pending.splice(i + 1, 0, { ...pending[i] }); render(); }; });
+        const addedBox = root.querySelector('#gl-added');
+        if (addedBox) enableDragSort(addedBox, { onSort: (keys) => { const next = keys.map((k) => pending[+k]); pending.splice(0, pending.length, ...next); render(); } });
         root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => removeListItem(pending, +b.dataset.rm, { what: 'glaze layer', after: render }); });
         // Bút chì (2026-12-03): mở popup sửa riêng lớp đã thêm, chồng lên sheet này.
         root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await this.glazeLayers({ glazes, pending, forTile, editIndex: +b.dataset.edit }); render(); }; });
