@@ -1,12 +1,12 @@
 // Xuất, nhập và mẫu Excel cho My Pieces, Glazes (Individual), Clays, Test Tiles (2026-12-05).
 // Nhập luôn TẠO MỚI, không bao giờ ghi đè dữ liệu có sẵn. Mỗi dòng có kết quả riêng (thành công hoặc lỗi kèm lý do).
 // plan(sheets, ctx) → { items, problems }: items là các dòng đã kiểm, mỗi dòng có error (rỗng nếu hợp lệ) và run(state) để ghi.
-import { Store } from '../core/store.js?v=32b9c4f377';
-import { Records } from './records.js?v=32b9c4f377';
-import { Library } from './library.js?v=32b9c4f377';
+import { Store } from '../core/store.js?v=83d7022e48';
+import { Records } from './records.js?v=83d7022e48';
+import { Library } from './library.js?v=83d7022e48';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, FIRING_TYPES, CLAY_TYPES, GLAZE_LOCATIONS, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, RECIPE_UNITS,
-} from './constants.js?v=32b9c4f377';
+} from './constants.js?v=83d7022e48';
 
 const MAX_ROWS = 2000;
 const norm = (s) => String(s ?? '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -184,7 +184,7 @@ const nth = (i, list) => list[i];
 const layerCols = (n) => Array.from({ length: n }, (_, i) => {
   const k = i + 1, first = i === 0;
   return [
-    col(`g${k}`, `Glaze ${k}`, { hint: first ? 'Tên men (hoặc mã Code) đã có trong thư viện Glazes. Lớp 1 là lớp đầu tiên, rồi đến lớp 2, 3...' : '', example: nth(i, ['Celadon', 'Tenmoku']) }),
+    col(`g${k}`, `Glaze ${k}`, { list: 'glaze', hint: first ? 'Tên men (hoặc mã Code) đã có trong thư viện Glazes. Lớp 1 là lớp đầu tiên, rồi đến lớp 2, 3...' : '', example: nth(i, ['Celadon', 'Tenmoku']) }),
     col(`m${k}`, `Method ${k}`, { type: 'enum', options: opts(GLAZE_METHODS), hint: first ? 'Mặc định Brush' : '', example: nth(i, ['Dip', 'Brush']) }),
     col(`l${k}`, `Location ${k}`, { type: 'enum', options: opts(GLAZE_LOCATIONS), hint: first ? 'Mặc định All Over' : '', example: nth(i, ['Inside', 'All Over']) }),
     col(`t${k}`, `Seconds or Coats ${k}`, { type: 'num', hint: first ? 'Dip, Pour: số giây nhúng. Phương pháp khác: số lớp phủ (coats), mặc định 1' : '', example: nth(i, [5, 2]) }),
@@ -254,7 +254,7 @@ function pieceDefs(ctx, n = LAYERS) {
   const stages = ctx.stages.map((s) => ({ value: s.base_name, match: [s.base_name, s.display_name] }));
   const common = (hasQty) => [
     col('form', 'Form', { hint: 'Ví dụ Mug, Bowl, Vase (tự do)', example: hasQty ? 'Bowl' : 'Mug' }),
-    col('clay', 'Clay Body', { hint: 'Tên đất, nên trùng tên trong Clays', example: 'Stoneware B-Mix' }),
+    col('clay', 'Clay Body', { list: 'clay', hint: 'Tên đất, chọn trong danh sách hoặc gõ tên đất mới', example: 'Stoneware B-Mix' }),
     col('method', 'Forming Method', { type: 'enum', options: opts(FORMING_METHODS), hint: 'Mặc định Wheel Thrown', example: 'Wheel Thrown' }),
     ...(hasQty ? [col('qty', 'Quantity', { type: 'int', min: 1, max: 200, hint: 'Số món trong collection, mặc định 1', example: 4 })] : []),
     col('stage', 'Stage', { type: 'enum', options: stages, hint: 'Giai đoạn hiện tại, mặc định Project', example: 'Project' }),
@@ -337,7 +337,7 @@ async function exportPieces(ctx) {
       items.push([code, it.item_index + 1, orBlank(kg), orBlank(cmOf(it.dim_length, c.dim_unit)), orBlank(cmOf(it.dim_width, c.dim_unit)), orBlank(cmOf(it.dim_height, c.dim_unit)), it.notes]);
     });
   });
-  return [dataSheet(defs.pieces, pieces), dataSheet(defs.collections, colls), dataSheet(defs.items, items)];
+  return [dataSheet(defs.pieces, pieces, false, ctx.listRefs), dataSheet(defs.collections, colls, false, ctx.listRefs), dataSheet(defs.items, items)];
 }
 
 /** Ghi các lớp men của một món hoặc collection (key: 'project_id' hoặc 'collection_id'). */
@@ -574,7 +574,7 @@ const tileDefs = (ctx, n = LAYERS) => ({
     name: 'Test Tiles',
     cols: [
       col('name', 'Name', { hint: 'Có thể để trống', example: 'Celadon on porcelain' }),
-      col('clay', 'Clay Body', { example: 'Porcelain' }),
+      col('clay', 'Clay Body', { list: 'clay', example: 'Porcelain' }),
       col('cone', 'Cone', { type: 'cone', example: 'Cone 6' }),
       col('atm', 'Atmosphere', { type: 'enum', options: opts(FIRING_TYPES), example: 'Oxidation' }),
       col('rating', 'Rating', { type: 'int', min: 1, max: 5, hint: 'Từ 1 đến 5 sao' }),
@@ -591,7 +591,7 @@ async function exportTiles(ctx) {
   const label = glazeLabeler(ctx.glazes), layersOf = (t) => (Array.isArray(t.layers) ? t.layers : []);
   const n = maxLen(tiles.map(layersOf), LAYERS), def = tileDefs(ctx, n).tiles;
   const rows = tiles.map((t) => [t.name, t.clay_body, t.cone_temp, t.atmosphere, t.rating ?? '', t.is_favorite ? 'Yes' : 'No', dayText(t.tested_at), t.notes, ...layerCells(layersOf(t), n, label)]);
-  return [dataSheet(def, rows)];
+  return [dataSheet(def, rows, false, ctx.listRefs)];
 }
 
 function planTiles(sheets, ctx) {
@@ -615,12 +615,12 @@ function planTiles(sheets, ctx) {
 // =====================================================================
 // Bảng, mẫu, hướng dẫn
 // =====================================================================
-function dataSheet(def, rows, example) {
+function dataSheet(def, rows, example, lists) {
   const body = rows.map((r) => r.map((v) => (v === null || v === undefined ? '' : v)));
   if (example) body.unshift(def.cols.map((c, i) => ({ v: i === 0 && c.example !== undefined ? `#${c.example}` : c.example ?? '', s: 'hint' })));
   return {
     name: def.name, freezeHeader: true, textCols: def.cols.map((c, i) => (c.type === 'cone' || ['range', 'code', 'shrink'].includes(c.key) ? i : -1)).filter((i) => i >= 0), widths: def.cols.map((c) => Math.max(12, Math.min(34, c.label.length + 6))),
-    dropdowns: def.cols.map((c, i) => ({ col: i, list: dropdownOf(c) })).filter((d) => d.list),
+    dropdowns: def.cols.map((c, i) => (c.list && lists?.[c.list] ? { col: i, range: lists[c.list] } : { col: i, list: dropdownOf(c) })).filter((d) => d.range || d.list),
     rows: [def.cols.map(head), ...body],
   };
 }
@@ -651,11 +651,12 @@ function guideSheet(domain, defs) {
 // ---------- Danh sách lĩnh vực ----------
 export const DOMAINS = {
   pieces: {
-    title: 'My Pieces', file: 'mengooms-pieces', defs: pieceDefs, load: loadBase, export: exportPieces, plan: planPieces,
+    title: 'My Pieces', lists: true, file: 'mengooms-pieces', defs: pieceDefs, load: loadBase, export: exportPieces, plan: planPieces,
     guide: ['Sheet Pieces: mỗi dòng một món. Sheet Collections: mỗi dòng một bộ, app tự tạo đủ số món theo Quantity.',
       'Lớp men viết ngang trên cùng dòng: Glaze 1, Method 1, Location 1, Seconds or Coats 1, rồi lớp 2, 3, 4. Cần nhiều lớp hơn thì thêm cột Glaze 5... theo cùng kiểu. Men phải có sẵn trong thư viện Glazes (ghi tên men, hoặc mã Code khi có nhiều men trùng tên).',
       'Sheet Items (không bắt buộc): chỉnh cân nặng, kích thước, ghi chú từng món trong collection. Cột Collection Code phải trùng cột Code ở sheet Collections; không trùng thì dòng đó báo lỗi mã cha không tồn tại.',
       'Một dòng có lớp men lỗi thì cả dòng không được thêm, để khỏi thêm thiếu lớp. Tầng men theo từng món trong collection chưa hỗ trợ.',
+      'Cột Glaze k và Clay Body có dropdown lấy từ sheet Lists (men và đất đang có trong kho lúc tải file). Men hoặc đất thêm sau đó chưa có trong danh sách thì tải lại mẫu, hoặc gõ tay đúng tên.',
       'Cân nặng tính bằng kg, kích thước bằng cm. Các chi tiết khác (hình học tính diện tích men, độ co, kích thước đo lúc ướt hay đã nung, ảnh) không nằm trong file Excel. Cột Cone và Code nên giữ định dạng Text để Excel không đổi 06 thành 6.',
       'Số ghi dạng chữ chỉ nhận 12, 12,5 hoặc 12.5. Dạng có dấu nghìn như 1,000 hoặc 1.000 bị từ chối vì dễ lệch 1000 lần.'],
   },
@@ -670,21 +671,36 @@ export const DOMAINS = {
     guide: ['Ảnh và bảng nhà cung cấp của đất không nằm trong file Excel.'],
   },
   tiles: {
-    title: 'Test Tiles', file: 'mengooms-test-tiles', defs: tileDefs, load: loadBase, export: exportTiles, plan: planTiles,
+    title: 'Test Tiles', lists: true, file: 'mengooms-test-tiles', defs: tileDefs, load: loadBase, export: exportTiles, plan: planTiles,
     guide: ['Mỗi dòng một test tile. Lớp men viết ngang trên cùng dòng: Glaze 1, Method 1, Location 1, Seconds or Coats 1, rồi lớp 2, 3, 4. Cần nhiều lớp hơn thì thêm cột Glaze 5... theo cùng kiểu.',
       'Men phải có sẵn trong thư viện Glazes (ghi tên men, hoặc mã Code khi có nhiều men trùng tên; men trùng tên mà chưa có Code thì nên đặt Code trong thư viện trước). Lớp men lỗi thì cả dòng không được thêm, để khỏi thiếu lớp.',
+      'Cột Glaze k và Clay Body có dropdown lấy từ sheet Lists (men và đất đang có trong kho lúc tải file). Men thêm sau đó thì tải lại mẫu, hoặc gõ tay đúng tên.',
       'Ảnh của test tile không nằm trong file Excel.'],
   },
 };
 
 /** Các sheet của file xuất (dữ liệu hiện có) hoặc file mẫu (tiêu đề + dòng ví dụ + hướng dẫn). */
+/** Sheet "Lists": tên men và tên đất đang có trong kho, để các cột Glaze k và Clay Body có dropdown. Chỉ cho trang có các cột đó. */
+function listsSheet(ctx) {
+  const label = glazeLabeler(ctx.glazes);
+  const glazes = [...new Set(ctx.glazes.map((g) => label(g.id)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const clays = [...new Set(ctx.clays.map((c) => c.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const n = Math.max(glazes.length, clays.length);
+  const rows = [[{ v: 'Glaze', s: 'head' }, { v: 'Clay Body', s: 'head' }]];
+  for (let i = 0; i < n; i++) rows.push([glazes[i] ?? '', clays[i] ?? '']);
+  const ref = (col, len) => (len ? `Lists!$${col}$2:$${col}$${len + 1}` : null);
+  ctx.listRefs = { glaze: ref('A', glazes.length), clay: ref('B', clays.length) };
+  return { name: 'Lists', widths: [30, 30], rows };
+}
 export async function buildExport(key) {
   const d = DOMAINS[key], ctx = await d.load();
-  return { filename: `${d.file}-${dayText(new Date().toISOString())}.xlsx`, sheets: await d.export(ctx) };
+  const lists = d.lists ? listsSheet(ctx) : null;
+  return { filename: `${d.file}-${dayText(new Date().toISOString())}.xlsx`, sheets: [...(await d.export(ctx)), ...(lists ? [lists] : [])] };
 }
 export async function buildTemplate(key) {
   const d = DOMAINS[key], ctx = await d.load(), defs = d.defs(ctx);
-  return { filename: `${d.file}-template.xlsx`, sheets: [guideSheet(d, defs), ...Object.values(defs).map((def) => dataSheet(def, [], true))] };
+  const lists = d.lists ? listsSheet(ctx) : null;
+  return { filename: `${d.file}-template.xlsx`, sheets: [guideSheet(d, defs), ...Object.values(defs).map((def) => dataSheet(def, [], true, ctx.listRefs)), ...(lists ? [lists] : [])] };
 }
 export async function planImport(key, sheets) {
   const d = DOMAINS[key];

@@ -73,9 +73,9 @@ function sheetXml(sh) {
   }).join('');
   const text = new Set(sh.textCols || []); // cột định dạng Text: gõ 06 hay 5-6 thì Excel giữ nguyên, không đổi thành số hoặc ngày
   const widths = (sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${text.has(i) ? ' style="6"' : ''}/>`).join('');
-  const dv = (sh.dropdowns || []).filter((d) => d.list?.length && d.list.join(',').length <= 250 && !d.list.some((x) => String(x).includes(',')));
+  const dv = (sh.dropdowns || []).filter((d) => d.range || (d.list?.length && d.list.join(',').length <= 250 && !d.list.some((x) => String(x).includes(','))));
   const dvXml = dv.length
-    ? `<dataValidations count="${dv.length}">${dv.map((d) => `<dataValidation type="list" errorStyle="warning" allowBlank="1" showErrorMessage="1" sqref="${colName(d.col)}2:${colName(d.col)}2000"><formula1>"${xmlEsc(d.list.join(','))}"</formula1></dataValidation>`).join('')}</dataValidations>`
+    ? `<dataValidations count="${dv.length}">${dv.map((d) => `<dataValidation type="list" errorStyle="warning" allowBlank="1" showErrorMessage="1" sqref="${colName(d.col)}2:${colName(d.col)}2000"><formula1>${d.range ? xmlEsc(d.range) : `"${xmlEsc(d.list.join(','))}"`}</formula1></dataValidation>`).join('')}</dataValidations>`
     : '';
   const view = sh.freezeHeader ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '';
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}${widths ? `<cols>${widths}</cols>` : ''}<sheetData>${cells}</sheetData>${dvXml}</worksheet>`;
