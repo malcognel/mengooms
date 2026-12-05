@@ -1,31 +1,32 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=e5e40da35e';
-import { Pack } from '../core/money.js?v=e5e40da35e';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=e5e40da35e';
-import { Store } from '../core/store.js?v=e5e40da35e';
-import { bindQuickRename } from '../ui/quick-rename.js?v=e5e40da35e';
-import { duplicateGlaze } from './piece-actions.js?v=e5e40da35e';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=e5e40da35e';
-import { Router } from '../core/router.js?v=e5e40da35e';
-import { Images } from '../core/images.js?v=e5e40da35e';
-import { CONES } from '../data/constants.js?v=e5e40da35e';
-import { Records } from '../data/records.js?v=e5e40da35e';
+import { esc } from '../core/dom.js?v=63e989a97b';
+import { Pack } from '../core/money.js?v=63e989a97b';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=63e989a97b';
+import { Store } from '../core/store.js?v=63e989a97b';
+import { bindQuickRename } from '../ui/quick-rename.js?v=63e989a97b';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=63e989a97b';
+import { duplicateGlaze } from './piece-actions.js?v=63e989a97b';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=63e989a97b';
+import { Router } from '../core/router.js?v=63e989a97b';
+import { Images } from '../core/images.js?v=63e989a97b';
+import { CONES } from '../data/constants.js?v=63e989a97b';
+import { Records } from '../data/records.js?v=63e989a97b';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath, tilePhotos, glazeThumbCached,
-} from '../data/derive.js?v=e5e40da35e';
-import { matThumb } from '../ui/mat-chips.js?v=e5e40da35e';
-import { icon } from '../ui/icons.js?v=e5e40da35e';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=e5e40da35e';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=e5e40da35e';
-import { toggle } from '../ui/controls.js?v=e5e40da35e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e5e40da35e';
-import { LibrarySheets } from './library-sheets.js?v=e5e40da35e';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=e5e40da35e';
+} from '../data/derive.js?v=63e989a97b';
+import { matThumb } from '../ui/mat-chips.js?v=63e989a97b';
+import { icon } from '../ui/icons.js?v=63e989a97b';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=63e989a97b';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=63e989a97b';
+import { toggle } from '../ui/controls.js?v=63e989a97b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=63e989a97b';
+import { LibrarySheets } from './library-sheets.js?v=63e989a97b';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=63e989a97b';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=e5e40da35e';
+} from './test-tiles.js?v=63e989a97b';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -292,16 +293,7 @@ function bindList(box) {
       g.name = v;
       // Test tile lưu tên men trong lớp; combination nhận diện theo tên men: đổi theo để không mồ côi.
       try {
-        for (const t of ctx.test_tiles || []) {
-          if (!Array.isArray(t.layers) || !t.layers.some((l) => l.glaze_id === g.id)) continue;
-          t.layers = t.layers.map((l) => (l.glaze_id === g.id ? { ...l, glaze_name: v } : l));
-          await Store.save('test_tiles', Store.editable(t));
-        }
-        const swap = (key) => key.split('||').map((n) => (n === old ? v : n)).join('||');
-        for (const pc of await Store.list('persisted_glaze_combos').catch(() => [])) {
-          if ((pc.glaze_names_raw || '').split('||').includes(old)) await Store.save('persisted_glaze_combos', { ...Store.editable(pc), glaze_names_raw: swap(pc.glaze_names_raw) });
-        }
-        setHiddenCombos(new Set([...hiddenCombos()].map(swap)));
+        await cascadeGlazeRename(g.id, old, v);
       } catch (err) { toast(`Renamed the glaze, but could not update some links: ${err.message}`, 6000); }
       setTimeout(() => GlazesView.render(), 250);
       return v;

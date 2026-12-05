@@ -1,27 +1,28 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=e5e40da35e';
-import { esc } from '../core/dom.js?v=e5e40da35e';
-import { Store } from '../core/store.js?v=e5e40da35e';
-import { Router } from '../core/router.js?v=e5e40da35e';
-import { Images } from '../core/images.js?v=e5e40da35e';
-import { Records } from '../data/records.js?v=e5e40da35e';
-import { Library } from '../data/library.js?v=e5e40da35e';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=e5e40da35e';
+import { Pack } from '../core/money.js?v=63e989a97b';
+import { esc } from '../core/dom.js?v=63e989a97b';
+import { Store } from '../core/store.js?v=63e989a97b';
+import { Router } from '../core/router.js?v=63e989a97b';
+import { Images } from '../core/images.js?v=63e989a97b';
+import { Records } from '../data/records.js?v=63e989a97b';
+import { Library } from '../data/library.js?v=63e989a97b';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=63e989a97b';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=e5e40da35e';
-import { icon } from '../ui/icons.js?v=e5e40da35e';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=e5e40da35e';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=e5e40da35e';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=e5e40da35e';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=e5e40da35e';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=e5e40da35e';
-import { oneOf, text } from '../core/ai.js?v=e5e40da35e';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=e5e40da35e';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=e5e40da35e';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=e5e40da35e';
+} from '../data/constants.js?v=63e989a97b';
+import { icon } from '../ui/icons.js?v=63e989a97b';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=63e989a97b';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=63e989a97b';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=63e989a97b';
+import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=63e989a97b';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=63e989a97b';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=63e989a97b';
+import { oneOf, text } from '../core/ai.js?v=63e989a97b';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=63e989a97b';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=63e989a97b';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=63e989a97b';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -358,11 +359,13 @@ export const LibrarySheets = {
           // Album (2026-12-03): bìa từ album thay cho ảnh mượn từ món (display_photo_project_id).
           const pics = await saveAlbum(state.album, glaze.id);
           if (pics.display_thumbnail_path) pics.display_photo_project_id = null;
+          const oldGlazeName = glaze.name;
           await Store.save('glazes', {
             ...Store.editable(glaze), ...pics, name: val(el, 'eg-name'), brand: val(el, 'eg-brand'), code: val(el, 'eg-code') || null,
             firing_range: val(el, 'eg-range'), cone_temp: val(el, 'eg-cone'), is_food_safe: state.foodSafe,
             tags_raw: state.tags.length ? state.tags.join(',') : null, notes: el.querySelector('#eg-notes').value, suppliers: cleanSuppliers(state.suppliers), ...cost,
           });
+          try { await cascadeGlazeRename(glaze.id, oldGlazeName, val(el, 'eg-name')); } catch (err) { toast(`Renamed the glaze, but could not update some links: ${err.message}`, 6000); }
           resolve(true);
           return true;
         }),

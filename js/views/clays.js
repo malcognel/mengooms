@@ -1,23 +1,24 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=e5e40da35e';
-import { esc } from '../core/dom.js?v=e5e40da35e';
-import { Store } from '../core/store.js?v=e5e40da35e';
-import { bindQuickRename } from '../ui/quick-rename.js?v=e5e40da35e';
-import { Images } from '../core/images.js?v=e5e40da35e';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=e5e40da35e';
-import { Library } from '../data/library.js?v=e5e40da35e';
-import { icon } from '../ui/icons.js?v=e5e40da35e';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=e5e40da35e';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=e5e40da35e';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=e5e40da35e';
-import { Records } from '../data/records.js?v=e5e40da35e';
-import { Firing } from '../data/firing.js?v=e5e40da35e';
-import { LibrarySheets } from './library-sheets.js?v=e5e40da35e';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=e5e40da35e';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=e5e40da35e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e5e40da35e';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=e5e40da35e';
-import { duplicateClay } from './piece-actions.js?v=e5e40da35e';
+import { Money, Pack } from '../core/money.js?v=63e989a97b';
+import { esc } from '../core/dom.js?v=63e989a97b';
+import { Store } from '../core/store.js?v=63e989a97b';
+import { bindQuickRename } from '../ui/quick-rename.js?v=63e989a97b';
+import { cascadeClayRename } from '../data/rename-cascade.js?v=63e989a97b';
+import { Images } from '../core/images.js?v=63e989a97b';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=63e989a97b';
+import { Library } from '../data/library.js?v=63e989a97b';
+import { icon } from '../ui/icons.js?v=63e989a97b';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=63e989a97b';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=63e989a97b';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=63e989a97b';
+import { Records } from '../data/records.js?v=63e989a97b';
+import { Firing } from '../data/firing.js?v=63e989a97b';
+import { LibrarySheets } from './library-sheets.js?v=63e989a97b';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=63e989a97b';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=63e989a97b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=63e989a97b';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=63e989a97b';
+import { duplicateClay } from './piece-actions.js?v=63e989a97b';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -235,9 +236,7 @@ function draw() {
       c.name = v;
       // Món, collection, test tile lưu đất theo tên chữ: đổi theo để ảnh nhỏ và lọc không hụt.
       try {
-        for (const table of ['projects', 'collections', 'collection_items', 'test_tiles']) {
-          for (const r of (await Store.list(table).catch(() => [])).filter((x) => x.clay_body === old)) await Store.save(table, { ...Store.editable(r), clay_body: v });
-        }
+        await cascadeClayRename(old, v);
       } catch (err) { toast(`Renamed the clay, but could not update some pieces: ${err.message}`, 6000); }
       // Giá đi theo tên mới (giống khi sửa trong popup Edit Clay).
       const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === old);
@@ -359,6 +358,7 @@ async function editClay(clay) {
           // Album (2026-12-03): lưu ảnh, ghi bìa và ảnh hover vào bản ghi đất.
           Object.assign(rec, await saveAlbum(st.album, clay.id));
           await Store.save('clays', rec);
+          try { await cascadeClayRename(clay.name, rec.name); } catch (err) { toast(`Renamed the clay, but could not update some pieces: ${err.message}`, 6000); }
           // Giá: bật thì lưu (sửa bản cũ hoặc tạo mới), tắt thì gỡ. Đổi tên đất thì giá đi theo tên mới.
           const f = mainCost(st.suppliers);
           const changed = JSON.stringify(f) !== st.main0;

@@ -109,6 +109,6 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 ## Cập nhật 2026-12-05
 - Excel (.xlsx tự viết, không thư viện): Export, Import, mẫu cho My Pieces (món, collection), Glazes Individual, Clays, Test Tiles; import luôn tạo mới, có bảng xem trước và bảng kết quả từng dòng; ô glaze/clay có dropdown từ kho. Mã: `js/core/xlsx.js`, `js/data/excel-io.js`, `js/ui/excel-ui.js`. Chưa thử mở bằng Excel thật.
 - Thẻ Test Tile hiện đủ lớp men; form Test Tile: Name lên đầu, thumbnail từng lớp men, nút Duplicate lớp men.
-- Đổi tên nhanh trên thẻ (`js/ui/quick-rename.js`) ở My Pieces, Glazes, Combinations, Clays, Test Tiles; đổi tên clay/glaze kéo theo dữ liệu liên quan. Popup Edit Clay/Glaze vẫn chưa kéo theo (có sẵn từ trước).
+- Đổi tên nhanh trên thẻ (`js/ui/quick-rename.js`) ở My Pieces, Glazes, Combinations, Clays, Test Tiles; đổi tên clay/glaze kéo theo dữ liệu liên quan. Popup Edit Clay/Glaze và trang chi tiết men cũng kéo theo (`js/data/rename-cascade.js`).
 - Thumbnail ở mục xem (chi tiết Test Tile, Combination, Added Glazes, Next Step, chi tiết món/collection, Clay Costs): `matThumb`, `glazeThumbSlot`, `fillGlazeThumbs` trong `js/ui/mat-chips.js`.
 - Việc tiếp theo: cậu thử giao diện thật trên Pages (nạp lại cứng) và mở file xuất bằng Excel thật; báo lỗi nếu có.

@@ -1,26 +1,27 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=e5e40da35e';
-import { Store } from '../core/store.js?v=e5e40da35e';
-import { Router } from '../core/router.js?v=e5e40da35e';
-import { Images } from '../core/images.js?v=e5e40da35e';
-import { Records } from '../data/records.js?v=e5e40da35e';
-import { Library } from '../data/library.js?v=e5e40da35e';
+import { esc, fmtDate } from '../core/dom.js?v=63e989a97b';
+import { Store } from '../core/store.js?v=63e989a97b';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=63e989a97b';
+import { Router } from '../core/router.js?v=63e989a97b';
+import { Images } from '../core/images.js?v=63e989a97b';
+import { Records } from '../data/records.js?v=63e989a97b';
+import { Library } from '../data/library.js?v=63e989a97b';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=e5e40da35e';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=e5e40da35e';
-import { icon } from '../ui/icons.js?v=e5e40da35e';
-import { Money, Pack } from '../core/money.js?v=e5e40da35e';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=e5e40da35e';
-import { editPendingImage } from '../ui/photo-editor.js?v=e5e40da35e';
-import { openLightbox } from '../ui/lightbox.js?v=e5e40da35e';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=e5e40da35e';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=e5e40da35e';
-import { openTileDetail } from './test-tiles.js?v=e5e40da35e';
-import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=e5e40da35e';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=e5e40da35e';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e5e40da35e';
+} from '../data/derive.js?v=63e989a97b';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=63e989a97b';
+import { icon } from '../ui/icons.js?v=63e989a97b';
+import { Money, Pack } from '../core/money.js?v=63e989a97b';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=63e989a97b';
+import { editPendingImage } from '../ui/photo-editor.js?v=63e989a97b';
+import { openLightbox } from '../ui/lightbox.js?v=63e989a97b';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=63e989a97b';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=63e989a97b';
+import { openTileDetail } from './test-tiles.js?v=63e989a97b';
+import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=63e989a97b';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=63e989a97b';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=63e989a97b';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -263,12 +264,14 @@ function bind() {
       const v = (id) => ($(id) ? $(id).value.trim() : undefined);
       const pics = S.album ? await saveAlbum(S.album, g.id) : {};
       if (pics.display_thumbnail_path) pics.display_photo_project_id = null;
+      const oldGlazeName = g.name;
       await saveGlaze({
         ...pics, name: v('gd-name') || g.name, brand: v('gd-brand') ?? g.brand, code: v('gd-code') || null,
         cone_temp: v('gd-cone') || g.cone_temp, firing_range: v('gd-range') ?? g.firing_range,
         notes: $('gd-notes') ? $('gd-notes').value : g.notes,
         ...(S.suppliers ? { suppliers: cleanSuppliers(S.suppliers), ...glazeCostPatch(S.suppliers) } : {}),
       });
+      try { await cascadeGlazeRename(g.id, oldGlazeName, g.name); } catch (err) { toast(`Renamed the glaze, but could not update some links: ${err.message}`, 6000); }
       for (const inp of host.querySelectorAll('[data-amt]')) {
         const c = (ctx.componentsByGlaze[g.id] || []).find((x) => x.id === inp.dataset.amt);
         const n = parseFloat(inp.value);

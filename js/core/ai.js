@@ -1,7 +1,7 @@
 // Gọi máy chủ trung gian AI. Mặc định là Cloudflare Worker (server/drive-token-worker.js), dùng được cả trên điện thoại;
 // máy chủ cục bộ server/ai-proxy.mjs vẫn dùng được nếu cậu nhập địa chỉ của nó trong Settings.
 // Chỉ chạy khi người dùng bấm nút trong sheet "Fill with AI". Khóa AI nằm ở máy chủ, không ở app.
-import { Images } from './images.js?v=e5e40da35e';
+import { Images } from './images.js?v=63e989a97b';
 
 const KEY = 'mengooms_ai'; // riêng, không đồng bộ lên tài khoản như Prefs
 const DEFAULT_URL = 'https://mengooms-token.lmlengvn.workers.dev';
