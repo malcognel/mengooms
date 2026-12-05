@@ -48,7 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
-**2026-12-05 Excel (chưa thử giao diện thật):** nút Excel (icon tray) ở đầu My Pieces, Glaze Library (tab Individual và Test Tiles), Clays: Export, Import, tải mẫu. Mã: `js/core/xlsx.js`, `js/data/excel-io.js`, `js/ui/excel-ui.js`. Cần thử: mở file xuất bằng Excel thật, nhập file lưu từ Excel thật, bảng xem trước và kết quả trên giao diện. Chưa làm: tầng men theo từng món trong collection, ảnh, nhà cung cấp, Combinations, date1904.
+**2026-12-05 Excel (chưa thử giao diện thật):** nút Excel (icon tray) ở đầu My Pieces, Glaze Library (tab Individual và Test Tiles), Clays: Export, Import, tải mẫu. Mẫu một dòng một mục, lớp men và công thức viết ngang trên dòng; chỉ Collections có Code để nối sheet Items. Mã: `js/core/xlsx.js`, `js/data/excel-io.js`, `js/ui/excel-ui.js`. Cần thử: mở file xuất bằng Excel thật, nhập file lưu từ Excel thật, bảng xem trước và kết quả trên giao diện. Chưa làm: tầng men theo từng món trong collection, ảnh, nhà cung cấp, Combinations, date1904, các trường hình học men/độ co.
 
 **2026-12-05 (chưa thử giao diện thật):** tên bản sao Duplicate là "X (1)", "X (2)"; chip đất và men có ảnh nhỏ ở thẻ Test Tile (Feed) và thẻ Projects (hàng chip mới: đất, men, cone). List của Test Tile vẫn chữ thuần. Ảnh chip lấy từ ảnh đất/men (ảnh chính, rồi album, rồi ảnh món/tile cho men).
 **Xác nhận bỏ thay đổi (2026-12-04, chưa thử giao diện thật):** bấm ra ngoài hoặc Esc khi sheet đã có thay đổi thì hỏi "Discard changes?" (`openSheet`, `confirmDiscard`). Sheet lọc, chỉnh ảnh, 2FA không hỏi. Có thể hỏi nhầm ở sheet vẽ lại sau khi cậu bấm; báo tớ sheet nào để tắt.

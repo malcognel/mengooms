@@ -1,10 +1,10 @@
 // Giao diện Excel dùng chung cho các trang chính (2026-12-05): nút Excel, menu, xem trước khi nhập, bảng kết quả từng dòng.
 // Mọi thứ chạy trong máy: đọc file cậu chọn, tải file về qua hộp thoại của trình duyệt, không gửi đi đâu.
-import { esc } from '../core/dom.js?v=35cc804a79';
-import { icon } from './icons.js?v=35cc804a79';
-import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=35cc804a79';
-import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=35cc804a79';
-import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=35cc804a79';
+import { esc } from '../core/dom.js?v=32b9c4f377';
+import { icon } from './icons.js?v=32b9c4f377';
+import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=32b9c4f377';
+import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=32b9c4f377';
+import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=32b9c4f377';
 
 const MAX_FILE = 8 * 1024 * 1024;
 
@@ -81,6 +81,7 @@ function showPreview(key, { items, problems }, fileName, onDone) {
     onMount: (el) => wire(el),
     onCancel: () => { if (running) running.then(() => onDone?.()); else if (ran) onDone?.(); }, // đóng giữa chừng: ghi vẫn chạy tiếp, xong mới tải lại trang
     onConfirm: async (h) => {
+      if (running) return false; // đang ghi thì bỏ qua lần bấm nữa
       if (finished) { onDone?.(); return undefined; }
       h.setBusy(true); ran = true;
       h.el.querySelector('.sheet-cancel').disabled = true;

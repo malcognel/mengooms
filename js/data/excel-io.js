@@ -1,12 +1,12 @@
 // Xuất, nhập và mẫu Excel cho My Pieces, Glazes (Individual), Clays, Test Tiles (2026-12-05).
 // Nhập luôn TẠO MỚI, không bao giờ ghi đè dữ liệu có sẵn. Mỗi dòng có kết quả riêng (thành công hoặc lỗi kèm lý do).
 // plan(sheets, ctx) → { items, problems }: items là các dòng đã kiểm, mỗi dòng có error (rỗng nếu hợp lệ) và run(state) để ghi.
-import { Store } from '../core/store.js?v=35cc804a79';
-import { Records } from './records.js?v=35cc804a79';
-import { Library } from './library.js?v=35cc804a79';
+import { Store } from '../core/store.js?v=32b9c4f377';
+import { Records } from './records.js?v=32b9c4f377';
+import { Library } from './library.js?v=32b9c4f377';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, FIRING_TYPES, CLAY_TYPES, GLAZE_LOCATIONS, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, RECIPE_UNITS,
-} from './constants.js?v=35cc804a79';
+} from './constants.js?v=32b9c4f377';
 
 const MAX_ROWS = 2000;
 const norm = (s) => String(s ?? '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -31,19 +31,24 @@ function fixDate(v) {
     y = t.getUTCFullYear(); m = t.getUTCMonth() + 1; d = t.getUTCDate();
   } else {
     const s = String(v).trim();
-    let k = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
+    let k = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s);
     if (k) { y = +k[1]; m = +k[2]; d = +k[3]; } else if ((k = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s))) { d = +k[1]; m = +k[2]; y = +k[3]; }
   }
   const t = new Date(y, (m || 1) - 1, d || 1, 12);
   if (!y || t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) throw new Error(`"${v}" không phải ngày hợp lệ (dùng YYYY-MM-DD)`);
   return t.toISOString();
 }
+/** Chuỗi số phải là kiểu 12 hoặc 12,5 hoặc 12.5. Dấu nghìn (1,000 hoặc 1.000) và dạng 1e3, 0x1A bị từ chối vì dễ lệch 1000 lần. */
+function strictNumber(s, what) {
+  if (/^[1-9]\d{0,2}([.,]\d{3})+$/.test(s)) throw new Error(`${what} không rõ dấu phân cách (nghìn hay thập phân?). Hãy ghi 1500 hoặc 1.5`);
+  if (!/^\d+([.,]\d+)?$/.test(s)) throw new Error(`${what} không phải số`);
+}
 function conv(c, raw) {
   if (isBlank(raw)) { if (c.req) throw new Error(`Thiếu "${c.label}"`); return null; }
   const v = typeof raw === 'string' ? raw.trim() : raw;
   switch (c.type) {
     case 'num': case 'int': {
-      if (typeof v === 'string' && /^\d{1,3}(,\d{3})+$/.test(v)) throw new Error(`"${c.label}" = "${v}" không rõ dấu phân cách (chỉ dùng dấu chấm hoặc phẩy cho phần thập phân)`);
+      if (typeof v === 'string') strictNumber(v, `"${c.label}" = "${v}"`);
       const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
       if (!Number.isFinite(n) || n < 0) throw new Error(`"${c.label}" phải là số không âm (đang là "${v}")`);
       if (c.type === 'int' && !Number.isInteger(n)) throw new Error(`"${c.label}" phải là số nguyên (đang là "${v}")`);
@@ -79,6 +84,16 @@ function readRows(sheets, def, problems, required = false) {
   for (const c of def.cols) idx[c.key] = header.findIndex((h) => norm(h) === norm(c.label));
   const lost = def.cols.filter((c) => c.req && idx[c.key] < 0);
   if (lost.length) { problems.push(`Sheet "${def.name}" thiếu cột: ${lost.map((c) => c.label).join(', ')}.`); return []; }
+  // Tiêu đề lặp thì không biết cột nào đúng; cột lớp men / nguyên liệu phải đủ bộ (thiếu Method k thì lớp k sẽ bị đoán sai).
+  const dup = def.cols.filter((c) => header.filter((h) => norm(h) === norm(c.label)).length > 1);
+  const groups = {};
+  for (const c of def.cols) { const m = /^(g|m|l|t|mat|amt)(\d+)$/.exec(c.key); if (m) (groups[(m[1] === 'mat' || m[1] === 'amt' ? 'M' : 'L') + m[2]] ||= []).push(c); }
+  const broken = Object.values(groups).filter((g) => g.some((c) => idx[c.key] >= 0) && g.some((c) => idx[c.key] < 0));
+  if (dup.length || broken.length) {
+    if (dup.length) problems.push(`Sheet "${def.name}" có tiêu đề bị lặp: ${dup.map((c) => c.label).join(', ')}.`);
+    for (const g of broken) problems.push(`Sheet "${def.name}" thiếu cột: ${g.filter((c) => idx[c.key] < 0).map((c) => c.label).join(', ')} (phải đủ bộ cột của lớp đó).`);
+    return [];
+  }
   const out = [];
   let over = false;
   for (let r = 1; r < sh.rows.length; r++) {
@@ -118,16 +133,25 @@ const addNote = (it, msg) => { it.note = it.note ? `${it.note}; ${msg}` : msg; }
 /** Chạy lần lượt: lỗi từ lúc kiểm thì không ghi; dòng cha lỗi thì dòng con không ghi; lỗi khi ghi thì báo lý do. */
 export async function runPlan(items, onProgress) {
   const state = { made: new Map() };
-  const undo = async (it) => { for (const [t, id] of [...it.created].reverse()) { try { await Store.remove(t, id); } catch { /* bỏ qua */ } } };
+  /** Xóa mềm các bản ghi đã tạo dở; trả về số bản ghi KHÔNG xóa được. */
+  const undo = async (it) => {
+    let left = 0;
+    for (const [t, id] of [...it.created].reverse()) { try { await Store.remove(t, id); } catch { left++; } }
+    return left;
+  };
   let done = 0;
   for (const it of items) {
+    if (it.result === 'ok') { onProgress?.(++done, items.length); continue; } // đã ghi rồi thì không ghi lại
     it.result = 'fail';
     if (it.error) it.reason = it.error;
     else {
       const bad = it.deps.find((d) => d.result !== 'ok');
       if (bad) it.reason = `Dòng cha lỗi, nên không thêm (${bad.sheet}, dòng ${bad.line})`;
       else {
-        try { await it.run(state); it.result = 'ok'; it.reason = it.note; } catch (e) { await undo(it); it.reason = `Lỗi khi ghi: ${e.message || e}${it.created.length ? ' (đã hoàn tác phần đã tạo)' : ''}`; }
+        try { await it.run(state); it.result = 'ok'; it.reason = it.note; } catch (e) {
+          const left = await undo(it);
+          it.reason = `Lỗi khi ghi: ${e.message || e}${it.created.length ? (left ? ` (KHÔNG hoàn tác hết được: còn ${left} bản ghi dở trong thư viện, hãy kiểm tra và xóa tay)` : ' (đã hoàn tác phần đã tạo)') : ''}`;
+        }
       }
     }
     onProgress?.(++done, items.length);
@@ -142,51 +166,93 @@ function glazeFinder(glazes) {
     if (g.code) { const k = norm(g.code); byCode.set(k, [...(byCode.get(k) || []), g]); }
     const n = norm(g.name); byName.set(n, [...(byName.get(n) || []), g]);
   }
-  return (name, code) => {
-    if (!isBlank(code)) {
-      const l = byCode.get(norm(code)) || [];
-      if (l.length === 1) return { g: l[0] };
-      return { err: l.length ? `Có ${l.length} men cùng mã "${code}", hãy dùng tên` : `Không có men mã "${code}" trong thư viện` };
-    }
-    const l = byName.get(norm(name)) || [];
+  /** Ô Glaze ghi tên men hoặc mã (Code) của men. Mã duy nhất thì khớp mã, nếu không thì khớp tên. */
+  return (text) => {
+    const t = norm(text), c = byCode.get(t) || [], l = byName.get(t) || [];
+    if (c.length === 1 && l.length === 1 && c[0] !== l[0]) return { err: `"${text}" vừa là mã của một men, vừa là tên của men khác, hãy đổi tên hoặc mã trong thư viện` };
+    if (c.length === 1) return { g: c[0] };
     if (l.length === 1) return { g: l[0] };
-    return { err: l.length ? `Có ${l.length} men trùng tên "${name}", hãy điền thêm Glaze Code` : `Không có men "${name}" trong thư viện Glazes` };
+    if (l.length > 1) return { err: `có ${l.length} men trùng tên "${text}", hãy ghi mã Code của men` };
+    if (c.length > 1) return { err: `có ${c.length} men cùng mã "${text}", hãy ghi tên men` };
+    return { err: `không có men "${text}" trong thư viện Glazes` };
   };
 }
 
-// ---------- Định nghĩa cột ----------
-const LAYER_COLS = (parentLabel) => [
-  col('parent', parentLabel, { req: true, hint: 'Mã cha: phải trùng cột Code ở sheet cha trong cùng file', example: 'T1' }),
-  col('glaze', 'Glaze', { req: true, hint: 'Tên men đã có trong thư viện Glazes', example: 'Celadon' }),
-  col('glaze_code', 'Glaze Code', { hint: 'Chỉ cần khi có nhiều men trùng tên' }),
-  col('method', 'Method', { type: 'enum', options: opts(GLAZE_METHODS), hint: 'Mặc định Brush' }),
-  col('location', 'Location', { type: 'enum', options: opts(GLAZE_LOCATIONS), hint: 'Mặc định All Over' }),
-  col('dip', 'Dip Seconds', { type: 'num', hint: 'Chỉ dùng cho Dip, Pour' }),
-  col('coats', 'Coats', { type: 'int', min: 1, max: 20, hint: 'Dùng cho các phương pháp còn lại, mặc định 1' }),
-  col('notes', 'Notes'),
-];
+// ---------- Lớp men viết ngang trên cùng dòng ----------
+const LAYERS = 4;
+const nth = (i, list) => list[i];
+const layerCols = (n) => Array.from({ length: n }, (_, i) => {
+  const k = i + 1, first = i === 0;
+  return [
+    col(`g${k}`, `Glaze ${k}`, { hint: first ? 'Tên men (hoặc mã Code) đã có trong thư viện Glazes. Lớp 1 là lớp đầu tiên, rồi đến lớp 2, 3...' : '', example: nth(i, ['Celadon', 'Tenmoku']) }),
+    col(`m${k}`, `Method ${k}`, { type: 'enum', options: opts(GLAZE_METHODS), hint: first ? 'Mặc định Brush' : '', example: nth(i, ['Dip', 'Brush']) }),
+    col(`l${k}`, `Location ${k}`, { type: 'enum', options: opts(GLAZE_LOCATIONS), hint: first ? 'Mặc định All Over' : '', example: nth(i, ['Inside', 'All Over']) }),
+    col(`t${k}`, `Seconds or Coats ${k}`, { type: 'num', hint: first ? 'Dip, Pour: số giây nhúng. Phương pháp khác: số lớp phủ (coats), mặc định 1' : '', example: nth(i, [5, 2]) }),
+  ];
+}).flat();
 
-function layerOf(v, find, it) {
-  const r = find(v.glaze, v.glaze_code);
-  if (r.err) { addErr(it, r.err); return null; }
-  const method = v.method || 'Brush';
-  const timed = TIMED_METHODS.includes(method);
-  if (timed && v.coats) addNote(it, `Bỏ qua Coats vì ${method} dùng Dip Seconds`);
-  if (!timed && v.dip) addNote(it, `Bỏ qua Dip Seconds vì ${method} dùng Coats`);
-  return {
-    glaze_id: r.g.id, glaze_name: r.g.name || '', brand: r.g.brand || '', method, location: v.location || 'All Over',
-    dip_time_seconds: timed ? v.dip || 0 : 0, coats: timed ? 1 : v.coats || 1, notes: v.notes || '',
+/** Số lớp men có trong tiêu đề của file (Glaze 1, Glaze 2...), tối thiểu `min`. */
+function countIn(sheets, names, re, min) {
+  let n = min;
+  for (const name of [].concat(names)) {
+    const sh = sheets.find((s) => norm(s.name) === norm(name));
+    for (const h of sh?.rows[0] || []) { const m = re.exec(norm(h)); if (m) n = Math.max(n, Math.min(Number(m[1]), 40)); }
+  }
+  return n;
+}
+const layerCount = (sheets, names) => countIn(sheets, names, /^glaze (\d+)$/, LAYERS);
+
+/** Gom các lớp men của một dòng. Lớp nào lỗi thì cả dòng lỗi (không thêm thiếu lớp). */
+function layersFrom(v, n, find, it) {
+  const out = [];
+  for (let k = 1; k <= n; k++) {
+    const g = v[`g${k}`], m = v[`m${k}`], l = v[`l${k}`], t = v[`t${k}`];
+    if ([g, m, l, t].every((x) => x === null || x === undefined)) continue;
+    if (g === null || g === undefined) { addErr(it, `Lớp ${k}: có thông tin nhưng thiếu Glaze ${k}`); continue; }
+    const r = find(g);
+    if (r.err) { addErr(it, `Lớp ${k}: ${r.err}`); continue; }
+    const method = m || 'Brush', timed = TIMED_METHODS.includes(method);
+    if (!timed && t != null && (!Number.isInteger(t) || t < 1 || t > 20)) { addErr(it, `Lớp ${k}: Seconds or Coats ${k} là số lớp phủ nên phải nguyên từ 1 đến 20 (đang là ${t})`); continue; }
+    if (timed && t == null) addNote(it, `Lớp ${k}: ${method} chưa có số giây, ghi 0 giây`);
+    out.push({
+      glaze_id: r.g.id, glaze_name: r.g.name || '', brand: r.g.brand || '', method, location: l || 'All Over',
+      dip_time_seconds: timed ? t || 0 : 0, coats: timed ? 1 : t || 1, notes: '',
+    });
+  }
+  return out;
+}
+
+/** Ô Glaze khi xuất: tên men; tên trùng thì dùng mã Code để nhập lại không nhầm. */
+function glazeLabeler(glazes) {
+  const count = new Map();
+  for (const g of glazes) count.set(norm(g.name), (count.get(norm(g.name)) || 0) + 1);
+  const byId = new Map(glazes.map((g) => [g.id, g]));
+  const codeOwner = new Map(glazes.filter((g) => g.code).map((g) => [norm(g.code), g.id]));
+  return (id) => {
+    const g = byId.get(id);
+    if (!g) return '';
+    const clash = count.get(norm(g.name)) > 1 || (codeOwner.has(norm(g.name)) && codeOwner.get(norm(g.name)) !== g.id);
+    return clash && g.code ? g.code : g.name;
   };
 }
+/** Các lớp men đã có → các ô ngang: Glaze, Method, Location, Seconds or Coats cho từng lớp. */
+function layerCells(apps, n, label) {
+  const sorted = (apps || []).slice().sort((a, b) => (a.sequence || 0) - (b.sequence || 0)).filter((a) => label(a.glaze_id)), cells = []; // men đã xóa khỏi thư viện thì bỏ lớp đó
+  for (let i = 0; i < n; i++) {
+    const a = sorted[i];
+    cells.push(a ? label(a.glaze_id) : '', a?.method || '', a?.glaze_location || a?.location || '',
+      a ? (TIMED_METHODS.includes(a.method) ? orBlank(a.dip_time_seconds ?? a.dip) : a.coats ?? '') : '');
+  }
+  return cells;
+}
+const maxLen = (lists, min) => Math.min(40, Math.max(min, ...lists.map((l) => l.length)));
 
 // =====================================================================
 // MY PIECES
 // =====================================================================
-function pieceDefs(ctx) {
-  const stages = ctx.stages.filter((s) => s.is_visible !== false).map((s) => ({ value: s.base_name, match: [s.base_name, s.display_name] }));
-  const base = (hasQty) => [
-    col('code', 'Code', { hint: 'Mã do cậu tự đặt (P1, P2...) để nối với sheet khác. Không lưu vào app', example: hasQty ? 'C1' : 'P1' }),
-    col('name', 'Name', { req: true, example: hasQty ? 'Bộ chén cơm' : 'Mug xanh' }),
+function pieceDefs(ctx, n = LAYERS) {
+  const stages = ctx.stages.map((s) => ({ value: s.base_name, match: [s.base_name, s.display_name] }));
+  const common = (hasQty) => [
     col('form', 'Form', { hint: 'Ví dụ Mug, Bowl, Vase (tự do)', example: hasQty ? 'Bowl' : 'Mug' }),
     col('clay', 'Clay Body', { hint: 'Tên đất, nên trùng tên trong Clays', example: 'Stoneware B-Mix' }),
     col('method', 'Forming Method', { type: 'enum', options: opts(FORMING_METHODS), hint: 'Mặc định Wheel Thrown', example: 'Wheel Thrown' }),
@@ -195,17 +261,33 @@ function pieceDefs(ctx) {
     col('location', 'Location', { hint: 'Vị trí hiện tại (kệ, lò...)', example: 'Shelf A' }),
     col('cone', 'Firing Cone', { type: 'cone', hint: 'Ví dụ Cone 6', example: 'Cone 6' }),
     col('kiln', 'Kiln Type', { type: 'enum', options: opts(KILN_TYPES), example: 'Electric' }),
-    ...(hasQty ? [] : [
-      col('kg', 'Weight (kg)', { type: 'num', example: 0.35 }),
-      col('l', 'Length (cm)', { type: 'num', example: 9 }), col('w', 'Width (cm)', { type: 'num', example: 9 }), col('h', 'Height (cm)', { type: 'num', example: 10 }),
-      col('customer', 'Customer'), col('order', 'Order No'),
-      col('price', 'Sale Price', { type: 'num', hint: 'Giá bán, số' }),
-    ]),
-    col('notes', 'Notes'),
   ];
   return {
-    pieces: { name: 'Pieces', cols: base(false) },
-    collections: { name: 'Collections', cols: base(true) },
+    pieces: {
+      name: 'Pieces',
+      cols: [
+        col('name', 'Name', { req: true, example: 'Mug xanh' }),
+        ...common(false),
+        col('kg', 'Weight (kg)', { type: 'num', example: 0.35 }),
+        col('l', 'Length (cm)', { type: 'num', example: 9 }), col('w', 'Width (cm)', { type: 'num', example: 9 }), col('h', 'Height (cm)', { type: 'num', example: 10 }),
+        col('customer', 'Customer'), col('order', 'Order No'),
+        col('price', 'Sale Price', { type: 'num', hint: 'Giá bán, số' }),
+        col('notes', 'Notes'),
+        ...layerCols(n),
+      ],
+    },
+    collections: {
+      name: 'Collections',
+      cols: [
+        col('code', 'Code', { hint: 'Mã do cậu tự đặt (C1, C2...), chỉ cần khi dùng sheet Items. Không lưu vào app', example: 'C1' }),
+        col('name', 'Name', { req: true, example: 'Bộ chén cơm' }),
+        ...common(true),
+        col('kg', 'Weight (kg)', { type: 'num', hint: 'Cân nặng mỗi món, dùng chung cho cả bộ (chỉnh riêng từng món ở sheet Items)' }),
+        col('l', 'Length (cm)', { type: 'num' }), col('w', 'Width (cm)', { type: 'num' }), col('h', 'Height (cm)', { type: 'num' }),
+        col('notes', 'Notes'),
+        ...layerCols(n),
+      ],
+    },
     items: {
       name: 'Items',
       cols: [
@@ -215,7 +297,6 @@ function pieceDefs(ctx) {
         col('notes', 'Notes'),
       ],
     },
-    layers: { name: 'Glaze Layers', cols: LAYER_COLS('Parent Code') },
   };
 }
 
@@ -234,56 +315,55 @@ const latestEntry = (list) => (list || []).slice().sort((a, b) => new Date(b.dat
 
 async function exportPieces(ctx) {
   const d = await Store.load('projects', 'collections', 'collection_items', 'stage_entries', 'glaze_applications');
-  const defs = pieceDefs(ctx), glazeById = new Map(ctx.glazes.map((g) => [g.id, g]));
+  const label = glazeLabeler(ctx.glazes);
   const by = (list, key) => list.reduce((m, r) => (r[key] ? m.set(r[key], [...(m.get(r[key]) || []), r]) : m), new Map());
   const entP = by(d.stage_entries, 'project_id'), entC = by(d.stage_entries, 'collection_id');
   const appP = by(d.glaze_applications, 'project_id'), appC = by(d.glaze_applications.filter((a) => !a.collection_item_id), 'collection_id');
-  const pieces = [], colls = [], items = [], layers = [];
-  const layerRows = (code, apps) => (apps || []).slice().sort((a, b) => (a.sequence || 0) - (b.sequence || 0)).forEach((a) => {
-    const g = glazeById.get(a.glaze_id);
-    layers.push([code, g?.name || '', g?.code || '', a.method, a.glaze_location, orBlank(a.dip_time_seconds), TIMED_METHODS.includes(a.method) ? '' : a.coats, a.notes]);
-  });
-  d.projects.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach((p, i) => {
-    const code = `P${i + 1}`, e = latestEntry(entP.get(p.id));
-    pieces.push([code, p.name, p.form, p.clay_body, p.forming_method, e.stage || '', e.location || p.location, e.firing_cone || '', e.kiln_type || '', orBlank(kgOf(p)),
-      orBlank(cmOf(p.dim_length, p.dim_unit)), orBlank(cmOf(p.dim_width, p.dim_unit)), orBlank(cmOf(p.dim_height, p.dim_unit)), p.customer_tag, p.order_number, p.sale_price ?? '', p.notes]);
-    layerRows(code, appP.get(p.id));
+  const n = maxLen([...appP.values(), ...appC.values()], LAYERS), defs = pieceDefs(ctx, n);
+  const pieces = [], colls = [], items = [];
+  d.projects.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach((p) => {
+    const e = latestEntry(entP.get(p.id));
+    pieces.push([p.name, p.form, p.clay_body, p.forming_method, e.stage || '', e.location || p.location, e.firing_cone || '', e.kiln_type || '', orBlank(kgOf(p)),
+      orBlank(cmOf(p.dim_length, p.dim_unit)), orBlank(cmOf(p.dim_width, p.dim_unit)), orBlank(cmOf(p.dim_height, p.dim_unit)), p.customer_tag, p.order_number, p.sale_price ?? '', p.notes,
+      ...layerCells(appP.get(p.id), n, label)]);
   });
   d.collections.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach((c, i) => {
     const code = `C${i + 1}`, e = latestEntry(entC.get(c.id));
-    colls.push([code, c.name, c.form, c.clay_body, c.forming_method, c.quantity, e.stage || '', e.location || c.location, e.firing_cone || '', e.kiln_type || '', c.notes]);
+    colls.push([code, c.name, c.form, c.clay_body, c.forming_method, c.quantity, e.stage || '', e.location || c.location, e.firing_cone || '', e.kiln_type || '',
+      c.all_weights_same !== false ? orBlank(kgOf(c)) : '', ...(c.all_dimensions_same !== false ? [c.dim_length, c.dim_width, c.dim_height].map((x) => orBlank(cmOf(x, c.dim_unit))) : ['', '', '']),
+      c.notes, ...layerCells(appC.get(c.id), n, label)]);
     d.collection_items.filter((x) => x.collection_id === c.id).sort((a, b) => a.item_index - b.item_index).forEach((it) => {
       const kg = it.weight_kg ?? (it.weight_pounds != null ? kgOf({ weight_unit: 'lb', weight_pounds: it.weight_pounds, weight_ounces: it.weight_ounces }) : 0);
       items.push([code, it.item_index + 1, orBlank(kg), orBlank(cmOf(it.dim_length, c.dim_unit)), orBlank(cmOf(it.dim_width, c.dim_unit)), orBlank(cmOf(it.dim_height, c.dim_unit)), it.notes]);
     });
-    layerRows(code, appC.get(c.id));
   });
-  return [
-    dataSheet(defs.pieces, pieces), dataSheet(defs.collections, colls), dataSheet(defs.items, items), dataSheet(defs.layers, layers),
-  ];
+  return [dataSheet(defs.pieces, pieces), dataSheet(defs.collections, colls), dataSheet(defs.items, items)];
+}
+
+/** Ghi các lớp men của một món hoặc collection (key: 'project_id' hoặc 'collection_id'). */
+async function saveLayers(it, key, id, layers) {
+  for (let i = 0; i < layers.length; i++) {
+    const l = layers[i];
+    await mk(it, 'glaze_applications', Records.glazeApplication({
+      [key]: id, glaze_id: l.glaze_id, sequence: i + 1, glaze_location: l.location, method: l.method, dip_time_seconds: l.dip_time_seconds, coats: l.coats, notes: l.notes,
+    }));
+  }
 }
 
 function planPieces(sheets, ctx) {
-  const problems = [], items = [], defs = pieceDefs(ctx);
-  const P = readRows(sheets, defs.pieces, problems), C = readRows(sheets, defs.collections, problems);
-  const I = readRows(sheets, defs.items, problems), L = readRows(sheets, defs.layers, problems);
-  if (!P && !C && !I && !L) problems.push('Không thấy sheet nào của mẫu My Pieces (Pieces, Collections, Items, Glaze Layers).');
+  const problems = [], items = [], n = layerCount(sheets, ['Pieces', 'Collections']), defs = pieceDefs(ctx, n);
+  const P = readRows(sheets, defs.pieces, problems), C = readRows(sheets, defs.collections, problems), I = readRows(sheets, defs.items, problems);
+  if (!P && !C && !I) problems.push('Không thấy sheet nào của mẫu My Pieces (Pieces, Collections, Items).');
   const find = glazeFinder(ctx.glazes), clayNames = new Set(ctx.clays.map((c) => norm(c.name)));
   const defStage = (ctx.stages.find((s) => s.base_name === 'Project') || ctx.stages.find((s) => s.is_visible !== false))?.base_name || 'Project';
-  const codes = new Map(); // mã (chữ thường) → dòng
-  const reg = (it, v) => {
-    if (isBlank(v.code)) return;
-    const k = norm(v.code), old = codes.get(k);
-    if (old) addErr(it, `Mã "${v.code}" trùng với dòng ${old.line} của sheet ${old.sheet}`);
-    else codes.set(k, it);
-    it.code = v.code;
-  };
+  const codes = new Map(); // mã collection (chữ thường) → dòng
   const clayNote = (it, v) => { if (v.clay && !clayNames.has(norm(v.clay))) addNote(it, `Đất "${v.clay}" chưa có trong Clays`); };
 
   for (const r of P || []) {
     const { v, error } = parse(defs.pieces, r.raw), it = newItem('Pieces', r.line, v.name, error);
-    it.kind = 'project'; reg(it, v); clayNote(it, v);
-    it.run = async (st) => {
+    clayNote(it, v);
+    const layers = layersFrom(v, n, find, it);
+    it.run = async () => {
       const p = Records.project({
         name: v.name, form: v.form || '', clay_body: v.clay || '', forming_method: v.method || 'Wheel Thrown', location: v.location || '', notes: v.notes || '',
         cone_temp: v.cone || '', weight_kg: v.kg || 0, weight_unit: 'kg', dim_length: v.l || 0, dim_width: v.w || 0, dim_height: v.h || 0, dim_unit: 'cm',
@@ -291,45 +371,50 @@ function planPieces(sheets, ctx) {
       });
       await mk(it, 'projects', p);
       await mk(it, 'stage_entries', Records.stageEntry({ project_id: p.id, stage: v.stage || defStage, location: v.location || '', firing_cone: v.cone || '', kiln_type: v.kiln || '' }));
-      st.made.set(it, { kind: 'project', id: p.id, seq: 0 });
+      await saveLayers(it, 'project_id', p.id, layers);
     };
     items.push(it);
   }
   for (const r of C || []) {
     const { v, error } = parse(defs.collections, r.raw), it = newItem('Collections', r.line, v.name, error);
-    it.kind = 'collection'; it.qty = v.qty || 1; it.itemNos = new Set(); reg(it, v); clayNote(it, v);
+    it.qty = v.qty || 1; it.itemNos = new Set(); it.collection = true;
+    if (!isBlank(v.code)) {
+      const old = codes.get(norm(v.code));
+      if (old) addErr(it, `Mã "${v.code}" trùng với dòng ${old.line} của sheet Collections`); else codes.set(norm(v.code), it);
+    }
+    clayNote(it, v);
+    const layers = layersFrom(v, n, find, it);
     it.run = async (st) => {
       const stage = v.stage || defStage;
       const c = Records.collection({
         name: v.name, form: v.form || '', clay_body: v.clay || '', forming_method: v.method || 'Wheel Thrown', quantity: it.qty, location: v.location || '',
-        notes: v.notes || '', cone_temp: v.cone || '', weight_unit: 'kg', dim_unit: 'cm',
+        notes: v.notes || '', cone_temp: v.cone || '', weight_kg: v.kg || 0, weight_unit: 'kg', dim_length: v.l || 0, dim_width: v.w || 0, dim_height: v.h || 0, dim_unit: 'cm',
       });
       await mk(it, 'collections', c);
-      const made = { kind: 'collection', id: c.id, seq: 0, col: c, items: [] };
+      const made = { id: c.id, col: c, items: [] };
       for (let i = 0; i < it.qty; i++) {
         const row = Records.collectionItem({ collection_id: c.id, item_index: i, stage });
         await mk(it, 'collection_items', row);
         made.items.push(row);
       }
       await mk(it, 'stage_entries', Records.stageEntry({ collection_id: c.id, stage, location: v.location || '', firing_cone: v.cone || '', kiln_type: v.kiln || '' }));
+      await saveLayers(it, 'collection_id', c.id, layers);
       st.made.set(it, made);
     };
     items.push(it);
   }
-  const parentOf = (it, code, kindWanted) => {
-    const par = codes.get(norm(code));
-    if (!par) { addErr(it, `Mã cha "${code}" không tồn tại${kindWanted === 'collection' ? ' trong sheet Collections' : ' trong sheet Pieces hoặc Collections'}`); return null; }
-    if (kindWanted && par.kind !== kindWanted) { addErr(it, `Mã cha "${code}" là ${par.kind === 'project' ? 'Piece' : 'Collection'}, không phải ${kindWanted === 'collection' ? 'Collection' : 'Piece'}`); return null; }
-    it.deps.push(par);
-    return par;
-  };
   for (const r of I || []) {
     const { v, error } = parse(defs.items, r.raw), it = newItem('Items', r.line, `${v.parent || '?'} #${v.no ?? '?'}`, error);
-    const par = isBlank(r.raw.parent) ? null : parentOf(it, v.parent, 'collection');
+    let par = null;
+    if (!isBlank(r.raw.parent)) {
+      par = codes.get(norm(v.parent)) || null;
+      if (!par) addErr(it, `Mã cha "${v.parent}" không tồn tại trong sheet Collections`);
+      else it.deps.push(par);
+    }
     if (par && v.no) {
       if (v.no > par.qty) addErr(it, `Item # ${v.no} vượt Quantity (${par.qty}) của collection "${v.parent}"`);
       else if (par.itemNos.has(v.no)) addErr(it, `Item # ${v.no} của "${v.parent}" bị lặp`);
-      else par.itemNos.add(v.no);
+      else if (!it.error) par.itemNos.add(v.no);
     }
     it.run = async (st) => {
       const made = st.made.get(par), row = made.items[v.no - 1];
@@ -343,30 +428,18 @@ function planPieces(sheets, ctx) {
     };
     items.push(it);
   }
-  for (const r of L || []) {
-    const { v, error } = parse(defs.layers, r.raw), it = newItem('Glaze Layers', r.line, `${v.parent || '?'} · ${v.glaze || '?'}`, error);
-    const par = isBlank(r.raw.parent) ? null : parentOf(it, v.parent);
-    const layer = !error ? layerOf(v, find, it) : null;
-    it.run = async (st) => {
-      const made = st.made.get(par);
-      await Store.save('glaze_applications', Records.glazeApplication({
-        [made.kind === 'project' ? 'project_id' : 'collection_id']: made.id, glaze_id: layer.glaze_id, sequence: ++made.seq,
-        glaze_location: layer.location, method: layer.method, dip_time_seconds: layer.dip_time_seconds, coats: layer.coats, notes: layer.notes,
-      }));
-    };
-    items.push(it);
-  }
   return { items: propagate(items), problems };
 }
 
 // =====================================================================
 // GLAZES (Individual)
 // =====================================================================
-const glazeDefs = () => ({
+const RECIPE_N = 12;
+const glazeDefs = (ctx, n = RECIPE_N) => ({
   glazes: {
     name: 'Glazes',
     cols: [
-      col('code', 'Code', { hint: 'Mã men (lưu vào app). Dùng được làm mã cha cho sheet Recipe', example: 'CL-01' }),
+      col('code', 'Code', { hint: 'Mã men (lưu vào app)', example: 'CL-01' }),
       col('name', 'Name', { req: true, example: 'Celadon' }),
       col('brand', 'Brand', { example: 'Mayco' }),
       col('cone', 'Cone', { type: 'cone', hint: 'Mặc định Cone 6', example: 'Cone 6' }),
@@ -374,71 +447,74 @@ const glazeDefs = () => ({
       col('food', 'Food Safe', { type: 'bool', hint: 'Yes hoặc No, mặc định No', example: 'Yes' }),
       col('tags', 'Tags', { hint: 'Cách nhau bằng dấu phẩy', example: 'green, glossy' }),
       col('notes', 'Notes'),
-    ],
-  },
-  recipe: {
-    name: 'Recipe',
-    cols: [
-      col('parent', 'Glaze', { req: true, hint: 'Mã cha: Code hoặc Name của men ở sheet Glazes trong cùng file', example: 'CL-01' }),
-      col('material', 'Material', { req: true, example: 'Silica' }),
-      col('amount', 'Amount', { req: true, type: 'num', example: 40 }),
-      col('unit', 'Unit', { type: 'enum', options: opts(RECIPE_UNITS), hint: 'Mặc định g', example: 'g' }),
+      ...Array.from({ length: n }, (_, i) => [
+        col(`mat${i + 1}`, `Material ${i + 1}`, { hint: i === 0 ? 'Công thức: điền nguyên liệu 1, 2, 3... mỗi nguyên liệu một cặp Material và Amount' : '', example: ['Silica', 'Feldspar'][i] }),
+        col(`amt${i + 1}`, `Amount ${i + 1}`, { hint: i === 0 ? 'Số (mặc định đơn vị g), hoặc số kèm đơn vị: 12.5 kg, 3 oz, 40 wt%' : '', example: [40, 30][i] }),
+      ]).flat(),
     ],
   },
 });
 
-async function exportGlazes(ctx) {
-  const comps = await Store.list('glaze_recipe_components'), defs = glazeDefs();
-  const key = (g) => g.code || g.name;
-  const dupKey = new Set(), seen = new Set();
-  ctx.glazes.forEach((g) => { const k = norm(key(g)); if (seen.has(k)) dupKey.add(k); seen.add(k); });
-  const glazes = ctx.glazes.slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  const rows = glazes.map((g) => [g.code || '', g.name, g.brand, g.cone_temp, g.firing_range, g.is_food_safe ? 'Yes' : 'No', g.tags_raw || '', g.notes]);
-  const rec = [];
-  for (const g of glazes) {
-    if (dupKey.has(norm(key(g)))) continue; // trùng mã/tên thì không nối được, bỏ để khỏi sai
-    comps.filter((c) => c.glaze_id === g.id).sort((a, b) => (a.sequence || 0) - (b.sequence || 0)).forEach((c) => rec.push([key(g), c.material_name, c.amount, c.unit]));
+/** "40" hoặc 40 → { amount: 40, unit: 'g' }; "12.5 kg" → { 12.5, 'kg' }. */
+function amountOf(raw) {
+  if (typeof raw === 'number') {
+    if (!(raw > 0)) throw new Error('phải lớn hơn 0');
+    return { amount: raw, unit: 'g' };
   }
-  return [dataSheet(defs.glazes, rows), dataSheet(defs.recipe, rec)];
+  const s = String(raw).trim();
+  const m = /^(\S+?)\s*(g|kg|lb|oz|wt%|%)?$/i.exec(s);
+  if (!m) throw new Error(`"${s}" không đọc được (ví dụ 40, 12.5 kg, 3 oz, 40 wt%)`);
+  strictNumber(m[1], `"${s}"`);
+  const amount = Number(m[1].replace(',', '.'));
+  if (!(amount > 0)) throw new Error('phải lớn hơn 0');
+  const unit = !m[2] ? 'g' : m[2] === '%' ? 'wt%' : m[2].toLowerCase();
+  return { amount, unit };
+}
+
+async function exportGlazes(ctx) {
+  const comps = await Store.list('glaze_recipe_components');
+  const byGlaze = comps.reduce((m, c) => m.set(c.glaze_id, [...(m.get(c.glaze_id) || []), c]), new Map());
+  for (const l of byGlaze.values()) l.sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
+  const n = maxLen([...byGlaze.values()], RECIPE_N), defs = glazeDefs(ctx, n);
+  const rows = ctx.glazes.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((g) => {
+    const cells = [];
+    for (let i = 0; i < n; i++) {
+      const c = (byGlaze.get(g.id) || [])[i];
+      cells.push(c ? c.material_name : '', c ? (c.unit && c.unit !== 'g' ? `${c.amount} ${c.unit}` : c.amount) : '');
+    }
+    return [g.code || '', g.name, g.brand, g.cone_temp, g.firing_range, g.is_food_safe ? 'Yes' : 'No', g.tags_raw || '', g.notes, ...cells];
+  });
+  return [dataSheet(defs.glazes, rows)];
 }
 
 function planGlazes(sheets, ctx) {
-  const problems = [], items = [], defs = glazeDefs();
-  const G = readRows(sheets, defs.glazes, problems), R = readRows(sheets, defs.recipe, problems);
-  if (!G && !R) problems.push('Không thấy sheet nào của mẫu Glazes (Glazes, Recipe).');
+  const problems = [], items = [], n = countIn(sheets, 'Glazes', /^material (\d+)$/, RECIPE_N), def = glazeDefs(ctx, n).glazes;
+  const G = readRows(sheets, def, problems, true);
   const have = new Set(ctx.glazes.map((g) => norm(g.name))), haveCode = new Set(ctx.glazes.filter((g) => g.code).map((g) => norm(g.code)));
-  const byKey = new Map(); // mã hoặc tên (chữ thường) → [item]
-  const put = (k, it) => { if (!isBlank(k)) byKey.set(norm(k), [...(byKey.get(norm(k)) || []), it]); };
   const inFile = new Set();
   for (const r of G || []) {
-    const { v, error } = parse(defs.glazes, r.raw), it = newItem('Glazes', r.line, v.name, error);
+    const { v, error } = parse(def, r.raw), it = newItem('Glazes', r.line, v.name, error);
     if (v.name && have.has(norm(v.name))) addNote(it, 'Đã có men cùng tên trong thư viện, vẫn thêm mới');
     if (v.code && haveCode.has(norm(v.code))) addNote(it, 'Đã có men cùng mã trong thư viện, vẫn thêm mới');
     if (v.name && inFile.has(norm(v.name))) addNote(it, 'Trùng tên với dòng khác trong file');
     if (v.name) inFile.add(norm(v.name));
-    put(v.code, it); if (norm(v.name) !== norm(v.code)) put(v.name, it);
-    it.run = async (st) => {
+    const recipe = [];
+    for (let k = 1; k <= n; k++) {
+      const mat = v[`mat${k}`], amt = v[`amt${k}`];
+      if (mat == null && amt == null) continue;
+      if (mat == null) { addErr(it, `Nguyên liệu ${k}: có Amount ${k} nhưng thiếu Material ${k}`); continue; }
+      if (amt == null) { addErr(it, `Nguyên liệu ${k}: thiếu Amount ${k}`); continue; }
+      try { recipe.push({ material: mat, ...amountOf(amt) }); } catch (e) { addErr(it, `Amount ${k}: ${e.message}`); }
+    }
+    it.run = async () => {
       const g = Records.glaze({
         name: v.name, brand: v.brand || '', code: v.code || null, cone_temp: v.cone || 'Cone 6', firing_range: v.range || '',
         is_food_safe: v.food === true, tags_raw: v.tags || null, notes: v.notes || '',
       });
-      await Store.save('glazes', g);
-      st.made.set(it, { id: g.id, seq: 0 });
-    };
-    items.push(it);
-  }
-  for (const r of R || []) {
-    const { v, error } = parse(defs.recipe, r.raw), it = newItem('Recipe', r.line, `${v.parent || '?'} · ${v.material || '?'}`, error);
-    let par = null;
-    if (!isBlank(r.raw.parent)) {
-      const hit = byKey.get(norm(v.parent)) || [];
-      if (!hit.length) addErr(it, `Mã cha "${v.parent}" không tồn tại trong sheet Glazes`);
-      else if (new Set(hit).size > 1) addErr(it, `Mã cha "${v.parent}" trùng nhiều dòng ở sheet Glazes, hãy dùng mã khác`);
-      else { par = hit[0]; it.deps.push(par); }
-    }
-    it.run = async (st) => {
-      const made = st.made.get(par);
-      await Store.save('glaze_recipe_components', Records.recipeComponent({ glaze_id: made.id, material_name: v.material, amount: v.amount, unit: v.unit || 'g', sequence: ++made.seq }));
+      await mk(it, 'glazes', g);
+      for (let i = 0; i < recipe.length; i++) {
+        await mk(it, 'glaze_recipe_components', Records.recipeComponent({ glaze_id: g.id, material_name: recipe[i].material, amount: recipe[i].amount, unit: recipe[i].unit, sequence: i + 1 }));
+      }
     };
     items.push(it);
   }
@@ -489,14 +565,14 @@ function planClays(sheets, ctx) {
   return { items: propagate(items), problems };
 }
 
+
 // =====================================================================
 // TEST TILES
 // =====================================================================
-const tileDefs = () => ({
+const tileDefs = (ctx, n = LAYERS) => ({
   tiles: {
     name: 'Test Tiles',
     cols: [
-      col('code', 'Code', { hint: 'Mã do cậu tự đặt (T1, T2...) để nối với sheet Layers. Không lưu vào app', example: 'T1' }),
       col('name', 'Name', { hint: 'Có thể để trống', example: 'Celadon on porcelain' }),
       col('clay', 'Clay Body', { example: 'Porcelain' }),
       col('cone', 'Cone', { type: 'cone', example: 'Cone 6' }),
@@ -505,65 +581,34 @@ const tileDefs = () => ({
       col('fav', 'Favorite', { type: 'bool', hint: 'Yes hoặc No' }),
       col('date', 'Tested Date', { type: 'date', hint: 'YYYY-MM-DD, mặc định hôm nay', example: '2026-12-05' }),
       col('notes', 'Notes'),
+      ...layerCols(n),
     ],
   },
-  layers: { name: 'Layers', cols: LAYER_COLS('Tile Code') },
 });
 
 async function exportTiles(ctx) {
-  const tiles = (await Store.list('test_tiles')).sort((a, b) => new Date(a.tested_at) - new Date(b.tested_at)), defs = tileDefs();
-  const glazeById = new Map(ctx.glazes.map((g) => [g.id, g]));
-  const rows = [], layers = [];
-  tiles.forEach((t, i) => {
-    const code = `T${i + 1}`;
-    rows.push([code, t.name, t.clay_body, t.cone_temp, t.atmosphere, t.rating ?? '', t.is_favorite ? 'Yes' : 'No', dayText(t.tested_at), t.notes]);
-    for (const l of Array.isArray(t.layers) ? t.layers : []) {
-      const g = glazeById.get(l.glaze_id);
-      layers.push([code, g?.name || l.glaze_name || '', g?.code || '', l.method, l.location || '', orBlank(l.dip_time_seconds), TIMED_METHODS.includes(l.method) ? '' : l.coats, l.notes || '']);
-    }
-  });
-  return [dataSheet(defs.tiles, rows), dataSheet(defs.layers, layers)];
+  const tiles = (await Store.list('test_tiles')).sort((a, b) => new Date(a.tested_at) - new Date(b.tested_at));
+  const label = glazeLabeler(ctx.glazes), layersOf = (t) => (Array.isArray(t.layers) ? t.layers : []);
+  const n = maxLen(tiles.map(layersOf), LAYERS), def = tileDefs(ctx, n).tiles;
+  const rows = tiles.map((t) => [t.name, t.clay_body, t.cone_temp, t.atmosphere, t.rating ?? '', t.is_favorite ? 'Yes' : 'No', dayText(t.tested_at), t.notes, ...layerCells(layersOf(t), n, label)]);
+  return [dataSheet(def, rows)];
 }
 
 function planTiles(sheets, ctx) {
-  const problems = [], items = [], defs = tileDefs();
-  const T = readRows(sheets, defs.tiles, problems), L = readRows(sheets, defs.layers, problems);
-  if (!T && !L) problems.push('Không thấy sheet nào của mẫu Test Tiles (Test Tiles, Layers).');
-  const find = glazeFinder(ctx.glazes), codes = new Map();
+  const problems = [], items = [], n = layerCount(sheets, 'Test Tiles'), def = tileDefs(ctx, n).tiles;
+  const T = readRows(sheets, def, problems, true), find = glazeFinder(ctx.glazes);
   for (const r of T || []) {
-    const { v, error } = parse(defs.tiles, r.raw), it = newItem('Test Tiles', r.line, v.name || v.code, error);
-    it.layers = []; it.children = [];
-    if (!isBlank(v.code)) {
-      const old = codes.get(norm(v.code));
-      if (old) addErr(it, `Mã "${v.code}" trùng với dòng ${old.line}`); else codes.set(norm(v.code), it);
-    }
+    const { v, error } = parse(def, r.raw), it = newItem('Test Tiles', r.line, v.name, error);
+    const layers = layersFrom(v, n, find, it);
+    if (!layers.length && !it.error) addNote(it, 'Chưa có lớp men nào');
     it.run = async () => {
-      await Store.save('test_tiles', Records.testTile({
-        name: v.name || '', layers: it.layers, clay_body: v.clay || '', cone_temp: v.cone || '', atmosphere: v.atm || '', rating: v.rating,
+      await mk(it, 'test_tiles', Records.testTile({
+        name: v.name || '', layers, clay_body: v.clay || '', cone_temp: v.cone || '', atmosphere: v.atm || '', rating: v.rating,
         is_favorite: v.fav === true, notes: v.notes || '', tested_at: v.date || undefined,
       }));
     };
     items.push(it);
   }
-  const bad = [];
-  for (const r of L || []) {
-    const { v, error } = parse(defs.layers, r.raw), it = newItem('Layers', r.line, `${v.parent || '?'} · ${v.glaze || '?'}`, error);
-    let par = null;
-    if (!isBlank(r.raw.parent)) {
-      par = codes.get(norm(v.parent));
-      if (!par) addErr(it, `Mã cha "${v.parent}" không tồn tại trong sheet Test Tiles`);
-      else it.deps.push(par);
-    }
-    const layer = !error ? layerOf(v, find, it) : null;
-    if (par && layer && !it.error) par.layers.push(layer);
-    if (par) par.children.push(it);
-    if (it.error && par) bad.push([par, it]);
-    items.push(it);
-  }
-  // Một test tile là một bản ghi trọn vẹn: có lớp men lỗi thì cả tile không thêm, để khỏi thêm thiếu lớp.
-  for (const [par, it] of bad) addErr(par, `Lớp men ở sheet Layers dòng ${it.line} lỗi, sửa rồi nhập lại`);
-  for (const it of items) if (it.sheet === 'Test Tiles' && !it.error && !it.layers.length) addNote(it, 'Chưa có lớp men nào (sheet Layers)');
-  // Dòng Layers hợp lệ mà tile cha bị lỗi cũng không thêm; lý do hiện ở cột ghi chú.
   return { items: propagate(items), problems };
 }
 
@@ -574,7 +619,7 @@ function dataSheet(def, rows, example) {
   const body = rows.map((r) => r.map((v) => (v === null || v === undefined ? '' : v)));
   if (example) body.unshift(def.cols.map((c, i) => ({ v: i === 0 && c.example !== undefined ? `#${c.example}` : c.example ?? '', s: 'hint' })));
   return {
-    name: def.name, freezeHeader: true, widths: def.cols.map((c) => Math.max(12, Math.min(34, c.label.length + 6))),
+    name: def.name, freezeHeader: true, textCols: def.cols.map((c, i) => (c.type === 'cone' || ['range', 'code', 'shrink'].includes(c.key) ? i : -1)).filter((i) => i >= 0), widths: def.cols.map((c) => Math.max(12, Math.min(34, c.label.length + 6))),
     dropdowns: def.cols.map((c, i) => ({ col: i, list: dropdownOf(c) })).filter((d) => d.list),
     rows: [def.cols.map(head), ...body],
   };
@@ -597,22 +642,27 @@ function guideSheet(domain, defs) {
     ['Sheet', 'Cột', 'Bắt buộc', 'Giá trị hoặc ghi chú'].map((v) => ({ v, s: 'head' })),
   ];
   for (const d of Object.values(defs)) {
-    for (const c of d.cols) rows.push([d.name, c.label, c.req ? 'Có' : '', [typeText(c), c.hint].filter(Boolean).join('. ')]);
+    for (const c of d.cols.filter((x) => !/^(g|m|l|t|mat|amt)([2-9]|\d\d)$/.test(x.key))) rows.push([d.name, c.label, c.req ? 'Có' : '', [typeText(c), c.hint].filter(Boolean).join('. ')]);
   }
   return { name: 'Hướng dẫn', widths: [22, 22, 10, 90], rows };
 }
+
 
 // ---------- Danh sách lĩnh vực ----------
 export const DOMAINS = {
   pieces: {
     title: 'My Pieces', file: 'mengooms-pieces', defs: pieceDefs, load: loadBase, export: exportPieces, plan: planPieces,
     guide: ['Sheet Pieces: mỗi dòng một món. Sheet Collections: mỗi dòng một bộ, app tự tạo đủ số món theo Quantity.',
-      'Cột Code do cậu tự đặt để nối: Items (chỉnh từng món trong collection) và Glaze Layers (tầng men) trỏ về Code của Pieces/Collections. Mã cha không có trong file thì dòng đó báo lỗi.',
-      'Glaze Layers chỉ nối được men đã có sẵn trong thư viện Glazes (theo tên, hoặc Glaze Code khi trùng tên). Tầng men theo từng món trong collection chưa hỗ trợ.'],
+      'Lớp men viết ngang trên cùng dòng: Glaze 1, Method 1, Location 1, Seconds or Coats 1, rồi lớp 2, 3, 4. Cần nhiều lớp hơn thì thêm cột Glaze 5... theo cùng kiểu. Men phải có sẵn trong thư viện Glazes (ghi tên men, hoặc mã Code khi có nhiều men trùng tên).',
+      'Sheet Items (không bắt buộc): chỉnh cân nặng, kích thước, ghi chú từng món trong collection. Cột Collection Code phải trùng cột Code ở sheet Collections; không trùng thì dòng đó báo lỗi mã cha không tồn tại.',
+      'Một dòng có lớp men lỗi thì cả dòng không được thêm, để khỏi thêm thiếu lớp. Tầng men theo từng món trong collection chưa hỗ trợ.',
+      'Cân nặng tính bằng kg, kích thước bằng cm. Các chi tiết khác (hình học tính diện tích men, độ co, kích thước đo lúc ướt hay đã nung, ảnh) không nằm trong file Excel. Cột Cone và Code nên giữ định dạng Text để Excel không đổi 06 thành 6.',
+      'Số ghi dạng chữ chỉ nhận 12, 12,5 hoặc 12.5. Dạng có dấu nghìn như 1,000 hoặc 1.000 bị từ chối vì dễ lệch 1000 lần.'],
   },
   glazes: {
     title: 'Glazes (Individual)', file: 'mengooms-glazes', defs: glazeDefs, load: loadBase, export: exportGlazes, plan: planGlazes,
-    guide: ['Sheet Recipe: mỗi dòng một nguyên liệu. Cột Glaze là Code hoặc Name của men ở sheet Glazes trong cùng file. Không có thì dòng đó báo lỗi.',
+    guide: ['Mỗi dòng một men. Công thức viết ngang trên cùng dòng: Material 1, Amount 1, Material 2, Amount 2... Cần nhiều nguyên liệu hơn thì thêm cột Material 13... theo cùng kiểu.',
+      'Amount ghi số (mặc định đơn vị g) hoặc số kèm đơn vị: 12.5 kg, 3 oz, 40 wt%. Đơn vị nhận: g, kg, lb, oz, wt%.',
       'Ảnh và nhà cung cấp của men không nằm trong file Excel.'],
   },
   clays: {
@@ -621,8 +671,9 @@ export const DOMAINS = {
   },
   tiles: {
     title: 'Test Tiles', file: 'mengooms-test-tiles', defs: tileDefs, load: loadBase, export: exportTiles, plan: planTiles,
-    guide: ['Sheet Layers: mỗi dòng một lớp men, cột Tile Code trỏ về Code của sheet Test Tiles. Tile có lớp men lỗi thì cả tile không được thêm, để khỏi thiếu lớp.',
-      'Men phải có sẵn trong thư viện Glazes. Ảnh của test tile không nằm trong file Excel.'],
+    guide: ['Mỗi dòng một test tile. Lớp men viết ngang trên cùng dòng: Glaze 1, Method 1, Location 1, Seconds or Coats 1, rồi lớp 2, 3, 4. Cần nhiều lớp hơn thì thêm cột Glaze 5... theo cùng kiểu.',
+      'Men phải có sẵn trong thư viện Glazes (ghi tên men, hoặc mã Code khi có nhiều men trùng tên; men trùng tên mà chưa có Code thì nên đặt Code trong thư viện trước). Lớp men lỗi thì cả dòng không được thêm, để khỏi thiếu lớp.',
+      'Ảnh của test tile không nằm trong file Excel.'],
   },
 };
 

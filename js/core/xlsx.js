@@ -71,7 +71,8 @@ function sheetXml(sh) {
     }).join('');
     return `<row r="${r + 1}">${cs}</row>`;
   }).join('');
-  const widths = (sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  const text = new Set(sh.textCols || []); // cột định dạng Text: gõ 06 hay 5-6 thì Excel giữ nguyên, không đổi thành số hoặc ngày
+  const widths = (sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${text.has(i) ? ' style="6"' : ''}/>`).join('');
   const dv = (sh.dropdowns || []).filter((d) => d.list?.length && d.list.join(',').length <= 250 && !d.list.some((x) => String(x).includes(',')));
   const dvXml = dv.length
     ? `<dataValidations count="${dv.length}">${dv.map((d) => `<dataValidation type="list" errorStyle="warning" allowBlank="1" showErrorMessage="1" sqref="${colName(d.col)}2:${colName(d.col)}2000"><formula1>"${xmlEsc(d.list.join(','))}"</formula1></dataValidation>`).join('')}</dataValidations>`
@@ -85,7 +86,7 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleShe
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EDF7"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
+<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 /** Tạo file .xlsx từ danh sách sheet. Trả về Uint8Array. */
@@ -175,7 +176,7 @@ export async function readXlsx(buffer) {
   const book = files.get('xl/workbook.xml'), rels = files.get('xl/_rels/workbook.xml.rels');
   if (!book || !rels) throw new Error('Đây không phải file .xlsx hợp lệ.');
   const target = new Map(els(parseXml(rels), 'Relationship').map((r) => [r.getAttribute('Id'), r.getAttribute('Target') || '']));
-  // Kiểu ô: Excel tự đổi "5-6" thành ngày và "12%" thành 0.12, nên đọc numFmt để trả lại dạng người gõ.
+  // Kiểu ô: ô ngày đọc thành YYYY-MM-DD, ô phần trăm thành "12%" (không thể biết người gõ định ghi gì, nên cột chữ trong mẫu đặt sẵn kiểu Text).
   const kindOf = [];
   if (files.has('xl/styles.xml')) {
     const st = parseXml(files.get('xl/styles.xml'));
