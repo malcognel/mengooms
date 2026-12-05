@@ -1,17 +1,28 @@
 // Thẻ chọn Method (Application Method) có icon, dùng chung cho các sheet thêm men. Mặc định hiện 3 thẻ đầu + "More", bấm để mở hết rồi "Less".
 // Icon vẽ tay kiểu nét mảnh 24x24, cùng bộ với icon còn lại của app.
 const ICONS = {
-  Brush: '<path d="M6 10h10l-1 10H7z"/><path d="M5 10h12"/><path d="M15 3l3 3-5 6"/>',
-  Dip: '<path d="M5 14h14l-1 6H6z"/><path d="M5 17c2-1.2 3 1.2 5 0s3 1.2 5 0 3 1.2 4 0"/><rect x="9" y="3" width="6" height="7" rx="1.5"/>',
-  Pour: '<path d="M4 16h14c0 3-3 5-7 5s-7-2-7-5z"/><path d="M9 10h6a3 3 0 0 1 3 3v0"/><path d="M9 10c0-3 2-5 5-5"/><path d="M18 8c2 1 2 3 0 4"/>',
-  Sponge: '<rect x="5" y="6" width="14" height="12" rx="3" transform="rotate(-20 12 12)"/><path d="M9 11h.01M12 9h.01M14 13h.01M10 14h.01M16 10h.01"/>',
-  Splatter: '<path d="M7 17l-2-2M9 14l-4 1M10 12l-3-4M11 14l-1 4"/><circle cx="8" cy="15" r="1.5"/><path d="M13 11l6-6M15 7l2 2"/><path d="M5 20h.01M8 20h.01M4 12h.01"/>',
-  Stipple: '<path d="M14 3l5 5-7 7-3-1-1-3z"/><path d="M6 17h.01M9 19h.01M5 20h.01M12 20h.01M8 22h.01"/>',
-  Trail: '<path d="M16 3l5 5-9 9H8v-4z"/><path d="M3 19c2-3 4 1 6-1s3-3 5-1"/>',
-  Spray: '<rect x="10" y="9" width="8" height="12" rx="1.5"/><path d="M12 9V6h4v3M13 6V4h2v2"/><path d="M6 6h.01M4 8h.01M6 10h.01M8 8h.01"/>',
-  Bubble: '<path d="M6 12h12l-1 9H7z"/><circle cx="9" cy="9" r="2"/><circle cx="13" cy="7" r="1.5"/><circle cx="16" cy="10" r="1.2"/><path d="M15 3l2 2"/>',
-  'Top Coat': '<path d="M4 6h16v5H4z" fill="currentColor" fill-opacity=".25"/><path d="M4 15h16v5H4z"/>',
-  'Bottom Coat': '<path d="M4 6h16v5H4z"/><path d="M4 15h16v5H4z" fill="currentColor" fill-opacity=".25"/>',
+  // Cọ vẽ: cán chéo, đầu kim loại, lông cọ
+  Brush: '<path d="M18.4 2.6 14 7l-1.6-1.6a2 2 0 0 0-2.8 0L8 7l9 9 1.6-1.6a2 2 0 0 0 0-2.8L17 10l4.4-4.4a2.1 2.1 0 1 0-3-3z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/><path d="M14.5 17.5 4.5 15"/>',
+  // Nhúng: mũi tên xuống vào thùng men
+  Dip: '<path d="M12 2v6M9 5.5 12 8.5l3-3"/><path d="M4 12h16l-1.6 8.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8z"/><path d="M6.5 15.5c1.5-1.2 2.5 1.2 4 0s2.5 1.2 4 0 2.5 1.2 3 0"/>',
+  // Rót: bình nghiêng, dòng men chảy xuống bát
+  Pour: '<path d="M3 5.5 9.5 3l3 8-6.5 2.5z"/><path d="M12.2 9.5c3 .5 4.8 2 5.3 4"/><path d="M17.5 16.5v1.5"/><path d="M13.5 19h8a4 4 0 0 1-8 0z"/>',
+  // Bọt biển: miếng bọt biển có lỗ
+  Sponge: '<path d="M4 9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="14" cy="9.5" r="1"/><circle cx="16.5" cy="14" r="1.4"/><circle cx="10.5" cy="14.5" r="1"/>',
+  // Văng: vệt lớn ở giữa, giọt bắn ra xung quanh
+  Splatter: '<path d="M12 7.5l1.4 2.4 2.7-.5-.9 2.7 2.2 1.6-2.8.9-.4 2.8-2.2-1.8-2.2 1.8-.4-2.8-2.8-.9 2.2-1.6-.9-2.7 2.7.5z" fill="currentColor" fill-opacity=".3"/><circle cx="5" cy="5.5" r="1.2"/><circle cx="19.5" cy="5" r="1.5"/><circle cx="20" cy="17" r="1"/><circle cx="5.5" cy="19" r="1.5"/><circle cx="13.5" cy="21" r=".9"/><circle cx="3.5" cy="12.5" r=".8"/>',
+  // Chấm: cọ đầu tròn chấm xuống, các chấm bên dưới
+  Stipple: '<path d="M12 2v6"/><path d="M8 8h8l-1 4.5H9z"/><circle cx="7" cy="17" r="1" fill="currentColor"/><circle cx="12" cy="18" r="1" fill="currentColor"/><circle cx="17" cy="17" r="1" fill="currentColor"/><circle cx="9.5" cy="21" r=".9" fill="currentColor"/><circle cx="14.5" cy="21" r=".9" fill="currentColor"/>',
+  // Vẽ đường slip: chai bóp, đường men uốn lượn
+  Trail: '<rect x="11" y="2.5" width="6" height="9" rx="1.5" transform="rotate(40 14 7)"/><path d="m9.3 11.5-2.8 3"/><path d="M3 21c2.5-3.5 4.5 1 7-1.5s3.5-2.5 5.5-.5"/>',
+  // Phun: chai xịt, hạt sương bên trái
+  Spray: '<rect x="9" y="12" width="8" height="9" rx="1.5"/><path d="M11 12V9h4v3"/><path d="M10 9V6h7v3z"/><path d="M10 7.5H7"/><circle cx="4.5" cy="6" r=".8" fill="currentColor"/><circle cx="3" cy="8.5" r=".8" fill="currentColor"/><circle cx="5" cy="9.5" r=".8" fill="currentColor"/><circle cx="3.5" cy="11.5" r=".8" fill="currentColor"/>',
+  // Bong bóng
+  Bubble: '<circle cx="9" cy="14.5" r="5"/><circle cx="17" cy="8.5" r="3.5"/><circle cx="17.5" cy="17.5" r="2"/><circle cx="6" cy="5.5" r="1.5"/><path d="M6.5 13a3 3 0 0 1 2-2"/>',
+  // Lớp men trên cùng (tô lớp trên)
+  'Top Coat': '<path d="M12 3l9 4-9 4-9-4z" fill="currentColor" fill-opacity=".3"/><path d="M3 12l9 4 9-4"/><path d="M3 16.5l9 4 9-4"/>',
+  // Lớp men dưới cùng (tô lớp dưới)
+  'Bottom Coat': '<path d="M12 3l9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4v4.5l-9 4-9-4z" fill="currentColor" fill-opacity=".3"/><path d="M3 12l9 4 9-4"/>',
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

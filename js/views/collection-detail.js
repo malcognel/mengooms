@@ -1,35 +1,35 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=016fd34d00';
-import { esc } from '../core/dom.js?v=016fd34d00';
-import { Store } from '../core/store.js?v=016fd34d00';
-import { Router } from '../core/router.js?v=016fd34d00';
-import { Images } from '../core/images.js?v=016fd34d00';
-import { bindPasteImages } from '../ui/photo-tools.js?v=016fd34d00';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=016fd34d00';
-import { FORMING_METHODS } from '../data/constants.js?v=016fd34d00';
-import { Records } from '../data/records.js?v=016fd34d00';
-import { Library } from '../data/library.js?v=016fd34d00';
-import { GlazeUsage } from '../data/glaze-usage.js?v=016fd34d00';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=016fd34d00';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=016fd34d00';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=016fd34d00';
+import { Money } from '../core/money.js?v=1caf6632fb';
+import { esc } from '../core/dom.js?v=1caf6632fb';
+import { Store } from '../core/store.js?v=1caf6632fb';
+import { Router } from '../core/router.js?v=1caf6632fb';
+import { Images } from '../core/images.js?v=1caf6632fb';
+import { bindPasteImages } from '../ui/photo-tools.js?v=1caf6632fb';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=1caf6632fb';
+import { FORMING_METHODS } from '../data/constants.js?v=1caf6632fb';
+import { Records } from '../data/records.js?v=1caf6632fb';
+import { Library } from '../data/library.js?v=1caf6632fb';
+import { GlazeUsage } from '../data/glaze-usage.js?v=1caf6632fb';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=1caf6632fb';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=1caf6632fb';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=1caf6632fb';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
-} from '../data/derive.js?v=016fd34d00';
-import { icon } from '../ui/icons.js?v=016fd34d00';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=016fd34d00';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=016fd34d00';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=016fd34d00';
-import { openLightbox } from '../ui/lightbox.js?v=016fd34d00';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=016fd34d00';
-import { Crop } from '../ui/crop.js?v=016fd34d00';
-import { mount, loadingHtml, errorHtml } from './support.js?v=016fd34d00';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=016fd34d00';
-import { LibrarySheets } from './library-sheets.js?v=016fd34d00';
-import { deleteRecord } from './piece-actions.js?v=016fd34d00';
+} from '../data/derive.js?v=1caf6632fb';
+import { icon } from '../ui/icons.js?v=1caf6632fb';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=1caf6632fb';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=1caf6632fb';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=1caf6632fb';
+import { openLightbox } from '../ui/lightbox.js?v=1caf6632fb';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=1caf6632fb';
+import { Crop } from '../ui/crop.js?v=1caf6632fb';
+import { mount, loadingHtml, errorHtml } from './support.js?v=1caf6632fb';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=1caf6632fb';
+import { LibrarySheets } from './library-sheets.js?v=1caf6632fb';
+import { deleteRecord } from './piece-actions.js?v=1caf6632fb';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=016fd34d00';
+} from './project-detail.js?v=1caf6632fb';
 
 let host = null;
 let st = null;

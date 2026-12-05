@@ -1,8 +1,8 @@
 // Ô hình học của món dùng ở chế độ sửa trực tiếp (trang dự án, trang Collection), 2026-12-03:
 // cân ướt hay sau nung, kích thước ướt hay sau nung, độ dày thành và đế, quai (kích thước, cân nặng).
 // Form New/Edit Piece (js/views/piece-form.js) có bản riêng, cập nhật gợi ý diện tích ngay khi gõ.
-import { GlazeUsage } from '../data/glaze-usage.js?v=016fd34d00';
-import { segmented, bindSegmented, toggle, num, fmtNum } from './controls.js?v=016fd34d00';
+import { GlazeUsage } from '../data/glaze-usage.js?v=1caf6632fb';
+import { segmented, bindSegmented, toggle, num, fmtNum } from './controls.js?v=1caf6632fb';
 
 const STAGES = [{ value: 'wet', label: 'Wet' }, { value: 'fired', label: 'Fired' }];
 
