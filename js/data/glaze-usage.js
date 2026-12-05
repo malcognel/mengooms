@@ -21,9 +21,9 @@
 //   - SG nhúng 1,40–1,50 (lakesidepottery.com, completecalculators.com) → 1,45.
 // Giả định chưa có nguồn (cậu sửa trong Settings > Glaze Usage Rules): hao hụt phun 30%, Top Coat và Bottom Coat như Brush,
 // tỉ lệ chất rắn 50%, tỉ lệ diện tích của từng vùng tráng.
-import { Prefs } from '../core/prefs.js?v=4f2cc08c2a';
-import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=4f2cc08c2a';
-import { formInfo } from './forms.js?v=4f2cc08c2a';
+import { Prefs } from '../core/prefs.js?v=27fc2a3c5e';
+import { GLAZE_METHODS, TIMED_METHODS } from './constants.js?v=27fc2a3c5e';
+import { formInfo } from './forms.js?v=27fc2a3c5e';
 
 const KEY = 'glazeUsageRules';
 const RULES_VERSION = 2;
@@ -182,6 +182,22 @@ export const GlazeUsage = {
     }
     const handle = this.hasHandle(piece) ? this.handleArea(piece, rules) : 0;
     return { manual: false, D, H, Din, Hin, L, W, rim, out, inner, shape, body, handle, total: body + handle };
+  },
+
+  /**
+   * Dung tích ước tính (ml) của món rỗng sau nung, hoặc 0 khi không áp dụng (đĩa, tile, tượng) hay thiếu kích thước.
+   * Lấy phần lòng của areaParts (Din, Hin, mộc) quy về kích thước sau nung (× (1 − co đất) / (1 − co mộc)),
+   * rồi V = π/4·Din²·Hin × hệ số hình dáng. Hệ số là giả định (bát cong ~0,6; bình ~0,8; ấm ~0,75; cốc, chậu 1), chỉ để ước lượng.
+   */
+  capacityMl(piece, rules) {
+    if (!formInfo(piece?.form)) return 0;
+    const a = this.areaParts({ ...piece, glaze_area_cm2: 0 }, rules);
+    if (!a || !(a.Din > 0 && a.Hin > 0)) return 0;
+    const f = { cup: 1, bowl: 0.6, vase: 0.8, teapot: 0.75, planter: 1 }[a.shape];
+    if (!f) return 0;
+    const G = this.geometry(rules);
+    const lin = (1 - this.firedShrink(piece, rules) / 100) / (1 - G.bisqueShrink / 100);
+    return (Math.PI / 4) * a.Din * a.Din * a.Hin * f * lin ** 3;
   },
 
   area(piece, rules) {

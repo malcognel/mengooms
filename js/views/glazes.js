@@ -1,33 +1,33 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=4f2cc08c2a';
-import { Pack } from '../core/money.js?v=4f2cc08c2a';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=4f2cc08c2a';
-import { Store } from '../core/store.js?v=4f2cc08c2a';
-import { bindQuickRename } from '../ui/quick-rename.js?v=4f2cc08c2a';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=4f2cc08c2a';
-import { duplicateGlaze } from './piece-actions.js?v=4f2cc08c2a';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=4f2cc08c2a';
-import { Router } from '../core/router.js?v=4f2cc08c2a';
-import { Images } from '../core/images.js?v=4f2cc08c2a';
-import { CONES } from '../data/constants.js?v=4f2cc08c2a';
-import { Records } from '../data/records.js?v=4f2cc08c2a';
+import { esc } from '../core/dom.js?v=27fc2a3c5e';
+import { Pack } from '../core/money.js?v=27fc2a3c5e';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=27fc2a3c5e';
+import { Store } from '../core/store.js?v=27fc2a3c5e';
+import { bindQuickRename } from '../ui/quick-rename.js?v=27fc2a3c5e';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=27fc2a3c5e';
+import { duplicateGlaze } from './piece-actions.js?v=27fc2a3c5e';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=27fc2a3c5e';
+import { Router } from '../core/router.js?v=27fc2a3c5e';
+import { Images } from '../core/images.js?v=27fc2a3c5e';
+import { CONES } from '../data/constants.js?v=27fc2a3c5e';
+import { Records } from '../data/records.js?v=27fc2a3c5e';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath, tilePhotos, glazeThumbCached,
-} from '../data/derive.js?v=4f2cc08c2a';
-import { matThumb } from '../ui/mat-chips.js?v=4f2cc08c2a';
-import { icon } from '../ui/icons.js?v=4f2cc08c2a';
-import { methodPrefix } from '../ui/method-icons.js?v=4f2cc08c2a';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=4f2cc08c2a';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=4f2cc08c2a';
-import { toggle } from '../ui/controls.js?v=4f2cc08c2a';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=4f2cc08c2a';
-import { LibrarySheets } from './library-sheets.js?v=4f2cc08c2a';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=4f2cc08c2a';
+} from '../data/derive.js?v=27fc2a3c5e';
+import { matThumb } from '../ui/mat-chips.js?v=27fc2a3c5e';
+import { icon } from '../ui/icons.js?v=27fc2a3c5e';
+import { methodPrefix } from '../ui/method-icons.js?v=27fc2a3c5e';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=27fc2a3c5e';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=27fc2a3c5e';
+import { toggle } from '../ui/controls.js?v=27fc2a3c5e';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=27fc2a3c5e';
+import { LibrarySheets } from './library-sheets.js?v=27fc2a3c5e';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=27fc2a3c5e';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=4f2cc08c2a';
+} from './test-tiles.js?v=27fc2a3c5e';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };

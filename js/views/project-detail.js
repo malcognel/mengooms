@@ -1,31 +1,31 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=4f2cc08c2a';
-import { esc, fmtDate } from '../core/dom.js?v=4f2cc08c2a';
-import { Store } from '../core/store.js?v=4f2cc08c2a';
-import { Router } from '../core/router.js?v=4f2cc08c2a';
-import { Images } from '../core/images.js?v=4f2cc08c2a';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=4f2cc08c2a';
-import { Library } from '../data/library.js?v=4f2cc08c2a';
-import { GlazeUsage } from '../data/glaze-usage.js?v=4f2cc08c2a';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=4f2cc08c2a';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=4f2cc08c2a';
+import { Money } from '../core/money.js?v=27fc2a3c5e';
+import { esc, fmtDate } from '../core/dom.js?v=27fc2a3c5e';
+import { Store } from '../core/store.js?v=27fc2a3c5e';
+import { Router } from '../core/router.js?v=27fc2a3c5e';
+import { Images } from '../core/images.js?v=27fc2a3c5e';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=27fc2a3c5e';
+import { Library } from '../data/library.js?v=27fc2a3c5e';
+import { GlazeUsage } from '../data/glaze-usage.js?v=27fc2a3c5e';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=27fc2a3c5e';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=27fc2a3c5e';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage, clayImage,
-} from '../data/derive.js?v=4f2cc08c2a';
-import { matThumb } from '../ui/mat-chips.js?v=4f2cc08c2a';
-import { icon } from '../ui/icons.js?v=4f2cc08c2a';
-import { methodPrefix } from '../ui/method-icons.js?v=4f2cc08c2a';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=4f2cc08c2a';
-import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=4f2cc08c2a';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=4f2cc08c2a';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=4f2cc08c2a';
-import { openLightbox } from '../ui/lightbox.js?v=4f2cc08c2a';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=4f2cc08c2a';
-import { Crop } from '../ui/crop.js?v=4f2cc08c2a';
-import { mount, loadingHtml, errorHtml } from './support.js?v=4f2cc08c2a';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=4f2cc08c2a';
-import { LibrarySheets } from './library-sheets.js?v=4f2cc08c2a';
-import { deleteRecord } from './piece-actions.js?v=4f2cc08c2a';
+} from '../data/derive.js?v=27fc2a3c5e';
+import { matThumb } from '../ui/mat-chips.js?v=27fc2a3c5e';
+import { icon } from '../ui/icons.js?v=27fc2a3c5e';
+import { methodPrefix } from '../ui/method-icons.js?v=27fc2a3c5e';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=27fc2a3c5e';
+import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=27fc2a3c5e';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=27fc2a3c5e';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=27fc2a3c5e';
+import { openLightbox } from '../ui/lightbox.js?v=27fc2a3c5e';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=27fc2a3c5e';
+import { Crop } from '../ui/crop.js?v=27fc2a3c5e';
+import { mount, loadingHtml, errorHtml } from './support.js?v=27fc2a3c5e';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=27fc2a3c5e';
+import { LibrarySheets } from './library-sheets.js?v=27fc2a3c5e';
+import { deleteRecord } from './piece-actions.js?v=27fc2a3c5e';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);
@@ -166,11 +166,18 @@ function firedEstimate(p) {
   return `<div class="fired-estimate">${icon('flame', 12)}<span>Est. fired: ${parts.join(' × ')} ${p.dim_unit || 'in'}</span><span class="muted">(${Math.round(shrink)}%)</span></div>`;
 }
 
+function capacityEstimate(p) {
+  const ml = GlazeUsage.capacityMl(p);
+  if (!(ml >= 1)) return '';
+  const r = ml >= 100 ? Math.round(ml / 10) * 10 : Math.round(ml);
+  return `<div class="fired-estimate">${icon('flame', 12)}<span>Est. capacity: ~${r} ml (${Math.round(ml / 29.57 * 10) / 10} fl oz)</span><span class="muted">(inner, fired${p.fired_shrink_pct > 0 ? '' : ', clay has none set: 12% assumed'})</span></div>`;
+}
+
 function aboutHtml() {
   const p = st.draft;
   const clay = clayOf();
   const kiln = kilnOf();
-  const fired = firedEstimate(p);
+  const fired = firedEstimate(p) + capacityEstimate(p);
   if (!st.editing) {
     const kilnHtml = p.studio_name
       ? `<details class="pd-kiln"><summary><span class="pd-row-k">KILN</span><span class="pd-row-v">${esc(p.studio_name)}</span></summary>

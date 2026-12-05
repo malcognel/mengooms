@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=4f2cc08c2a';
-import { esc } from '../core/dom.js?v=4f2cc08c2a';
-import { Store } from '../core/store.js?v=4f2cc08c2a';
-import { Images } from '../core/images.js?v=4f2cc08c2a';
-import { Records, uuid } from '../data/records.js?v=4f2cc08c2a';
-import { Library } from '../data/library.js?v=4f2cc08c2a';
+import { Money } from '../core/money.js?v=27fc2a3c5e';
+import { esc } from '../core/dom.js?v=27fc2a3c5e';
+import { Store } from '../core/store.js?v=27fc2a3c5e';
+import { Images } from '../core/images.js?v=27fc2a3c5e';
+import { Records, uuid } from '../data/records.js?v=27fc2a3c5e';
+import { Library } from '../data/library.js?v=27fc2a3c5e';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=4f2cc08c2a';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=27fc2a3c5e';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=4f2cc08c2a';
-import { icon } from '../ui/icons.js?v=4f2cc08c2a';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=4f2cc08c2a';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=4f2cc08c2a';
-import { editPendingImage } from '../ui/photo-editor.js?v=4f2cc08c2a';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=4f2cc08c2a';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=4f2cc08c2a';
-import { LibrarySheets } from './library-sheets.js?v=4f2cc08c2a';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=4f2cc08c2a';
+} from '../data/constants.js?v=27fc2a3c5e';
+import { icon } from '../ui/icons.js?v=27fc2a3c5e';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=27fc2a3c5e';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=27fc2a3c5e';
+import { editPendingImage } from '../ui/photo-editor.js?v=27fc2a3c5e';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=27fc2a3c5e';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=27fc2a3c5e';
+import { LibrarySheets } from './library-sheets.js?v=27fc2a3c5e';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=27fc2a3c5e';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
