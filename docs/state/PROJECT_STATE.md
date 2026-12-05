@@ -1,6 +1,6 @@
 # MENGOOMS: trạng thái dự án
 
-Cập nhật: 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
+Cập nhật: 2026-12-05 (mục cuối file); phần còn lại 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
 
 ## Mục tiêu và ràng buộc
 - MENGOOMS là bản clone của app gốc (tên cũ Pottery Pal), viết bằng ES modules thuần, không bước build.
@@ -105,3 +105,10 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - Hiển thị pixel với bản gốc (không mở bản gốc trên mạng). Chỉ có 6 ảnh gốc trong `scrape\screenshots\`.
 - (Xong 2026-12-03) Hai chỗ gán `innerHTML` không qua `esc()`: `js/ui/lightbox.js` (`urls[i]`, có thể là chuỗi `https:`/`data:` lấy nguyên từ dữ liệu, có rủi ro thật) và `js/views/clays.js` (ảnh xem trước `blob:`, vốn an toàn). Đã bọc `esc()` cả hai. 7 chỗ `src="${…preview}"` khác là `blob:` nên giữ nguyên. Chưa mở lightbox trong trình duyệt sau khi sửa.
 - (2026-12-03) Bảng nhà cung cấp (nhiều link mua, giá theo gói, giá quy đổi) cho đất và men ở New/Edit Clay, New/Edit Glaze (`js/ui/suppliers.js`). Chưa có ở trang men (`glaze-detail`) và Collection; chưa xem giao diện.
+
+## Cập nhật 2026-12-05
+- Excel (.xlsx tự viết, không thư viện): Export, Import, mẫu cho My Pieces (món, collection), Glazes Individual, Clays, Test Tiles; import luôn tạo mới, có bảng xem trước và bảng kết quả từng dòng; ô glaze/clay có dropdown từ kho. Mã: `js/core/xlsx.js`, `js/data/excel-io.js`, `js/ui/excel-ui.js`. Chưa thử mở bằng Excel thật.
+- Thẻ Test Tile hiện đủ lớp men; form Test Tile: Name lên đầu, thumbnail từng lớp men, nút Duplicate lớp men.
+- Đổi tên nhanh trên thẻ (`js/ui/quick-rename.js`) ở My Pieces, Glazes, Combinations, Clays, Test Tiles; đổi tên clay/glaze kéo theo dữ liệu liên quan. Popup Edit Clay/Glaze vẫn chưa kéo theo (có sẵn từ trước).
+- Thumbnail ở mục xem (chi tiết Test Tile, Combination, Added Glazes, Next Step, chi tiết món/collection, Clay Costs): `matThumb`, `glazeThumbSlot`, `fillGlazeThumbs` trong `js/ui/mat-chips.js`.
+- Việc tiếp theo: cậu thử giao diện thật trên Pages (nạp lại cứng) và mở file xuất bằng Excel thật; báo lỗi nếu có.
