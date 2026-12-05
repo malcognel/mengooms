@@ -1,8 +1,8 @@
 // Nút chọn FORM: menu chia nhóm theo js/data/forms.js. Giữ được tên form tự gõ trước đây.
-import { esc } from '../core/dom.js?v=690fc6dd42';
-import { formGroups, formInfo } from '../data/forms.js?v=690fc6dd42';
-import { icon } from './icons.js?v=690fc6dd42';
-import { openMenu } from './overlay.js?v=690fc6dd42';
+import { esc } from '../core/dom.js?v=66d0baa194';
+import { formGroups, formInfo } from '../data/forms.js?v=66d0baa194';
+import { icon } from './icons.js?v=66d0baa194';
+import { openMenu } from './overlay.js?v=66d0baa194';
 
 /** Nút trong hàng "Form". value rỗng hiện "Select…". */
 export function formPickerHtml(id, value) {

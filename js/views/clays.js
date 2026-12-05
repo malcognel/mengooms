@@ -1,21 +1,21 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=690fc6dd42';
-import { esc } from '../core/dom.js?v=690fc6dd42';
-import { Store } from '../core/store.js?v=690fc6dd42';
-import { Images } from '../core/images.js?v=690fc6dd42';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=690fc6dd42';
-import { Library } from '../data/library.js?v=690fc6dd42';
-import { icon } from '../ui/icons.js?v=690fc6dd42';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=690fc6dd42';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=690fc6dd42';
-import { Records } from '../data/records.js?v=690fc6dd42';
-import { Firing } from '../data/firing.js?v=690fc6dd42';
-import { LibrarySheets } from './library-sheets.js?v=690fc6dd42';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=690fc6dd42';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=690fc6dd42';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=690fc6dd42';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=690fc6dd42';
-import { duplicateClay } from './piece-actions.js?v=690fc6dd42';
+import { Money, Pack } from '../core/money.js?v=66d0baa194';
+import { esc } from '../core/dom.js?v=66d0baa194';
+import { Store } from '../core/store.js?v=66d0baa194';
+import { Images } from '../core/images.js?v=66d0baa194';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=66d0baa194';
+import { Library } from '../data/library.js?v=66d0baa194';
+import { icon } from '../ui/icons.js?v=66d0baa194';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=66d0baa194';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=66d0baa194';
+import { Records } from '../data/records.js?v=66d0baa194';
+import { Firing } from '../data/firing.js?v=66d0baa194';
+import { LibrarySheets } from './library-sheets.js?v=66d0baa194';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=66d0baa194';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=66d0baa194';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=66d0baa194';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=66d0baa194';
+import { duplicateClay } from './piece-actions.js?v=66d0baa194';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
