@@ -1,27 +1,28 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=2c846fbbac';
-import { Store } from '../core/store.js?v=2c846fbbac';
-import { bindQuickRename } from '../ui/quick-rename.js?v=2c846fbbac';
-import { Router } from '../core/router.js?v=2c846fbbac';
-import { Images } from '../core/images.js?v=2c846fbbac';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=2c846fbbac';
-import { Library } from '../data/library.js?v=2c846fbbac';
+import { esc, debounce } from '../core/dom.js?v=641327a5d2';
+import { Store } from '../core/store.js?v=641327a5d2';
+import { bindQuickRename } from '../ui/quick-rename.js?v=641327a5d2';
+import { Router } from '../core/router.js?v=641327a5d2';
+import { Images } from '../core/images.js?v=641327a5d2';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=641327a5d2';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=641327a5d2';
+import { Library } from '../data/library.js?v=641327a5d2';
 import {
-  glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=2c846fbbac';
-import { icon } from '../ui/icons.js?v=2c846fbbac';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=2c846fbbac';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2c846fbbac';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=2c846fbbac';
-import { StageSheets } from './stage-sheets.js?v=2c846fbbac';
-import { openCombineSheet } from './combine-sheet.js?v=2c846fbbac';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=2c846fbbac';
-import { matChip } from '../ui/mat-chips.js?v=2c846fbbac';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=2c846fbbac';
+  glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
+} from '../data/derive.js?v=641327a5d2';
+import { icon } from '../ui/icons.js?v=641327a5d2';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=641327a5d2';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=641327a5d2';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=641327a5d2';
+import { StageSheets } from './stage-sheets.js?v=641327a5d2';
+import { openCombineSheet } from './combine-sheet.js?v=641327a5d2';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=641327a5d2';
+import { matChip } from '../ui/mat-chips.js?v=641327a5d2';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=641327a5d2';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=2c846fbbac';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=641327a5d2';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -167,16 +168,14 @@ function stageHtml({ kind, rec }) {
 /** Chip đất, men, cone kèm ảnh nhỏ cho thẻ. */
 function matsHtml({ kind, rec }) {
   const apps = kind === 'project' ? ctx.appsByProject[rec.id] || [] : collectionApps(rec);
-  const seen = new Set();
-  const glazes = [...apps].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
-    .map((a) => ctx.glazesById[a.glaze_id]).filter((g) => g && !seen.has(g.id) && seen.add(g.id));
+  // Mỗi lớp men một chip (không gộp lớp trùng men), có "3x" khi nhiều lớp phủ như bên Test Tile; hiện đủ, không cắt.
+  const layers = [...apps].sort((a, b) => (a.sequence || 0) - (b.sequence || 0)).map((a) => ({ a, g: ctx.glazesById[a.glaze_id] })).filter((x) => x.g);
   const chips = [
     rec.clay_body ? matChip(rec.clay_body, clayImage(clayByName(rec.clay_body, ctx), ctx), 'clay') : '',
-    ...glazes.map((g) => matChip(g.name, glazeThumbCached(g, ctx), 'glaze')),
+    ...layers.map(({ a, g }) => matChip(layerLabel({ glaze_name: g.name, method: a.method, dip_time_seconds: a.dip_time_seconds, coats: a.coats }), glazeThumbCached(g, ctx), 'glaze')),
     rec.cone_temp ? matChip(rec.cone_temp, '', 'plain') : '',
   ].filter(Boolean);
-  const MAX = 8;
-  return chips.slice(0, MAX).join('') + (chips.length > MAX ? `<span class="badge badge--muted">+${chips.length - MAX}</span>` : '');
+  return chips.join('');
 }
 
 function cardHtml(entry) {
@@ -276,10 +275,13 @@ function drawList() {
   box.querySelectorAll('.pj-card').forEach((card) => {
     const open = () => {
       if (state.combine) { toggleSelected(card.dataset.id); return; }
+      const rec = recordOf(card.dataset.kind, card.dataset.id);
+      // Bấm thẻ mở popup sửa nhanh (2026-12-05); bản của người khác chia sẻ thì chỉ xem, vào thẳng trang chi tiết.
+      if (rec && !rec.is_shared_with_me && !rec.is_shared_only) { quickEdit(card.dataset.kind, rec); return; }
       Router.navigate(`${card.dataset.kind === 'project' ? '#project/' : '#collection/'}${card.dataset.id}`);
     };
     card.onclick = (e) => { if (!e.target.closest('[data-more],[data-next]')) open(); };
-    card.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+    card.onkeydown = (e) => { if (e.key === 'Enter' && !e.target.closest('[data-more],[data-next]')) open(); };
     const next = card.querySelector('[data-next]');
     if (next) next.onclick = (e) => { e.stopPropagation(); advance(card.dataset.kind, card.dataset.id); };
     const more = card.querySelector('[data-more]');
@@ -293,6 +295,68 @@ function drawList() {
       return rec ? albumOf({ kind, rec }) : [];
     });
   }
+}
+
+/** Popup sửa nhanh món hoặc collection; chi tiết (kích thước, men, ảnh, giai đoạn) vẫn ở trang riêng qua "Open full page". */
+let quickEditOpening = false;
+async function quickEdit(kind, rec) {
+  if (quickEditOpening) return; // bấm nhanh nhiều lần không mở chồng popup
+  quickEditOpening = true;
+  const clays = await Library.clays().catch(() => []).finally(() => { quickEditOpening = false; });
+  const s = { name: rec.name || '', form: rec.form || '', clayBody: rec.clay_body || '', method: rec.forming_method || '', methodChanged: false };
+  const page = `${kind === 'project' ? '#project/' : '#collection/'}${rec.id}`;
+  openSheet({
+    title: kind === 'project' ? 'Edit Piece' : 'Edit Collection', confirmLabel: 'Save', size: 'large',
+    body: `<div class="field-group">
+      <div><label class="field-label" for="qe-name">NAME</label><input class="field" id="qe-name" maxlength="120" value="${esc(s.name)}"></div>
+      <div><span class="field-label">FORM</span>${formPickerHtml('qe-form', s.form)}</div>
+      <div><span class="field-label">CLAY BODY</span>${clays.length
+    ? `<button type="button" class="picker ${s.clayBody ? 'is-dark' : 'is-placeholder'}" id="qe-clay"><span class="picker-text">${esc(s.clayBody || 'Select…')}</span>${icon('chevrons', 11)}</button>`
+    : `<input class="field" id="qe-clay-text" placeholder="Stoneware…" value="${esc(s.clayBody)}">`}</div>
+      <div><span class="field-label">METHOD</span><button type="button" class="picker" id="qe-method"><span class="picker-text">${esc(s.method || 'Select…')}</span>${icon('chevrons', 11)}</button></div>
+      <div><label class="field-label" for="qe-loc">LOCATION</label><input class="field" id="qe-loc" placeholder="Studio shelf…" value="${esc(rec.location || '')}"></div>
+      <div><label class="field-label" for="qe-notes">NOTES</label><textarea class="textarea" id="qe-notes">${esc(rec.notes || '')}</textarea></div>
+      <button type="button" class="link-btn" id="qe-open">Open full page (photos, glazes, stages, size)</button>
+    </div>`,
+    onMount(el, sheet) {
+      const name = el.querySelector('#qe-name');
+      name.oninput = () => sheet.setConfirmEnabled(!!name.value.trim());
+      sheet.setConfirmEnabled(!!name.value.trim());
+      bindFormPicker(el, 'qe-form', () => s.form, (v) => { s.form = v; });
+      const clayBtn = el.querySelector('#qe-clay');
+      if (clayBtn) clayBtn.onclick = () => openMenu(clayBtn, Library.claySections(clays, (c) => c.name === s.clayBody, (c) => {
+        s.clayBody = c.name;
+        Library.markClayUsed(c);
+        clayBtn.classList.add('is-dark');
+        clayBtn.classList.remove('is-placeholder');
+        clayBtn.querySelector('.picker-text').textContent = c.name;
+      }));
+      const methodBtn = el.querySelector('#qe-method');
+      methodBtn.onclick = () => openMenu(methodBtn, [{ items: FORMING_METHODS.map((m) => ({
+        label: m, selected: m === s.method, onSelect: () => { s.method = m; s.methodChanged = true; methodBtn.querySelector('.picker-text').textContent = m; },
+      })) }]);
+      el.querySelector('#qe-open').onclick = async () => { await sheet.requestCancel?.(); if (!sheet.el.isConnected) Router.navigate(page); };
+    },
+    onConfirm: async (sheet) => {
+      sheet.setBusy(true);
+      try {
+        const el = sheet.el;
+        const clayText = el.querySelector('#qe-clay-text');
+        const cur = recordOf(kind, rec.id) || rec; // bản mới nhất lúc lưu
+        await Store.save(tableOf(kind), {
+          ...Store.editable(cur), name: el.querySelector('#qe-name').value.trim(), form: s.form,
+          clay_body: clayText ? clayText.value.trim() : s.clayBody, ...(s.methodChanged ? { forming_method: s.method } : {}),
+          location: el.querySelector('#qe-loc').value.trim(), notes: el.querySelector('#qe-notes').value,
+        });
+      } catch (e) {
+        toast(`Could not save: ${e.message}`, 5000);
+        sheet.setBusy(false);
+        return false;
+      }
+      await reload().catch((e) => toast(`Saved, but could not refresh: ${e.message}`, 5000));
+      return true;
+    },
+  });
 }
 
 function toggleSelected(id) {
