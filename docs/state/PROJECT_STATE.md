@@ -112,3 +112,4 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - Đổi tên nhanh trên thẻ (`js/ui/quick-rename.js`) ở My Pieces, Glazes, Combinations, Clays, Test Tiles; đổi tên clay/glaze kéo theo dữ liệu liên quan. Popup Edit Clay/Glaze và trang chi tiết men cũng kéo theo (`js/data/rename-cascade.js`).
 - Thumbnail ở mục xem (chi tiết Test Tile, Combination, Added Glazes, Next Step, chi tiết món/collection, Clay Costs): `matThumb`, `glazeThumbSlot`, `fillGlazeThumbs` trong `js/ui/mat-chips.js`.
 - Việc tiếp theo: cậu thử giao diện thật trên Pages (nạp lại cứng) và mở file xuất bằng Excel thật; báo lỗi nếu có.
+- (2026-12-05) Thẻ Test Tile Feed: một ảnh, hover đổi ảnh, bấm mở album (như Clay/Glaze). Chưa thử giao diện thật.

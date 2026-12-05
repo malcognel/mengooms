@@ -95,6 +95,9 @@
 .tt-photo { position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; background: var(--fill); color: var(--text-3); aspect-ratio: 3 / 4; border: 0; padding: 0; }
 .tt-photos.is-single .tt-photo, .tt-photos.is-empty .tt-photo { aspect-ratio: 1; }
 .tt-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tt-photo .pj-hover-img { opacity: 0; transition: opacity .25s ease; }
+@media (hover: hover) { .tt-card:hover .tt-photo .pj-hover-img { opacity: 1; } }
+.tt-photo.is-album { cursor: zoom-in; }
 .tt-more { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px; font-weight: 700; }
 .tt-more-sm { right: 2px; bottom: 2px; padding: 0 5px; font-size: 10px; }
 .tt-card-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 10px; }
