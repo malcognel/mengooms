@@ -1,6 +1,6 @@
 // Đổi tên nhanh ngay trên thẻ (2026-12-05): bấm vào tên thẻ thì tên biến thành ô nhập; Enter hoặc bấm ra ngoài để lưu, Esc để hủy.
 // Bấm vào chỗ khác của thẻ vẫn mở thẻ như cũ. Chạy trong máy, không gửi đi đâu.
-import { toast } from './overlay.js?v=6e4f14e9e6';
+import { toast } from './overlay.js?v=810d2f1afd';
 
 /**
  * root: vùng chứa thẻ. sel: bộ chọn phần tử tên. current(el): tên hiện tại (có thể rỗng).

@@ -1,27 +1,27 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=6e4f14e9e6';
-import { Store } from '../core/store.js?v=6e4f14e9e6';
-import { bindQuickRename } from '../ui/quick-rename.js?v=6e4f14e9e6';
-import { Router } from '../core/router.js?v=6e4f14e9e6';
-import { Images } from '../core/images.js?v=6e4f14e9e6';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=6e4f14e9e6';
-import { Library } from '../data/library.js?v=6e4f14e9e6';
+import { esc, debounce } from '../core/dom.js?v=810d2f1afd';
+import { Store } from '../core/store.js?v=810d2f1afd';
+import { bindQuickRename } from '../ui/quick-rename.js?v=810d2f1afd';
+import { Router } from '../core/router.js?v=810d2f1afd';
+import { Images } from '../core/images.js?v=810d2f1afd';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=810d2f1afd';
+import { Library } from '../data/library.js?v=810d2f1afd';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=6e4f14e9e6';
-import { icon } from '../ui/icons.js?v=6e4f14e9e6';
-import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=6e4f14e9e6';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6e4f14e9e6';
-import { deleteRecord, duplicateRecord } from './piece-actions.js?v=6e4f14e9e6';
-import { StageSheets } from './stage-sheets.js?v=6e4f14e9e6';
-import { openCombineSheet } from './combine-sheet.js?v=6e4f14e9e6';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=6e4f14e9e6';
-import { matChip } from '../ui/mat-chips.js?v=6e4f14e9e6';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=6e4f14e9e6';
+} from '../data/derive.js?v=810d2f1afd';
+import { icon } from '../ui/icons.js?v=810d2f1afd';
+import { openMenu, closeMenu, openSheet, toast } from '../ui/overlay.js?v=810d2f1afd';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=810d2f1afd';
+import { deleteRecord, duplicateRecord } from './piece-actions.js?v=810d2f1afd';
+import { StageSheets } from './stage-sheets.js?v=810d2f1afd';
+import { openCombineSheet } from './combine-sheet.js?v=810d2f1afd';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=810d2f1afd';
+import { matChip } from '../ui/mat-chips.js?v=810d2f1afd';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=810d2f1afd';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=6e4f14e9e6';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=810d2f1afd';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [

@@ -113,3 +113,4 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - Thumbnail ở mục xem (chi tiết Test Tile, Combination, Added Glazes, Next Step, chi tiết món/collection, Clay Costs): `matThumb`, `glazeThumbSlot`, `fillGlazeThumbs` trong `js/ui/mat-chips.js`.
 - Việc tiếp theo: cậu thử giao diện thật trên Pages (nạp lại cứng) và mở file xuất bằng Excel thật; báo lỗi nếu có.
 - (2026-12-05) Thẻ Test Tile Feed: một ảnh, hover đổi ảnh, bấm mở album (như Clay/Glaze). Chưa thử giao diện thật.
+- (2026-12-05) Thẻ Test Tile hiện đủ mọi lớp men (không gộp lớp trùng); carousel ảnh chi tiết tile có mũi tên; icon method trước dòng chi tiết lớp men (chi tiết/form Test Tile, Added Glazes ở sheet thêm men và Stage). Chưa thử giao diện thật.

@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=6e4f14e9e6';
-import { esc } from '../core/dom.js?v=6e4f14e9e6';
-import { Store } from '../core/store.js?v=6e4f14e9e6';
-import { Images } from '../core/images.js?v=6e4f14e9e6';
-import { Records, uuid } from '../data/records.js?v=6e4f14e9e6';
-import { Library } from '../data/library.js?v=6e4f14e9e6';
+import { Money } from '../core/money.js?v=810d2f1afd';
+import { esc } from '../core/dom.js?v=810d2f1afd';
+import { Store } from '../core/store.js?v=810d2f1afd';
+import { Images } from '../core/images.js?v=810d2f1afd';
+import { Records, uuid } from '../data/records.js?v=810d2f1afd';
+import { Library } from '../data/library.js?v=810d2f1afd';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=6e4f14e9e6';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=810d2f1afd';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=6e4f14e9e6';
-import { icon } from '../ui/icons.js?v=6e4f14e9e6';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=6e4f14e9e6';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=6e4f14e9e6';
-import { editPendingImage } from '../ui/photo-editor.js?v=6e4f14e9e6';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=6e4f14e9e6';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=6e4f14e9e6';
-import { LibrarySheets } from './library-sheets.js?v=6e4f14e9e6';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=6e4f14e9e6';
+} from '../data/constants.js?v=810d2f1afd';
+import { icon } from '../ui/icons.js?v=810d2f1afd';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=810d2f1afd';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=810d2f1afd';
+import { editPendingImage } from '../ui/photo-editor.js?v=810d2f1afd';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=810d2f1afd';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=810d2f1afd';
+import { LibrarySheets } from './library-sheets.js?v=810d2f1afd';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=810d2f1afd';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -350,7 +350,7 @@ export const StageSheets = {
         const rec = byId.get(addedLayers[i].id);
         if (!rec) { addedLayers.splice(i, 1); continue; }
         const g = glazes.find((x) => x.id === rec.glaze_id) || { id: rec.glaze_id, name: 'Unknown Glaze' };
-        addedLayers[i] = { id: rec.id, seq: rec.sequence, glaze: g, detail: applicationSummary(rec) };
+        addedLayers[i] = { id: rec.id, seq: rec.sequence, glaze: g, detail: applicationSummary(rec), method: rec.method || 'Dip' };
       }
     };
     let skippedNote = '';
@@ -363,7 +363,7 @@ export const StageSheets = {
         ${importRow('ag-import')}
         ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${addedLayers.map((a) => `
           <div class="row"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(thumbs[a.glaze.id] || '')}</span>
-            <span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${esc(a.detail)}</span></span>
+            <span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${methodPrefix(a.method)}${esc(a.detail)}</span></span>
             <button type="button" class="icon-link muted" data-edit-added="${a.id}" aria-label="Edit ${esc(a.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-del-added="${a.id}" aria-label="Remove ${esc(a.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div>
           </div><div class="section-title">Add Another Layer</div>` : ''}
@@ -429,7 +429,7 @@ export const StageSheets = {
         await Store.save('stage_entries', Records.stageEntry({ project_id: project.id, stage: 'Glazing' }));
       }
       added += 1;
-      addedLayers.push({ id: rec.id, seq, glaze: Lx.glaze, detail: applicationSummary(rec) });
+      addedLayers.push({ id: rec.id, seq, glaze: Lx.glaze, detail: applicationSummary(rec), method: rec.method || 'Dip' });
     };
     const save = () => saveLayer(L);
     sheet = openSheet({

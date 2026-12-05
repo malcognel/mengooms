@@ -1,6 +1,6 @@
 // Row builders for every user-data table. Each returns exactly the columns the table holds.
-import { TIMED_METHODS } from './constants.js?v=6e4f14e9e6';
-import { cleanSuppliers } from '../ui/suppliers.js?v=6e4f14e9e6';
+import { TIMED_METHODS } from './constants.js?v=810d2f1afd';
+import { cleanSuppliers } from '../ui/suppliers.js?v=810d2f1afd';
 
 const now = () => new Date().toISOString();
 export const uuid = () => crypto.randomUUID();
