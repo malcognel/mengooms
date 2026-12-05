@@ -259,3 +259,5 @@
 .tt-row > .tt-more-btn { flex-shrink: 0; margin-right: -4px; }
 .tt-feed--one { grid-template-columns: minmax(0, 560px); justify-content: center; gap: 20px; }
 @media (min-width: 900px) { .tt-feed--one { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1000px; margin-inline: auto; } }
+
+.m-ico { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--text-2, currentColor); }

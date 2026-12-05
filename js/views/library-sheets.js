@@ -1,28 +1,28 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=86a3fff1a9';
-import { esc } from '../core/dom.js?v=86a3fff1a9';
-import { Store } from '../core/store.js?v=86a3fff1a9';
-import { Router } from '../core/router.js?v=86a3fff1a9';
-import { Images } from '../core/images.js?v=86a3fff1a9';
-import { Records } from '../data/records.js?v=86a3fff1a9';
-import { Library } from '../data/library.js?v=86a3fff1a9';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=86a3fff1a9';
+import { Pack } from '../core/money.js?v=6e4f14e9e6';
+import { esc } from '../core/dom.js?v=6e4f14e9e6';
+import { Store } from '../core/store.js?v=6e4f14e9e6';
+import { Router } from '../core/router.js?v=6e4f14e9e6';
+import { Images } from '../core/images.js?v=6e4f14e9e6';
+import { Records } from '../data/records.js?v=6e4f14e9e6';
+import { Library } from '../data/library.js?v=6e4f14e9e6';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=6e4f14e9e6';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=86a3fff1a9';
-import { icon } from '../ui/icons.js?v=86a3fff1a9';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=86a3fff1a9';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=86a3fff1a9';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=86a3fff1a9';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=86a3fff1a9';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=86a3fff1a9';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=86a3fff1a9';
-import { oneOf, text } from '../core/ai.js?v=86a3fff1a9';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=86a3fff1a9';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=86a3fff1a9';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=86a3fff1a9';
+} from '../data/constants.js?v=6e4f14e9e6';
+import { icon } from '../ui/icons.js?v=6e4f14e9e6';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=6e4f14e9e6';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=6e4f14e9e6';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=6e4f14e9e6';
+import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=6e4f14e9e6';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=6e4f14e9e6';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=6e4f14e9e6';
+import { oneOf, text } from '../core/ai.js?v=6e4f14e9e6';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=6e4f14e9e6';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=6e4f14e9e6';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=6e4f14e9e6';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -398,7 +398,7 @@ export const LibrarySheets = {
           : `${l.method} · ${l.location}`);
         root.innerHTML = `
           ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
-            <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(detail(l))}</span></span>
+            <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${methodPrefix(l.method)}${esc(detail(l))}</span></span>
             <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit ${esc(l.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${pending.length && !editing ? 'Add Another Layer' : 'Glaze'}</div>

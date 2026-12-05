@@ -27,8 +27,13 @@ const ICONS = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function methodIcon(name, size = 28) {
-  const body = ICONS[name] || ICONS.Brush;
+  const body = Object.hasOwn(ICONS, name) ? ICONS[name] : ICONS.Brush;
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+/** Icon nhỏ đứng trước tên method ở dòng chi tiết lớp men; method lạ (không có icon) thì bỏ trống. */
+export function methodPrefix(name, size = 14) {
+  return Object.hasOwn(ICONS, name) ? `<span class="m-ico">${methodIcon(name, size)}</span>` : '';
 }
 
 /** Lưới thẻ Method. `state` là đối tượng của sheet (có `method`); cờ mở/thu `_methodsOpen` lưu trên đó, nên mỗi sheet có trạng thái riêng.
