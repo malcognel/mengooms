@@ -1,29 +1,31 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Pack } from '../core/money.js?v=f6aec67c04';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { duplicateGlaze } from './piece-actions.js?v=f6aec67c04';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { CONES } from '../data/constants.js?v=f6aec67c04';
-import { Records } from '../data/records.js?v=f6aec67c04';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Pack } from '../core/money.js?v=94710ba50e';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { bindQuickRename } from '../ui/quick-rename.js?v=94710ba50e';
+import { duplicateGlaze } from './piece-actions.js?v=94710ba50e';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { CONES } from '../data/constants.js?v=94710ba50e';
+import { Records } from '../data/records.js?v=94710ba50e';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
-  tileTitle, photoPath,
-} from '../data/derive.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=f6aec67c04';
-import { toggle } from '../ui/controls.js?v=f6aec67c04';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=f6aec67c04';
+  tileTitle, photoPath, tilePhotos, glazeThumbCached,
+} from '../data/derive.js?v=94710ba50e';
+import { matThumb } from '../ui/mat-chips.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=94710ba50e';
+import { toggle } from '../ui/controls.js?v=94710ba50e';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=94710ba50e';
 import {
   TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=f6aec67c04';
+} from './test-tiles.js?v=94710ba50e';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -280,6 +282,44 @@ function bindList(box) {
     const a = albumPaths('glaze', g, ctx.photos);
     return a.length ? a : [glazeImage(g, ctx, 'full')];
   });
+  bindQuickRename(box, {
+    sel: '.pj-card[data-glaze] .pj-name',
+    current: (el) => ctx.glazesById[el.closest('.pj-card').dataset.glaze]?.name || '',
+    save: async (el, v) => {
+      const g = ctx.glazesById[el.closest('.pj-card').dataset.glaze];
+      const old = g.name;
+      await Store.save('glazes', { ...Store.editable(g), name: v });
+      g.name = v;
+      // Test tile lưu tên men trong lớp; combination nhận diện theo tên men: đổi theo để không mồ côi.
+      try {
+        for (const t of ctx.test_tiles || []) {
+          if (!Array.isArray(t.layers) || !t.layers.some((l) => l.glaze_id === g.id)) continue;
+          t.layers = t.layers.map((l) => (l.glaze_id === g.id ? { ...l, glaze_name: v } : l));
+          await Store.save('test_tiles', Store.editable(t));
+        }
+        const swap = (key) => key.split('||').map((n) => (n === old ? v : n)).join('||');
+        for (const pc of await Store.list('persisted_glaze_combos').catch(() => [])) {
+          if ((pc.glaze_names_raw || '').split('||').includes(old)) await Store.save('persisted_glaze_combos', { ...Store.editable(pc), glaze_names_raw: swap(pc.glaze_names_raw) });
+        }
+        setHiddenCombos(new Set([...hiddenCombos()].map(swap)));
+      } catch (err) { toast(`Renamed the glaze, but could not update some links: ${err.message}`, 6000); }
+      setTimeout(() => GlazesView.render(), 250);
+      return v;
+    },
+  });
+  // Combination: tên riêng (custom_name); để trống thì thẻ hiện chuỗi men.
+  bindQuickRename(box, {
+    sel: '.pj-card[data-combo] .pj-name', allowEmpty: true,
+    current: (el) => combinations(ctx).find((x) => x.key === el.closest('.pj-card').dataset.combo)?.name || '',
+    save: async (el, v) => {
+      const c = combinations(ctx).find((x) => x.key === el.closest('.pj-card').dataset.combo);
+      if (!c) return null;
+      const base = c.persisted ? Store.editable(c.persisted) : Records.persistedCombo({ glaze_names_raw: c.key });
+      await Store.save('persisted_glaze_combos', { ...base, custom_name: v });
+      setTimeout(() => GlazesView.render(), 250);
+      return null;
+    },
+  });
   box.querySelectorAll('[data-glaze]').forEach((card) => {
     // Bấm thẻ mở popup Edit Glaze (giống Clay); trang đầy đủ mở bằng nút trong popup hoặc menu "Open".
     const open = async () => { if (await LibrarySheets.editGlaze(ctx.glazesById[card.dataset.glaze])) GlazesView.render(); };
@@ -403,12 +443,13 @@ function openCombination(c) {
   }).join('');
   const colRows = c.collections.map((col) => {
     const n = c.items.filter((i) => i.collection_id === col.id).length;
+    const colPh = photoPath(displayPhoto(col, ctx.photosByCollection[col.id]));
     return `<button type="button" class="row cb-col" data-collection="${esc(col.id)}">
-      <span class="pj-thumb" style="width:48px;height:48px">${icon('stack', 16)}</span>
+      <span class="pj-thumb" style="width:48px;height:48px">${icon('stack', 16)}${colPh ? Images.tag(colPh) : ''}</span>
       <span class="grow" style="text-align:left"><strong>${esc(col.name || 'Untitled Collection')}</strong>
         <span class="caption">${esc(col.clay_body || '')}</span><span class="caption">${n} of ${col.quantity} items</span></span></button>`;
   }).join('');
-  const tileRows = c.tiles.map((t) => `<div class="row"><span class="grow"><strong>${esc(tileTitle(t))}</strong></span></div>`).join('');
+  const tileRows = c.tiles.map((t) => `<div class="row"><span class="pj-thumb" style="width:48px;height:48px">${icon('grid', 16)}${photoPath(tilePhotos(t, ctx)[0]) ? Images.tag(photoPath(tilePhotos(t, ctx)[0])) : ''}</span><span class="grow"><strong>${esc(tileTitle(t))}</strong></span></div>`).join('');
   openSheet({
     title: 'Combination Details', confirmLabel: 'Done', cancelLabel: 'Close', size: 'large',
     body: `
@@ -417,7 +458,7 @@ function openCombination(c) {
         <div class="group"><div class="row"><input class="row-input left" id="gc-name" placeholder="Name this combination…" value="${esc(c.name)}"></div></div></div>
       ${c.persisted?.is_imported ? `<div class="badge badge--terracotta">${icon('people', 11)}Shared with you</div>` : ''}
       <div class="section"><div class="section-title">Glaze Layers (in order)</div>
-        <div class="tags tags--inline">${c.names.map((n, i) => `<span class="tag"><span class="tag-num">#${i + 1}</span> ${esc(n)}</span>`).join('')}</div></div>
+        <div class="tags tags--inline">${c.names.map((n, i) => { const g = ctx.glazes.find((x) => x.name === n); return `<span class="tag">${g ? matThumb(glazeThumbCached(g, ctx), 'glaze', false) : ''}<span class="tag-num">#${i + 1}</span> ${esc(n)}</span>`; }).join('')}</div></div>
       ${c.projects.length ? `<div class="section"><div class="section-title">Projects (${c.projects.length})</div><div class="group">${projRows}</div></div>` : ''}
       ${c.collections.length ? `<div class="section"><div class="section-title">Collection Items</div><div class="group">${colRows}</div></div>` : ''}
       ${c.tiles.length ? `<div class="section"><div class="section-title">Test Tiles (${c.tiles.length})</div><div class="group">${tileRows}</div></div>` : ''}`,

@@ -365,3 +365,15 @@ label.row { cursor: pointer; }
 .xl-st--bad { color: var(--danger); }
 .xl-table.xl--errs tr.is-ok { display: none; }
 .xl-prog { margin-top: 8px; }
+
+/* Ảnh nhỏ cạnh đất/men trong hàng xem (2026-12-05) */
+.tt-val { display: inline-flex; align-items: center; gap: 8px; }
+.tt-val-thumb { display: inline-flex; }
+.ci-glaze .mat-thumb, .pd-row-v .mat-thumb, .ss-result-row .mat-thumb { vertical-align: middle; }
+.tag .mat-thumb { width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
+.pending-layer .mat-thumb { margin-right: 0; }
+
+/* Đổi tên nhanh trên thẻ (2026-12-05) */
+.qr-target { cursor: text; }
+.qr-target:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.qr-input { box-sizing: border-box; width: 100%; min-width: 0; padding: 3px 8px; border: 1.5px solid var(--cobalt); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; outline: none; }

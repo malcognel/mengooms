@@ -1,25 +1,26 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { Records } from '../data/records.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=f6aec67c04';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=f6aec67c04';
-import { matChip } from '../ui/mat-chips.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=f6aec67c04';
-import { segmented, bindSegmented } from '../ui/controls.js?v=f6aec67c04';
-import { openLightbox } from '../ui/lightbox.js?v=f6aec67c04';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
-import { emptyHtml } from './support.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=f6aec67c04';
-import { oneOf, text } from '../core/ai.js?v=f6aec67c04';
-import { duplicateTile } from './piece-actions.js?v=f6aec67c04';
-import { layoutFix } from '../ui/layout-pref.js?v=f6aec67c04';
+import { esc, fmtDate } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { Records } from '../data/records.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=94710ba50e';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=94710ba50e';
+import { matChip, matThumb } from '../ui/mat-chips.js?v=94710ba50e';
+import { bindQuickRename } from '../ui/quick-rename.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=94710ba50e';
+import { segmented, bindSegmented } from '../ui/controls.js?v=94710ba50e';
+import { openLightbox } from '../ui/lightbox.js?v=94710ba50e';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=94710ba50e';
+import { emptyHtml } from './support.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=94710ba50e';
+import { oneOf, text } from '../core/ai.js?v=94710ba50e';
+import { duplicateTile } from './piece-actions.js?v=94710ba50e';
+import { layoutFix } from '../ui/layout-pref.js?v=94710ba50e';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -337,6 +338,17 @@ export function bindTileList(host, ctx, { redraw, reload }) {
     };
     b.onkeydown = (e) => e.stopPropagation();
   });
+  bindQuickRename(host, {
+    sel: '.tt-title, .tt-row-title', allowEmpty: true,
+    current: (el) => find(el.closest('[data-tile]').dataset.tile)?.name || '',
+    save: async (el, v) => {
+      const t = find(el.closest('[data-tile]').dataset.tile);
+      await Store.save('test_tiles', { ...Store.editable(t), name: v });
+      t.name = v;
+      el.closest('[data-tile]').setAttribute('aria-label', tileTitle(t));
+      return tileTitle(t);
+    },
+  });
   host.querySelectorAll('[data-tile]').forEach((card) => {
     const open = () => { const t = find(card.dataset.tile); if (t) openTileDetail(t, ctx, reload, redraw); };
     card.onclick = (e) => { if (!e.target.closest('[data-tile-more]')) open(); };
@@ -348,8 +360,9 @@ export function bindTileList(host, ctx, { redraw, reload }) {
 export function openTileDetail(t, ctx, onChange, onFavorite) {
   const photos = tilePhotos(t, ctx);
   const layers = tileLayers(t);
-  const row = (label, value) => (value ? `<div class="row"><span class="row-label">${label}</span><span class="row-value tt-val">${esc(value)}</span></div>` : '');
-  const details = [row('Clay body', t.clay_body), row('Cone', t.cone_temp), row('Atmosphere', t.atmosphere), row('Fired', dateLabel(t))].join('');
+  const row = (label, value, lead = '') => (value ? `<div class="row"><span class="row-label">${label}</span><span class="row-value tt-val">${lead}${esc(value)}</span></div>` : '');
+  const clayRec = clayByName(t.clay_body, ctx);
+  const details = [row('Clay body', t.clay_body, clayRec || t.clay_body ? `<span class="tt-val-thumb">${matThumb(clayImage(clayRec, ctx), 'clay', false)}</span>` : ''), row('Cone', t.cone_temp), row('Atmosphere', t.atmosphere), row('Fired', dateLabel(t))].join('');
   openSheet({
     title: 'Test Tile', cancelLabel: 'Close', size: 'large',
     extraHeader: `<span class="tt-detail-actions">${favButton(t)}<button type="button" class="icon-link" id="tt-more" aria-label="Tile actions">${icon('ellipsisCircle', 22)}</button></span>`,
@@ -360,7 +373,8 @@ export function openTileDetail(t, ctx, onChange, onFavorite) {
       ${t.rating ? `<div class="tt-detail-rating">${stars(t.rating, 'lg')}</div>` : ''}
       ${layers.length ? `<div class="section"><div class="section-title">Glaze Layers</div><div class="group">${layers.map((l, i) => {
     const notes = (typeof l.notes === 'string' ? l.notes : '').trim();
-    const main = `<span class="tt-num">${i + 1}</span><span class="tt-layer-main"><strong>${esc(l.glaze_name || 'Glaze')}</strong><span>${esc([l.brand, layerDetail(l)].filter(Boolean).join(' · '))}</span>
+    const gz = glazeByRef(l.glaze_id, l.glaze_name, ctx);
+    const main = `<span class="tt-num">${i + 1}</span>${matThumb(gz ? glazeThumbCached(gz, ctx) : '', 'glaze')}<span class="tt-layer-main"><strong>${esc(l.glaze_name || 'Glaze')}</strong><span>${esc([l.brand, layerDetail(l)].filter(Boolean).join(' · '))}</span>
       ${notes ? `<span class="tt-layer-notes" data-first>${esc(notes.split('\n')[0])}</span><span class="tt-layer-notes" data-full hidden>${esc(notes)}</span>` : ''}</span>`;
     return notes
       ? `<button type="button" class="row tt-layer-toggle" data-layer-notes aria-expanded="false">${main}<span class="tt-layer-chev">${icon('chevronDown', 14)}</span></button>`
@@ -477,6 +491,7 @@ async function openTileForm({ ctx, tile, onSaved }) {
             ${(l.notes || '').trim() ? `<span class="tt-layer-notes">${esc(l.notes.trim().replace(/\s*\n\s*/g, ' '))}</span>` : ''}</span>
           ${n > 1 ? `<button type="button" class="icon-link muted" data-up="${i}" aria-label="Move layer up" ${i === 0 ? 'disabled' : ''}>${icon('chevronUp', 16)}</button>
           <button type="button" class="icon-link muted" data-down="${i}" aria-label="Move layer down" ${i === n - 1 ? 'disabled' : ''}>${icon('chevronDown', 16)}</button>` : ''}
+          <button type="button" class="icon-link muted" data-dup="${i}" aria-label="Duplicate layer ${i + 1}" title="Duplicate">${icon('copy', 18)}</button>
           <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit layer ${i + 1}">${icon('pencil', 18)}</button>
           <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove layer">${icon('xCircle', 20)}</button></div>`).join('')}</div>
           ${n > 1 ? '<div class="section-footer">First layer on the bottom, top coat last. Two or more layers also show under Combinations.</div>' : ''}`
@@ -551,6 +566,8 @@ async function openTileForm({ ctx, tile, onSaved }) {
     $('tt-add-glaze').onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true }); paint(); };
     root.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => removeListItem(st.layers, +b.dataset.rm, { what: 'glaze layer', after: paint }); });
     root.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = async () => { await LibrarySheets.glazeLayers({ glazes, pending: st.layers, forTile: true, editIndex: +b.dataset.edit }); paint(); }; });
+    // Nhân đôi lớp men ngay dưới lớp gốc (bản sao độc lập, sửa tiếp được).
+    root.querySelectorAll('[data-dup]').forEach((b) => { b.onclick = () => { const i = +b.dataset.dup, l = st.layers[i]; if (!l) return; st.layers.splice(i + 1, 0, { ...l, src: l.src ? { ...l.src, id: undefined } : undefined }); paint(); toast(`Layer ${i + 1} duplicated`); }; });
     const swap = (i, j) => { [st.layers[i], st.layers[j]] = [st.layers[j], st.layers[i]]; paint(); };
     root.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => { const i = +b.dataset.up; if (i > 0) swap(i - 1, i); }; });
     root.querySelectorAll('[data-down]').forEach((b) => { b.onclick = () => { const i = +b.dataset.down; if (i < st.layers.length - 1) swap(i, i + 1); }; });

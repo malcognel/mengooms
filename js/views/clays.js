@@ -1,22 +1,23 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=f6aec67c04';
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=f6aec67c04';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=f6aec67c04';
-import { Records } from '../data/records.js?v=f6aec67c04';
-import { Firing } from '../data/firing.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=f6aec67c04';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=f6aec67c04';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=f6aec67c04';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=f6aec67c04';
-import { duplicateClay } from './piece-actions.js?v=f6aec67c04';
+import { Money, Pack } from '../core/money.js?v=94710ba50e';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { bindQuickRename } from '../ui/quick-rename.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=94710ba50e';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=94710ba50e';
+import { Records } from '../data/records.js?v=94710ba50e';
+import { Firing } from '../data/firing.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=94710ba50e';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=94710ba50e';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=94710ba50e';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=94710ba50e';
+import { duplicateClay } from './piece-actions.js?v=94710ba50e';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -225,6 +226,25 @@ function draw() {
   };
   host.querySelector('#cl-q-clear').onclick = () => { state.search = ''; draw(); };
   host.querySelector('#cl-new').onclick = async () => { if (await LibrarySheets.newClay()) ClaysView.render(); };
+  bindQuickRename(host, {
+    sel: '.pj-name',
+    current: (el) => clays.find((c) => c.id === el.closest('.pj-card').dataset.id)?.name || '',
+    save: async (el, v) => {
+      const c = clays.find((x) => x.id === el.closest('.pj-card').dataset.id), old = c.name;
+      await Store.save('clays', { ...Store.editable(c), name: v });
+      c.name = v;
+      // Món, collection, test tile lưu đất theo tên chữ: đổi theo để ảnh nhỏ và lọc không hụt.
+      try {
+        for (const table of ['projects', 'collections', 'collection_items', 'test_tiles']) {
+          for (const r of (await Store.list(table).catch(() => [])).filter((x) => x.clay_body === old)) await Store.save(table, { ...Store.editable(r), clay_body: v });
+        }
+      } catch (err) { toast(`Renamed the clay, but could not update some pieces: ${err.message}`, 6000); }
+      // Giá đi theo tên mới (giống khi sửa trong popup Edit Clay).
+      const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === old);
+      if (cost) { await Store.save('material_costs', { ...Store.editable(cost), material_name: v }); cost.material_name = v; }
+      return v;
+    },
+  });
   host.querySelectorAll('.pj-card').forEach((el) => {
     const open = async () => { if (await editClay(clays.find((c) => c.id === el.dataset.id))) ClaysView.render(); };
     el.onclick = (e) => { if (!e.target.closest('[data-more]')) open(); };

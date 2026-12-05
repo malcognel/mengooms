@@ -1,26 +1,27 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { Prefs } from '../core/prefs.js?v=f6aec67c04';
-import { Records, uuid } from '../data/records.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { sortIndex } from '../data/derive.js?v=f6aec67c04';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { Prefs } from '../core/prefs.js?v=94710ba50e';
+import { Records, uuid } from '../data/records.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { sortIndex } from '../data/derive.js?v=94710ba50e';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { editPendingImage } from '../ui/photo-editor.js?v=f6aec67c04';
-import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=f6aec67c04';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=f6aec67c04';
-import { GlazeUsage } from '../data/glaze-usage.js?v=f6aec67c04';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=f6aec67c04';
-import { mount, loadingHtml, errorHtml } from './support.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
+} from '../data/constants.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=94710ba50e';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { editPendingImage } from '../ui/photo-editor.js?v=94710ba50e';
+import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=94710ba50e';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=94710ba50e';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=94710ba50e';
+import { GlazeUsage } from '../data/glaze-usage.js?v=94710ba50e';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=94710ba50e';
+import { mount, loadingHtml, errorHtml } from './support.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
@@ -467,9 +468,10 @@ function createForm(kind) {
       <div class="row-header"><span class="card-title">Glazes</span>
         <button type="button" class="link-btn link-btn--medium" id="pf-add-glaze">${icon('plusCircle', 16)}<span>Add Glaze</span></button></div>
       ${s.pending.length
-    ? s.pending.map((l, i) => `<div class="pending-layer"><span class="grow"><span class="pending-layer-name">${esc(l.glaze.name)}</span><span class="pending-layer-meta">${esc(l.method)} · ${esc(l.location)}</span></span>
+    ? s.pending.map((l, i) => `<div class="pending-layer">${glazeThumbSlot(l.glaze)}<span class="grow"><span class="pending-layer-name">${esc(l.glaze.name)}</span><span class="pending-layer-meta">${esc(l.method)} · ${esc(l.location)}</span></span>
         <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')
     : '<div class="caption">No glazes added yet</div>'}</div>`;
+    fillGlazeThumbs(box, [...(s.glazes || []), ...s.pending.map((l) => l.glaze)]);
     box.querySelector('#pf-add-glaze').onclick = async () => {
       await LibrarySheets.glazeLayers({ glazes: s.glazes, pending: s.pending });
       renderGlazes();

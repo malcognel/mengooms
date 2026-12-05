@@ -1,27 +1,27 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=f6aec67c04';
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { Records } from '../data/records.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=f6aec67c04';
+import { Pack } from '../core/money.js?v=94710ba50e';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { Records } from '../data/records.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=94710ba50e';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { glazePickerThumb } from '../ui/mat-chips.js?v=f6aec67c04';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=f6aec67c04';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=f6aec67c04';
-import { oneOf, text } from '../core/ai.js?v=f6aec67c04';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=f6aec67c04';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=f6aec67c04';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=f6aec67c04';
+} from '../data/constants.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=94710ba50e';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=94710ba50e';
+import { confirmRemove, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=94710ba50e';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=94710ba50e';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=94710ba50e';
+import { oneOf, text } from '../core/ai.js?v=94710ba50e';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=94710ba50e';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=94710ba50e';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=94710ba50e';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
@@ -395,7 +395,7 @@ export const LibrarySheets = {
           : `${l.method} · ${l.location}`);
         root.innerHTML = `
           ${pending.length && !editing ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${pending.map((l, i) => `
-            <div class="row"><span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(detail(l))}</span></span>
+            <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(detail(l))}</span></span>
             <button type="button" class="icon-link muted" data-edit="${i}" aria-label="Edit ${esc(l.glaze.name)}">${icon('pencil', 18)}</button>
             <button type="button" class="icon-link muted" data-rm="${i}" aria-label="Remove ${esc(l.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${pending.length && !editing ? 'Add Another Layer' : 'Glaze'}</div>
@@ -422,6 +422,7 @@ export const LibrarySheets = {
               ${st.glaze && !editing ? `<button type="button" class="link-btn link-btn--medium" id="gl-next-inline">${icon('plusCircle', 16)}<span>Add &amp; Next Layer</span></button>` : ''}
             </div></div>`;
 
+        fillGlazeThumbs(root, [...glazes, ...pending.map((l) => l.glaze)]);
         sheet.setConfirmEnabled(!!st.glaze);
         const nextBtn = sheet.el.querySelector('#gl-add-next');
         if (nextBtn) nextBtn.disabled = !st.glaze;

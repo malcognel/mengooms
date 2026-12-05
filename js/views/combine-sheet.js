@@ -1,14 +1,14 @@
 // Combine selected pieces into a new or existing collection. Photos are shared by storage path, not re-uploaded.
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { Records, uuid } from '../data/records.js?v=f6aec67c04';
-import { displayPhoto, projectStage, stageChip } from '../data/derive.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openSheet, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { segmented, bindSegmented, toggle } from '../ui/controls.js?v=f6aec67c04';
-import { deleteSilently } from './piece-actions.js?v=f6aec67c04';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { Records, uuid } from '../data/records.js?v=94710ba50e';
+import { displayPhoto, projectStage, stageChip } from '../data/derive.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { openSheet, toast } from '../ui/overlay.js?v=94710ba50e';
+import { segmented, bindSegmented, toggle } from '../ui/controls.js?v=94710ba50e';
+import { deleteSilently } from './piece-actions.js?v=94710ba50e';
 
 const pos = (v) => (v > 0 ? v : null);
 

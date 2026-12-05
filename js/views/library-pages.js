@@ -1,16 +1,18 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
-import { Pack } from '../core/money.js?v=f6aec67c04';
-import { Money } from '../core/money.js?v=f6aec67c04';
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { Records, uuid } from '../data/records.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=f6aec67c04';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=f6aec67c04';
+import { Pack } from '../core/money.js?v=94710ba50e';
+import { Money } from '../core/money.js?v=94710ba50e';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { Records, uuid } from '../data/records.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { matThumb } from '../ui/mat-chips.js?v=94710ba50e';
+import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=94710ba50e';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=94710ba50e';
 
 const go = (hash) => Router.navigate(hash);
 
@@ -131,12 +133,14 @@ export const ClayCostsView = (() => {
       <div class="page-header"><h1 class="page-title">Clay Costs</h1>
         <button type="button" class="btn btn-primary btn-sm" id="cc-add">${icon('plus', 14)} Cost</button></div>
       ${costs.length ? `<div class="group">${costs.map((c) => {
-    const linked = clays.some((x) => x.name === c.material_name);
-    return `<button type="button" class="row cc-row" data-id="${esc(c.id)}">
+    const clayRec = clays.find((x) => x.name === c.material_name);
+    const linked = !!clayRec;
+    return `<button type="button" class="row cc-row" data-id="${esc(c.id)}">${matThumb(clayRec ? clayRec.thumbnail_path || clayRec.image_path : '', 'clay')}
       <span class="grow" style="text-align:left"><strong>${esc(c.material_name)}</strong><span class="caption">Clay${linked ? ' · Linked to Clay Library' : ''}${Pack.describe(c) ? ` · ${esc(Pack.describe(c))}` : ''}</span></span>
       <span class="gd-amt">${Money.both(c.cost_per_unit)}/${esc(c.unit)}</span>${icon('chevronRight', 14)}</button>`;
   }).join('')}</div>` : emptyHtml({ icon: 'shapes', title: 'No Clay Costs', text: 'Add your clay costs to track cost per piece.' })}`;
     bindBack(host, go);
+    Images.hydrate(host);
     host.querySelector('#cc-add').onclick = () => sheet(null);
     host.querySelectorAll('.cc-row').forEach((b) => { b.onclick = () => sheet(costs.find((c) => c.id === b.dataset.id)); });
   };

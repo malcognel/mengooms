@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=f6aec67c04';
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { Records, uuid } from '../data/records.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
+import { Money } from '../core/money.js?v=94710ba50e';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { Records, uuid } from '../data/records.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=f6aec67c04';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=94710ba50e';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { glazePickerThumb } from '../ui/mat-chips.js?v=f6aec67c04';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { editPendingImage } from '../ui/photo-editor.js?v=f6aec67c04';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=f6aec67c04';
+} from '../data/constants.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=94710ba50e';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { editPendingImage } from '../ui/photo-editor.js?v=94710ba50e';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=94710ba50e';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=94710ba50e';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -247,7 +247,7 @@ export const StageSheets = {
         sections = kilnSection(st, libs, cfg, 'as');
       } else if (type === 'glazing') {
         sections = `${st.pending.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${st.pending.map((l, i) => `
-          <div class="row"><span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(l.method)} · ${esc(l.location)}</span></span>
+          <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(l.method)} · ${esc(l.location)}</span></span>
           <button type="button" class="icon-link muted" data-rm-layer="${i}" aria-label="Remove">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${st.pending.length ? 'Add Another Layer' : 'Glaze Application'}</div>
             ${layerFormHtml(st.layer, libs.glazes, { coneOf: project.cone_temp })}
@@ -258,7 +258,7 @@ export const StageSheets = {
           <div class="section"><div class="section-title">Final Color</div><div class="group group-pad">${colorPickerHtml(st.finalColor)}</div>
             <div class="section-footer">What color is the finished piece? This helps others find similar results.</div></div>
           ${apps.length ? `<div class="section"><div class="section-title">Glaze Notes</div><div class="group">${apps.map((a) => `
-            <div class="ss-result-row"><span class="caption"><strong>#${a.sequence} ${esc(glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</span>
+            <div class="ss-result-row"><span class="caption">${glazeThumbSlot(glazesById[a.glaze_id], false)} <strong>#${a.sequence} ${esc(glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</span>
             <input class="row-input left" data-result="${a.id}" placeholder="How did this glaze turn out?" value="${esc(st.results[a.id])}"></div>`).join('')}</div></div>` : ''}`;
       } else if (type === 'sale') {
         sections = `<div class="section"><div class="section-title">Sale Info</div><div class="group">
@@ -282,6 +282,7 @@ export const StageSheets = {
       $('as-notes').oninput = (e) => { st.notes = e.target.value; };
       if ($('as-price')) $('as-price').oninput = (e) => { st.salePrice = e.target.value; };
       bindKilnSection(r, st, libs, cfg, 'as', draw);
+      fillGlazeThumbs(r, libs.glazes);
       bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); }, () => st.photo);
       if (type === 'glazing') bindLayerForm(r, st.layer, libs.glazes, draw);
       r.querySelectorAll('[data-rm-layer]').forEach((b) => { b.onclick = () => removeListItem(st.pending, +b.dataset.rmLayer, { what: 'glaze layer', after: draw }); });
@@ -604,6 +605,7 @@ export const StageSheets = {
       if ($('ac-price')) $('ac-price').onchange = (e) => { st.price = e.target.value; draw(); };
       r.querySelectorAll('[data-price]').forEach((i) => { i.onchange = () => { st.prices[i.dataset.price] = i.value; draw(); }; });
       bindKilnSection(r, st, libs, cfg, 'ac', draw);
+      fillGlazeThumbs(r, libs.glazes);
       bindPhotoPicker(r, 'stage', (img) => { st.photo = img; draw(); }, () => st.photo);
       if (type === 'glazing') bindLayerForm(r, st.layer, libs.glazes, draw);
     };

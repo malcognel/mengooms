@@ -1,35 +1,36 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=f6aec67c04';
-import { esc } from '../core/dom.js?v=f6aec67c04';
-import { Store } from '../core/store.js?v=f6aec67c04';
-import { Router } from '../core/router.js?v=f6aec67c04';
-import { Images } from '../core/images.js?v=f6aec67c04';
-import { bindPasteImages } from '../ui/photo-tools.js?v=f6aec67c04';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=f6aec67c04';
-import { FORMING_METHODS } from '../data/constants.js?v=f6aec67c04';
-import { Records } from '../data/records.js?v=f6aec67c04';
-import { Library } from '../data/library.js?v=f6aec67c04';
-import { GlazeUsage } from '../data/glaze-usage.js?v=f6aec67c04';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=f6aec67c04';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=f6aec67c04';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=f6aec67c04';
+import { Money } from '../core/money.js?v=94710ba50e';
+import { esc } from '../core/dom.js?v=94710ba50e';
+import { Store } from '../core/store.js?v=94710ba50e';
+import { Router } from '../core/router.js?v=94710ba50e';
+import { Images } from '../core/images.js?v=94710ba50e';
+import { bindPasteImages } from '../ui/photo-tools.js?v=94710ba50e';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=94710ba50e';
+import { FORMING_METHODS } from '../data/constants.js?v=94710ba50e';
+import { Records } from '../data/records.js?v=94710ba50e';
+import { Library } from '../data/library.js?v=94710ba50e';
+import { GlazeUsage } from '../data/glaze-usage.js?v=94710ba50e';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=94710ba50e';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=94710ba50e';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=94710ba50e';
 import {
-  glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary,
-} from '../data/derive.js?v=f6aec67c04';
-import { icon } from '../ui/icons.js?v=f6aec67c04';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=f6aec67c04';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=f6aec67c04';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=f6aec67c04';
-import { openLightbox } from '../ui/lightbox.js?v=f6aec67c04';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=f6aec67c04';
-import { Crop } from '../ui/crop.js?v=f6aec67c04';
-import { mount, loadingHtml, errorHtml } from './support.js?v=f6aec67c04';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=f6aec67c04';
-import { LibrarySheets } from './library-sheets.js?v=f6aec67c04';
-import { deleteRecord } from './piece-actions.js?v=f6aec67c04';
+  glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary, clayImage, glazeThumbCached,
+} from '../data/derive.js?v=94710ba50e';
+import { matThumb } from '../ui/mat-chips.js?v=94710ba50e';
+import { icon } from '../ui/icons.js?v=94710ba50e';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=94710ba50e';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=94710ba50e';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=94710ba50e';
+import { openLightbox } from '../ui/lightbox.js?v=94710ba50e';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=94710ba50e';
+import { Crop } from '../ui/crop.js?v=94710ba50e';
+import { mount, loadingHtml, errorHtml } from './support.js?v=94710ba50e';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=94710ba50e';
+import { LibrarySheets } from './library-sheets.js?v=94710ba50e';
+import { deleteRecord } from './piece-actions.js?v=94710ba50e';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=f6aec67c04';
+} from './project-detail.js?v=94710ba50e';
 
 let host = null;
 let st = null;
@@ -218,7 +219,7 @@ function aboutHtml(sold) {
     const dims = !c.all_dimensions_same && multi ? '<span class="muted">Varies by item</span>' : esc(dimsText(c));
     return `<section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">ABOUT</span></div><div class="pd-card">
       ${row('FORM', byItem('form', esc(c.form)))}
-      ${row('CLAY BODY', byItem('clay_body', `${esc(c.clay_body || '—')}${clay?.brand ? ` <span class="muted">${esc(clay.brand)}</span>` : ''}`))}
+      ${row('CLAY BODY', byItem('clay_body', `${c.clay_body ? matThumb(clayImage(clay, st.ctx), 'clay', false) + ' ' : ''}${esc(c.clay_body || '—')}${clay?.brand ? ` <span class="muted">${esc(clay.brand)}</span>` : ''}`))}
       ${row('METHOD', byItem('forming_method', esc(c.forming_method)))}
       ${row('LOCATION', esc(c.location) || '—')}
       ${c.studio_name ? row('KILN', `${esc(c.studio_name)}${kiln ? ` <span class="muted">${esc(kiln.firing_cone_temp)}</span>` : ''}`) : row('CONE', esc(c.cone_temp))}
@@ -313,7 +314,7 @@ function itemsHtml() {
     : itemDims(i) ? row('DIMENSIONS', esc(itemDims(i))) : ''}
         ${i.sale_price ? row('SOLD FOR', Money.both(i.sale_price), 'sage') : ''}
         <div class="pd-label">GLAZES${!own.length && apps.length ? ' · shared' : ''}</div>
-        ${apps.map((a, n) => `<button type="button" class="ci-glaze" data-app="${a.id}">#${n + 1} <strong>${esc(st.ctx.glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</button>`).join('') || '<div class="caption">No glazes</div>'}
+        ${apps.map((a, n) => `<button type="button" class="ci-glaze" data-app="${a.id}">${st.ctx.glazesById[a.glaze_id] ? matThumb(glazeThumbCached(st.ctx.glazesById[a.glaze_id], st.ctx), 'glaze', false) + ' ' : ''}#${n + 1} <strong>${esc(st.ctx.glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</button>`).join('') || '<div class="caption">No glazes</div>'}
         <button type="button" class="link-btn link-btn--medium" data-itemglaze="${i.id}">${icon('plusCircle', 16)}<span>Add Glaze</span></button>
         <textarea class="textarea" data-inotes="${i.id}" placeholder="Notes for this item…">${esc(i.notes)}</textarea>
         ${st.editing ? `<button type="button" class="link-btn link-btn--danger" data-convert="${i.id}">Remove &amp; Convert to Project</button>` : ''}
