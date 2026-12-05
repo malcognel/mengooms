@@ -1,7 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=27fc2a3c5e';
-import { icon } from './icons.js?v=27fc2a3c5e';
-import { Images } from '../core/images.js?v=27fc2a3c5e';
+import { esc } from '../core/dom.js?v=bb3a2fa7dc';
+import { icon } from './icons.js?v=bb3a2fa7dc';
+import { Images } from '../core/images.js?v=bb3a2fa7dc';
 
 const sheets = [];
 let activeMenu = null;

@@ -1,6 +1,6 @@
 // Inline SVG icon set. Từ 2026-12-03 hầu hết icon lấy từ Phosphor (js/ui/icons-phosphor.js); bảng PATHS dưới đây chỉ còn dùng
 // cho icon không có trong Phosphor (apple, google) và làm dự phòng. Stroke icons inherit `currentColor`; filled ones use the card colour for the glyph.
-import { PHOSPHOR } from './icons-phosphor.js?v=27fc2a3c5e';
+import { PHOSPHOR } from './icons-phosphor.js?v=bb3a2fa7dc';
 const CUT = 'var(--surface)';
 
 const PATHS = {

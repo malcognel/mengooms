@@ -1,10 +1,10 @@
 // Giao diện Excel dùng chung cho các trang chính (2026-12-05): nút Excel, menu, xem trước khi nhập, bảng kết quả từng dòng.
 // Mọi thứ chạy trong máy: đọc file cậu chọn, tải file về qua hộp thoại của trình duyệt, không gửi đi đâu.
-import { esc } from '../core/dom.js?v=27fc2a3c5e';
-import { icon } from './icons.js?v=27fc2a3c5e';
-import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=27fc2a3c5e';
-import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=27fc2a3c5e';
-import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=27fc2a3c5e';
+import { esc } from '../core/dom.js?v=bb3a2fa7dc';
+import { icon } from './icons.js?v=bb3a2fa7dc';
+import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=bb3a2fa7dc';
+import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=bb3a2fa7dc';
+import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=bb3a2fa7dc';
 
 const MAX_FILE = 8 * 1024 * 1024;
 

@@ -1,10 +1,10 @@
 // Settings > Firing Costs (2026-12-03): giá nung thuê, chủ dự án tự cài số (js/data/firing-cost.js).
 // Gồm nung lẻ theo kích thước, giới hạn lò, charm theo số lượng, giá theo vỉ, thuê nguyên lò.
-import { esc } from '../core/dom.js?v=27fc2a3c5e';
-import { Money } from '../core/money.js?v=27fc2a3c5e';
-import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=27fc2a3c5e';
-import { openSheet, toast } from '../ui/overlay.js?v=27fc2a3c5e';
-import { toggle } from '../ui/controls.js?v=27fc2a3c5e';
+import { esc } from '../core/dom.js?v=bb3a2fa7dc';
+import { Money } from '../core/money.js?v=bb3a2fa7dc';
+import { FiringCost, DEFAULT_FIRING, DEFAULT_SHELVES } from '../data/firing-cost.js?v=bb3a2fa7dc';
+import { openSheet, toast } from '../ui/overlay.js?v=bb3a2fa7dc';
+import { toggle } from '../ui/controls.js?v=bb3a2fa7dc';
 
 // Nhóm ô số: [tiêu đề, [[khóa, nhãn, đơn vị]], chú thích]
 const SECTIONS = [
@@ -52,7 +52,7 @@ const num = (el, id) => Money.parse(el.querySelector(`#${id}`).value);
 
 /** Bộ quy tắc từ các ô đang gõ; ô không đọc được thì giữ số đã lưu. strict: trả null khi có ô sai. */
 function read(el, st, strict = false) {
-  const r = { ...FiringCost.rules(), outsideMaterials: st.outside };
+  const r = { ...FiringCost.rules(), outsideMaterials: st.outside, singleFire: st.single };
   for (const [k] of FIELDS) {
     const v = num(el, `fc-${k}`);
     if (Number.isFinite(v) && v >= 0) r[k] = v; else if (strict) return null;
@@ -78,7 +78,7 @@ function exampleHtml(r) {
   const shelf = FiringCost.collection(cups, 'shelf-same', false, r).find((l) => l.label === 'Glaze firing');
   const kiln = FiringCost.collection(cups, 'kiln-small', true, r).find((l) => l.label === 'Glaze firing');
   return `<div class="section"><div class="section-title">Example</div><div class="group">
-    ${tr('Cup 7 × 7 × 9 cm, bisque firing', cupB?.how, cupB?.amount)}
+    ${r.singleFire ? '' : tr('Cup 7 × 7 × 9 cm, bisque firing', cupB?.how, cupB?.amount)}
     ${tr('Cup 7 × 7 × 9 cm, glaze firing', cupG?.how, cupG?.amount)}
     ${tr('Charm 3 × 3 × 4 cm, glaze firing', charm?.how, charm?.amount)}
     ${tr('40 cups, full shelf same height', shelf?.detail || shelf?.hint, shelf?.amount)}
@@ -98,12 +98,12 @@ function shelfRowsHtml(shelves) {
 export function openFiringCosts() {
   return new Promise((resolve) => {
     const r = FiringCost.rules();
-    const st = { outside: r.outsideMaterials, rows: r.shelves.length };
+    const st = { outside: r.outsideMaterials, single: r.singleFire, rows: r.shelves.length };
     openSheet({
       title: 'Firing Costs', confirmLabel: 'Save', size: 'large',
       body: `${SECTIONS.map(([title, fields, foot], n) => `<div class="section"><div class="section-title">${esc(title)}</div><div class="group">
           ${fields.map((f) => rowHtml(f, r)).join('')}
-          ${n === 0 ? `<div class="row"><span class="grow"><span>I use materials bought elsewhere</span><span class="caption">Adds the extra % above to every firing; shelf prices are then not used</span></span>${toggle('fc-outside', st.outside)}</div>` : ''}
+          ${n === 0 ? `<div class="row"><span class="grow"><span>Single firing (glaze only)</span><span class="caption">Some kilns fire the glaze straight onto raw clay: MATERIAL COST then has no bisque firing line</span></span>${toggle('fc-single', st.single)}</div><div class="row"><span class="grow"><span>I use materials bought elsewhere</span><span class="caption">Adds the extra % above to every firing; shelf prices are then not used</span></span>${toggle('fc-outside', st.outside)}</div>` : ''}
         </div><div class="section-footer">${esc(foot)}</div></div>`).join('')}
         <div class="section"><div class="section-title">Shelf prices (same height)</div>
           <div class="group" id="fc-shelves">${shelfRowsHtml(r.shelves)}</div>
@@ -117,6 +117,7 @@ export function openFiringCosts() {
         const ex = el.querySelector('#fc-example');
         const redo = () => { ex.innerHTML = exampleHtml(read(el, st)); };
         el.addEventListener('input', (e) => { if (e.target.closest?.('.gr-num')) redo(); });
+        el.querySelector('#fc-single').onchange = (e) => { st.single = e.target.checked; redo(); };
         el.querySelector('#fc-outside').onchange = (e) => { st.outside = e.target.checked; redo(); };
         el.querySelector('#fc-reset').onclick = () => {
           for (const [k, , unit] of FIELDS) el.querySelector(`#fc-${k}`).value = unit === '₫' ? DEFAULT_FIRING[k].toLocaleString('vi-VN') : DEFAULT_FIRING[k];
@@ -125,6 +126,9 @@ export function openFiringCosts() {
           const t = el.querySelector('#fc-outside');
           t.checked = DEFAULT_FIRING.outsideMaterials;
           st.outside = t.checked;
+          const sg = el.querySelector('#fc-single');
+          sg.checked = DEFAULT_FIRING.singleFire;
+          st.single = sg.checked;
           redo();
           toast('Defaults filled in. Press Save to keep them.');
         };

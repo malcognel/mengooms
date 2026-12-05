@@ -3,10 +3,10 @@
 //   - xóa ảnh luôn hỏi xác nhận và có thanh "Undo" vài giây;
 //   - nút X nhỏ ở góc ô ảnh.
 // sort_order là mili giây kiểu thời gian. Ảnh chưa có sort_order dùng thời gian chụp, nên ảnh mới thêm luôn nằm cuối.
-import { Store } from '../core/store.js?v=27fc2a3c5e';
-import { photoKey, byPhotoOrder } from '../data/derive.js?v=27fc2a3c5e';
-import { icon } from './icons.js?v=27fc2a3c5e';
-import { confirmDialog, toast } from './overlay.js?v=27fc2a3c5e';
+import { Store } from '../core/store.js?v=bb3a2fa7dc';
+import { photoKey, byPhotoOrder } from '../data/derive.js?v=bb3a2fa7dc';
+import { icon } from './icons.js?v=bb3a2fa7dc';
+import { confirmDialog, toast } from './overlay.js?v=bb3a2fa7dc';
 
 export { photoKey, byPhotoOrder };
 

@@ -13,7 +13,7 @@
 //   shelf-same  đủ vỉ, cao tương đồng: số vỉ × giá vỉ theo món cao nhất (bảng shelves; chỉ khi dùng nguyên liệu của tiệm).
 //               Số vỉ = tổng diện tích đáy (D × R) ÷ diện tích vỉ (49 × 52 cm), làm tròn lên.
 //   kiln-small, kiln-large  thuê nguyên lò, giảm % khi tự xếp lò (firing_self_load).
-import { Prefs } from '../core/prefs.js?v=27fc2a3c5e';
+import { Prefs } from '../core/prefs.js?v=bb3a2fa7dc';
 
 const KEY = 'firingCostRules';
 
@@ -29,7 +29,7 @@ export const DEFAULT_SHELVES = [
 
 export const DEFAULT_FIRING = {
   bisque: 65, glaze: 65, minPerPiece: 20000, minHeight: 5, shortHeight: 4, roundTo: 1000,
-  outsideMaterials: false, outsidePct: 15, smallMax: 5, smallPrice: 7000, maxSize: 35, maxWeight: 4,
+  singleFire: false, outsideMaterials: false, outsidePct: 15, smallMax: 5, smallPrice: 7000, maxSize: 35, maxWeight: 4,
   bulkMin: 20, bulkMax: 50, bulkPrice: 6000, bulkSurcharge: 70000,
   shelfFactor: 55, shelfL: 49, shelfW: 52,
   kilnSmallPrice: 1500000, kilnSmallSelf: 5, kilnSmallL: 35, kilnSmallW: 35, kilnSmallH: 45,
@@ -103,7 +103,7 @@ export const FiringCost = {
    * Trả null khi hệ số của lần nung là 0, { amount: null } khi thiếu kích thước, còn lại { amount, how, warn, small }.
    */
   quote(piece, which, rules = this.rules(), coef = rules[which]) {
-    if (!(rules[which] > 0)) return null;
+    if (!(rules[which] > 0) || (which === 'bisque' && rules.singleFire)) return null; // singleFire: chỉ nung men một lần, không có nung mộc
     const d = this.dims(piece);
     if (!d) return { amount: null, how: '', warn: '', small: false };
     const warn = this.warnings(piece, rules, d);
@@ -129,7 +129,7 @@ export const FiringCost = {
     const m = shopOnly ? 'piece' : mode;
     const note = shopOnly ? 'Shelf prices are only for the shop\'s materials: priced per piece' : '';
     for (const [which, name] of FIRINGS) {
-      if (!(rules[which] > 0)) continue;
+      if (!(rules[which] > 0) || (which === 'bisque' && rules.singleFire)) continue;
       const withDims = pieces.map((x) => ({ ...x, d: this.dims(x.piece) }));
       const missing = withDims.filter((x) => !x.d).map((x) => x.n);
       const ok = withDims.filter((x) => x.d);
