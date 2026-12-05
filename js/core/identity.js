@@ -1,6 +1,6 @@
 // Community and studio identity. The id is the account id, so web and phone are the same person.
-import { rest, setAppUserId } from './http.js?v=e323606318';
-import { Auth } from './auth.js?v=e323606318';
+import { rest, setAppUserId } from './http.js?v=2c846fbbac';
+import { Auth } from './auth.js?v=2c846fbbac';
 
 const KEY = 'pp_identity';
 

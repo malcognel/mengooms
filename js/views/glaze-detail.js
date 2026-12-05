@@ -1,27 +1,28 @@
 // Glaze detail: header and edit mode, recipe, results photos, test tiles, notes, analytics and usage history.
-import { esc, fmtDate } from '../core/dom.js?v=e323606318';
-import { Store } from '../core/store.js?v=e323606318';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=e323606318';
-import { Router } from '../core/router.js?v=e323606318';
-import { Images } from '../core/images.js?v=e323606318';
-import { Records } from '../data/records.js?v=e323606318';
-import { Library } from '../data/library.js?v=e323606318';
+import { esc, fmtDate } from '../core/dom.js?v=2c846fbbac';
+import { Store } from '../core/store.js?v=2c846fbbac';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=2c846fbbac';
+import { Router } from '../core/router.js?v=2c846fbbac';
+import { Images } from '../core/images.js?v=2c846fbbac';
+import { Records } from '../data/records.js?v=2c846fbbac';
+import { Library } from '../data/library.js?v=2c846fbbac';
 import {
   glazeContext, glazeImage, glazeTags, applicationSummary, displayPhoto, latestPhoto, photoPath, time,
   tilesForGlaze, tileTitle, tilePhotos,
-} from '../data/derive.js?v=e323606318';
-import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=e323606318';
-import { icon } from '../ui/icons.js?v=e323606318';
-import { Money, Pack } from '../core/money.js?v=e323606318';
-import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=e323606318';
-import { editPendingImage } from '../ui/photo-editor.js?v=e323606318';
-import { openLightbox } from '../ui/lightbox.js?v=e323606318';
-import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=e323606318';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=e323606318';
-import { openTileDetail } from './test-tiles.js?v=e323606318';
-import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=e323606318';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=e323606318';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=e323606318';
+} from '../data/derive.js?v=2c846fbbac';
+import { CONES, GLAZE_METHODS, RECIPE_UNITS, MATERIAL_CATEGORIES, DEFAULT_MATERIALS } from '../data/constants.js?v=2c846fbbac';
+import { icon } from '../ui/icons.js?v=2c846fbbac';
+import { methodPrefix } from '../ui/method-icons.js?v=2c846fbbac';
+import { Money, Pack } from '../core/money.js?v=2c846fbbac';
+import { openSheet, openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=2c846fbbac';
+import { editPendingImage } from '../ui/photo-editor.js?v=2c846fbbac';
+import { openLightbox } from '../ui/lightbox.js?v=2c846fbbac';
+import { suppliersHtml, suppliersView, bindSuppliers, loadSuppliers, cleanSuppliers, glazeCostPatch, legacyRow } from '../ui/suppliers.js?v=2c846fbbac';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=2c846fbbac';
+import { openTileDetail } from './test-tiles.js?v=2c846fbbac';
+import { askRemovePhoto, undoToast, confirmRemove, bindPasteImages } from '../ui/photo-tools.js?v=2c846fbbac';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, albumPaths } from '../ui/album.js?v=2c846fbbac';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2c846fbbac';
 
 const GRAMS = { g: 1, kg: 1000, lb: 453.592, oz: 28.3495, 'wt%': 1 };
 const toGrams = (c) => (Number(c.amount) || 0) * (GRAMS[c.unit] || 1);
@@ -183,7 +184,7 @@ function usageHtml(apps) {
     return `<div class="gd-use">
       <button type="button" class="gd-use-head" data-expand="${a.id}" aria-expanded="${open}">
         <span class="pj-thumb" style="width:44px;height:44px">${icon('cup', 16)}${latest ? Images.tag(photoPath(latest)) : ''}</span>
-        <span class="pj-main"><span class="pj-name">${esc(p?.name || 'Untitled')}</span><span class="pj-sub">${esc(applicationSummary(a))}</span>
+        <span class="pj-main"><span class="pj-name">${esc(p?.name || 'Untitled')}</span><span class="pj-sub">${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</span>
           ${a.result ? `<span class="gd-use-result">&#9733; ${esc(a.result)}</span>` : ''}</span>
         <span class="pj-sub">${fmtDate(a.created_at)}</span>
       </button>

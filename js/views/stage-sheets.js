@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=e323606318';
-import { esc } from '../core/dom.js?v=e323606318';
-import { Store } from '../core/store.js?v=e323606318';
-import { Images } from '../core/images.js?v=e323606318';
-import { Records, uuid } from '../data/records.js?v=e323606318';
-import { Library } from '../data/library.js?v=e323606318';
+import { Money } from '../core/money.js?v=2c846fbbac';
+import { esc } from '../core/dom.js?v=2c846fbbac';
+import { Store } from '../core/store.js?v=2c846fbbac';
+import { Images } from '../core/images.js?v=2c846fbbac';
+import { Records, uuid } from '../data/records.js?v=2c846fbbac';
+import { Library } from '../data/library.js?v=2c846fbbac';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=e323606318';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=2c846fbbac';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=e323606318';
-import { icon } from '../ui/icons.js?v=e323606318';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=e323606318';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=e323606318';
-import { editPendingImage } from '../ui/photo-editor.js?v=e323606318';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=e323606318';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=e323606318';
-import { LibrarySheets } from './library-sheets.js?v=e323606318';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=e323606318';
+} from '../data/constants.js?v=2c846fbbac';
+import { icon } from '../ui/icons.js?v=2c846fbbac';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=2c846fbbac';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=2c846fbbac';
+import { editPendingImage } from '../ui/photo-editor.js?v=2c846fbbac';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=2c846fbbac';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=2c846fbbac';
+import { LibrarySheets } from './library-sheets.js?v=2c846fbbac';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=2c846fbbac';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -247,7 +247,7 @@ export const StageSheets = {
         sections = kilnSection(st, libs, cfg, 'as');
       } else if (type === 'glazing') {
         sections = `${st.pending.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${st.pending.map((l, i) => `
-          <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${esc(l.method)} · ${esc(l.location)}</span></span>
+          <div class="row">${glazeThumbSlot(l.glaze)}<span class="added-layer"><strong>${esc(l.glaze.name)}</strong><span>${methodPrefix(l.method)}${esc(l.method)} · ${esc(l.location)}</span></span>
           <button type="button" class="icon-link muted" data-rm-layer="${i}" aria-label="Remove">${icon('xCircle', 20)}</button></div>`).join('')}</div></div>` : ''}
           <div class="section"><div class="section-title">${st.pending.length ? 'Add Another Layer' : 'Glaze Application'}</div>
             ${layerFormHtml(st.layer, libs.glazes, { coneOf: project.cone_temp })}
@@ -258,7 +258,7 @@ export const StageSheets = {
           <div class="section"><div class="section-title">Final Color</div><div class="group group-pad">${colorPickerHtml(st.finalColor)}</div>
             <div class="section-footer">What color is the finished piece? This helps others find similar results.</div></div>
           ${apps.length ? `<div class="section"><div class="section-title">Glaze Notes</div><div class="group">${apps.map((a) => `
-            <div class="ss-result-row"><span class="caption">${glazeThumbSlot(glazesById[a.glaze_id], false)} <strong>#${a.sequence} ${esc(glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${esc(applicationSummary(a))}</span>
+            <div class="ss-result-row"><span class="caption">${glazeThumbSlot(glazesById[a.glaze_id], false)} <strong>#${a.sequence} ${esc(glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</span>
             <input class="row-input left" data-result="${a.id}" placeholder="How did this glaze turn out?" value="${esc(st.results[a.id])}"></div>`).join('')}</div></div>` : ''}`;
       } else if (type === 'sale') {
         sections = `<div class="section"><div class="section-title">Sale Info</div><div class="group">
