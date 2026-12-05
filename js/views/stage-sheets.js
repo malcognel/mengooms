@@ -1,23 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=871c6ddef1';
-import { esc } from '../core/dom.js?v=871c6ddef1';
-import { Store } from '../core/store.js?v=871c6ddef1';
-import { Images } from '../core/images.js?v=871c6ddef1';
-import { Records, uuid } from '../data/records.js?v=871c6ddef1';
-import { Library } from '../data/library.js?v=871c6ddef1';
+import { Money } from '../core/money.js?v=537288a83b';
+import { esc } from '../core/dom.js?v=537288a83b';
+import { Store } from '../core/store.js?v=537288a83b';
+import { Images } from '../core/images.js?v=537288a83b';
+import { Records, uuid } from '../data/records.js?v=537288a83b';
+import { Library } from '../data/library.js?v=537288a83b';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=871c6ddef1';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=537288a83b';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=871c6ddef1';
-import { icon } from '../ui/icons.js?v=871c6ddef1';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=871c6ddef1';
-import { editPendingImage } from '../ui/photo-editor.js?v=871c6ddef1';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=871c6ddef1';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=871c6ddef1';
-import { LibrarySheets } from './library-sheets.js?v=871c6ddef1';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=871c6ddef1';
+} from '../data/constants.js?v=537288a83b';
+import { icon } from '../ui/icons.js?v=537288a83b';
+import { glazePickerThumb } from '../ui/mat-chips.js?v=537288a83b';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=537288a83b';
+import { editPendingImage } from '../ui/photo-editor.js?v=537288a83b';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=537288a83b';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=537288a83b';
+import { LibrarySheets } from './library-sheets.js?v=537288a83b';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=537288a83b';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -137,6 +138,7 @@ function bindLayerForm(root, L, glazes, rerender) {
   bindStepper(root, 'ss-dip', 1, 60, (v) => { L.dip = v; rerender(); });
   bindCoats(root, 'ss-coats', L.coats, (v) => { L.coats = v; rerender(); });
   const pick = root.querySelector('[data-act="pick-glaze"]');
+  glazePickerThumb(pick, L.glaze);
   if (pick) pick.onclick = async () => { const th = await glazeThumbs(glazes).catch(() => ({})); if (!pick.isConnected) return; openMenu(pick, [{ items: glazes.map((g) => ({
     label: g.name, sublabel: g.brand || '', thumb: th[g.id] || '', selected: L.glaze?.id === g.id, onSelect: () => { L.glaze = g; rerender(); },
   })) }]); };
