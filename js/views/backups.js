@@ -1,15 +1,15 @@
 // Backup history: a snapshot of the account's data is saved a few seconds after every change.
 // Restore a snapshot, back up now, download a file, or restore from a file.
 // `#backups` is your own history; `#backups/<id>` is another account's (administrators only).
-import { esc, fmtDateTime } from '../core/dom.js?v=02e8f0356b';
-import { Auth } from '../core/auth.js?v=02e8f0356b';
-import { Router } from '../core/router.js?v=02e8f0356b';
-import { server } from '../mock/server.js?v=02e8f0356b';
-import { icon } from '../ui/icons.js?v=02e8f0356b';
-import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=02e8f0356b';
-import { FolderBackup } from '../core/folder-backup.js?v=02e8f0356b';
-import { DriveSync } from '../core/drive-sync.js?v=02e8f0356b';
-import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=02e8f0356b';
+import { esc, fmtDateTime } from '../core/dom.js?v=016fd34d00';
+import { Auth } from '../core/auth.js?v=016fd34d00';
+import { Router } from '../core/router.js?v=016fd34d00';
+import { server } from '../mock/server.js?v=016fd34d00';
+import { icon } from '../ui/icons.js?v=016fd34d00';
+import { openMenu, closeMenu, confirmDialog, toast } from '../ui/overlay.js?v=016fd34d00';
+import { FolderBackup } from '../core/folder-backup.js?v=016fd34d00';
+import { DriveSync } from '../core/drive-sync.js?v=016fd34d00';
+import { mount, loadingHtml, errorHtml, backHeader, bindBack } from './support.js?v=016fd34d00';
 
 const REASONS = { auto: 'Automatic', manual: 'Manual', 'before restore': 'Before a restore', 'before import': 'Before a file import' };
 const POLL_MS = 5000;

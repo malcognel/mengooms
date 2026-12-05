@@ -158,6 +158,7 @@ button.badge:not(:disabled) { cursor: pointer; }
 .ga-wrap { position: relative; display: flex; flex-direction: column; }
 .ga-wrap > .ga-card { flex: 1; }
 .ga-wrap .ga-head { padding-right: 28px; }
+.ga-date { margin-top: auto; padding-top: 4px; font-size: 11px; color: var(--text-3); }
 .ga-del { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: var(--text-3); }
 .ga-del:hover { color: var(--danger); background: var(--fill); }
 .ga-card:hover { box-shadow: var(--shadow-md); }

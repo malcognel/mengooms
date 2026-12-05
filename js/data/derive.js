@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=02e8f0356b';
-import { esc } from '../core/dom.js?v=02e8f0356b';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=02e8f0356b';
+import { Store } from '../core/store.js?v=016fd34d00';
+import { esc } from '../core/dom.js?v=016fd34d00';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=016fd34d00';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 

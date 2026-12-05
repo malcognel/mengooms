@@ -1,24 +1,24 @@
 // Stage and glaze sheets: Next Step (piece and collection), Add Glaze, Edit Glaze, Add Stage.
 // Shelf choice is a plain text field until the Studio feature exists.
-import { Money } from '../core/money.js?v=02e8f0356b';
-import { esc } from '../core/dom.js?v=02e8f0356b';
-import { Store } from '../core/store.js?v=02e8f0356b';
-import { Images } from '../core/images.js?v=02e8f0356b';
-import { Records, uuid } from '../data/records.js?v=02e8f0356b';
-import { Library } from '../data/library.js?v=02e8f0356b';
+import { Money } from '../core/money.js?v=016fd34d00';
+import { esc } from '../core/dom.js?v=016fd34d00';
+import { Store } from '../core/store.js?v=016fd34d00';
+import { Images } from '../core/images.js?v=016fd34d00';
+import { Records, uuid } from '../data/records.js?v=016fd34d00';
+import { Library } from '../data/library.js?v=016fd34d00';
 import { projectStage, nextStage, sortIndex, stageChip, applicationSummary, indexBy, glazeThumbs,
-  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=02e8f0356b';
+  glazeContext, tileLayers, tileTitle, tilePhotos, photoPath, time } from '../data/derive.js?v=016fd34d00';
 import {
   CONES, KILN_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, POTTERY_COLORS, glazeLocationOptions,
-} from '../data/constants.js?v=02e8f0356b';
-import { icon } from '../ui/icons.js?v=02e8f0356b';
-import { glazePickerThumb } from '../ui/mat-chips.js?v=02e8f0356b';
-import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=02e8f0356b';
-import { editPendingImage } from '../ui/photo-editor.js?v=02e8f0356b';
-import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=02e8f0356b';
-import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=02e8f0356b';
-import { LibrarySheets } from './library-sheets.js?v=02e8f0356b';
-import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=02e8f0356b';
+} from '../data/constants.js?v=016fd34d00';
+import { icon } from '../ui/icons.js?v=016fd34d00';
+import { glazePickerThumb } from '../ui/mat-chips.js?v=016fd34d00';
+import { openSheet, openMenu, alertDialog, toast } from '../ui/overlay.js?v=016fd34d00';
+import { editPendingImage } from '../ui/photo-editor.js?v=016fd34d00';
+import { confirmRemove, removeListItem, askRemovePhoto, undoToast, bindPasteImages } from '../ui/photo-tools.js?v=016fd34d00';
+import { toggle, stepper, bindStepper, coatsRows, bindCoats } from '../ui/controls.js?v=016fd34d00';
+import { LibrarySheets } from './library-sheets.js?v=016fd34d00';
+import { methodCardsHtml, bindMethodCards } from '../ui/method-icons.js?v=016fd34d00';
 
 // ---------- Shared pieces ----------
 async function loadLibs() {
@@ -346,6 +346,7 @@ export const StageSheets = {
       }
     };
     let skippedNote = '';
+    let deleting = false;
     let seq = maxSeq(apps);
     let sheet;
     const draw = () => {
@@ -355,7 +356,8 @@ export const StageSheets = {
         ${addedLayers.length ? `<div class="section"><div class="section-title">Added Glazes</div><div class="group">${addedLayers.map((a) => `
           <div class="row"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(thumbs[a.glaze.id] || '')}</span>
             <span class="added-layer"><strong>#${a.seq} ${esc(a.glaze.name)}</strong><span>${esc(a.detail)}</span></span>
-            <button type="button" class="icon-link muted" data-edit-added="${a.id}" aria-label="Edit ${esc(a.glaze.name)}">${icon('pencil', 18)}</button></div>`).join('')}</div>
+            <button type="button" class="icon-link muted" data-edit-added="${a.id}" aria-label="Edit ${esc(a.glaze.name)}">${icon('pencil', 18)}</button>
+            <button type="button" class="icon-link muted" data-del-added="${a.id}" aria-label="Remove ${esc(a.glaze.name)}">${icon('xCircle', 20)}</button></div>`).join('')}</div>
           </div><div class="section-title">Add Another Layer</div>` : ''}
         ${skippedNote ? `<div class="ss-note ss-note--warn">${icon('info', 14)}<span>${esc(skippedNote)}</span></div>` : ''}
         ${layerFormHtml(L, libs.glazes, { coneOf: project.cone_temp, withResult: true, photoLabel: 'Result Photo' })}
@@ -367,6 +369,32 @@ export const StageSheets = {
           const redraw = () => refreshAdded().then(draw).catch((e) => toast(`Could not refresh: ${e.message}`, 5000));
           const rec = await Store.get('glaze_applications', b.dataset.editAdded);
           if (rec) StageSheets.editGlaze(rec, redraw); else { toast('This layer no longer exists.'); redraw(); }
+        };
+      });
+      r.querySelectorAll('[data-del-added]').forEach((b) => {
+        b.onclick = async () => {
+          const item = addedLayers.find((x) => x.id === b.dataset.delAdded);
+          if (!item || !(await confirmRemove('Remove glaze layer?', `${item.glaze.name} (layer #${item.seq}) and its result photos will be removed from this piece.`, 'Remove'))) return;
+          if (deleting) return;
+          deleting = true;
+          try {
+            const shots = (await Store.list('photos')).filter((p) => p.glaze_application_id === item.id);
+            await Store.remove('glaze_applications', item.id);
+            for (const p of shots) await Store.remove('photos', p.id);
+            await refreshAdded();
+            draw();
+            undoToast('Glaze layer removed', async () => {
+              await Store.restore('glaze_applications', item.id);
+              for (const p of shots) await Store.restore('photos', p.id);
+              await refreshAdded().catch(() => {});
+              addedLayers.push(item);
+              addedLayers.sort((a, b2) => a.seq - b2.seq);
+              if (sheet.el.isConnected) draw(); else onDone?.(); // sheet đã đóng thì tải lại màn hình cha
+            });
+          } catch (e) {
+            toast(`Could not remove: ${e.message}`, 5000);
+            await refreshAdded().then(draw).catch(() => {});
+          } finally { deleting = false; }
         };
       });
       const imp = r.querySelector('#ag-import');
@@ -382,7 +410,7 @@ export const StageSheets = {
       });
       sheet.setConfirmEnabled(!!L.glaze);
       sheet.el.querySelector('#ag-next').disabled = !L.glaze;
-      sheet.setCancelLabel(added ? 'Skip' : 'Cancel');
+      sheet.setCancelLabel(added && addedLayers.length ? 'Skip' : 'Cancel');
     };
     const saveLayer = async (Lx) => {
       const rec = layerRecord(Lx, { project_id: project.id }, ++seq);
