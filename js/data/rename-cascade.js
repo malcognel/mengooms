@@ -1,5 +1,5 @@
 // Đổi tên đất hoặc men thì cập nhật các chỗ lưu theo tên chữ (2026-12-05). Dùng chung cho popup Edit, trang chi tiết men và đổi tên nhanh trên thẻ.
-import { Store } from '../core/store.js?v=c5a22cae2c';
+import { Store } from '../core/store.js?v=4f2cc08c2a';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids'; // cùng khóa với danh sách combination đã ẩn ở js/views/glazes.js
 

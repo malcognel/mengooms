@@ -1,24 +1,24 @@
 // Popup sửa nhanh món/collection mở khi bấm thẻ ở My Pieces (2026-12-05).
 // Món: tên, form, đất, method, vị trí, cân nặng, kích thước, độ dày, quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm), ghi chú.
 // Collection: các trường chung (kích thước, men theo từng item nằm ở trang chi tiết qua "Open full page").
-import { esc } from '../core/dom.js?v=c5a22cae2c';
-import { Store } from '../core/store.js?v=c5a22cae2c';
-import { Router } from '../core/router.js?v=c5a22cae2c';
-import { FORMING_METHODS } from '../data/constants.js?v=c5a22cae2c';
-import { Library } from '../data/library.js?v=c5a22cae2c';
-import { Records } from '../data/records.js?v=c5a22cae2c';
-import { applicationSummary, glazeThumbCached } from '../data/derive.js?v=c5a22cae2c';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=c5a22cae2c';
-import { icon } from '../ui/icons.js?v=c5a22cae2c';
-import { openMenu, openSheet, toast } from '../ui/overlay.js?v=c5a22cae2c';
-import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=c5a22cae2c';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=c5a22cae2c';
-import { matThumb } from '../ui/mat-chips.js?v=c5a22cae2c';
-import { methodPrefix } from '../ui/method-icons.js?v=c5a22cae2c';
-import { enableDragSort } from '../ui/photo-tools.js?v=c5a22cae2c';
-import { GlazeUsage } from '../data/glaze-usage.js?v=c5a22cae2c';
-import { StageSheets } from './stage-sheets.js?v=c5a22cae2c';
-import { deleteGlazeApp, convertWeight } from './project-detail.js?v=c5a22cae2c';
+import { esc } from '../core/dom.js?v=4f2cc08c2a';
+import { Store } from '../core/store.js?v=4f2cc08c2a';
+import { Router } from '../core/router.js?v=4f2cc08c2a';
+import { FORMING_METHODS } from '../data/constants.js?v=4f2cc08c2a';
+import { Library } from '../data/library.js?v=4f2cc08c2a';
+import { Records } from '../data/records.js?v=4f2cc08c2a';
+import { applicationSummary, glazeThumbs } from '../data/derive.js?v=4f2cc08c2a';
+import { Images } from '../core/images.js?v=4f2cc08c2a';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=4f2cc08c2a';
+import { icon } from '../ui/icons.js?v=4f2cc08c2a';
+import { openMenu, openSheet, toast } from '../ui/overlay.js?v=4f2cc08c2a';
+import { segmented, bindSegmented, num, fmtNum } from '../ui/controls.js?v=4f2cc08c2a';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=4f2cc08c2a';
+import { methodPrefix } from '../ui/method-icons.js?v=4f2cc08c2a';
+import { enableDragSort } from '../ui/photo-tools.js?v=4f2cc08c2a';
+import { GlazeUsage } from '../data/glaze-usage.js?v=4f2cc08c2a';
+import { StageSheets } from './stage-sheets.js?v=4f2cc08c2a';
+import { deleteGlazeApp, convertWeight } from './project-detail.js?v=4f2cc08c2a';
 
 let opening = false;
 
@@ -30,6 +30,7 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
   const isProject = kind === 'project';
   const d = { ...rec, forming_method: rec.forming_method || '', weight_unit: rec.weight_unit || 'lb', dim_unit: rec.dim_unit || 'in' };
   let methodChanged = false;
+  let thumbs = {}; // ảnh nhỏ men: glazeThumbs đọc từ DB, nạp lại sau mỗi lần đổi danh sách men
   let sheet = null;
   const page = `${isProject ? '#project/' : '#collection/'}${rec.id}`;
   const apps = () => [...(getCtx().appsByProject?.[rec.id] || [])].sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
@@ -59,9 +60,7 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
     return `<div><span class="field-label">GLAZES</span>
       ${list.length ? `<div class="group" id="qe-glazes">${list.map((a) => {
     const g = ctx.glazesById[a.glaze_id];
-    let thumb = '';
-    try { thumb = g ? glazeThumbCached(g, ctx) : ''; } catch { thumb = ''; }
-    return `<div class="row" data-sort="${esc(a.id)}">${matThumb(thumb, 'glaze', false)}<span class="added-layer"><strong>#${a.sequence} ${esc(g ? g.name : 'Unknown Glaze')}</strong><span>${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</span></span>
+    return `<div class="row" data-sort="${esc(a.id)}"><span class="mat-thumb mat-thumb--lg">${icon('flask', 16)}${Images.tag(g ? thumbs[g.id] || '' : '')}</span><span class="added-layer"><strong>#${a.sequence} ${esc(g ? g.name : 'Unknown Glaze')}</strong><span>${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</span></span>
       <button type="button" class="icon-link muted" data-qe-dup="${esc(a.id)}" aria-label="Duplicate layer" title="Duplicate">${icon('copy', 18)}</button>
       <button type="button" class="icon-link muted" data-qe-edit="${esc(a.id)}" aria-label="Edit layer">${icon('pencil', 18)}</button>
       <button type="button" class="icon-link muted" data-qe-del="${esc(a.id)}" aria-label="Delete layer">${icon('trash', 18)}</button></div>`;
@@ -102,9 +101,13 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
     </div>`;
 
   /** Làm mới danh sách men sau khi thêm/sửa/xóa/nhân bản/đổi chỗ: tải lại dữ liệu màn hình rồi vẽ lại popup. */
+  const loadThumbs = async () => { if (isProject) thumbs = await glazeThumbs(getCtx().glazes || []).catch(() => ({})); };
+  await loadThumbs();
+
   const afterGlazeChange = async () => {
     collect();
     await reload().catch((e) => toast(`Could not refresh: ${e.message}`, 5000));
+    await loadThumbs();
     render();
   };
 
@@ -183,11 +186,12 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
     const root = sheet.el.querySelector('#qe-root');
     root.innerHTML = bodyHtml();
     bind(root);
+    Images.hydrate(root);
   };
 
   sheet = openSheet({
     title: isProject ? 'Edit Piece' : 'Edit Collection', confirmLabel: 'Save', size: 'large', body: '<div id="qe-root"></div>',
-    onMount(el, h) { sheet = h; const root = el.querySelector('#qe-root'); root.innerHTML = bodyHtml(); bind(root); }, // onMount chạy trước khi openSheet trả về nên lấy handle từ tham số
+    onMount(el, h) { sheet = h; const root = el.querySelector('#qe-root'); root.innerHTML = bodyHtml(); bind(root); Images.hydrate(root); }, // onMount chạy trước khi openSheet trả về nên lấy handle từ tham số
     onConfirm: async (h) => {
       h.setBusy(true);
       try {
