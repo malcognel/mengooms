@@ -1,37 +1,37 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=2d8a92b6e9';
-import { esc } from '../core/dom.js?v=2d8a92b6e9';
-import { Store } from '../core/store.js?v=2d8a92b6e9';
-import { Router } from '../core/router.js?v=2d8a92b6e9';
-import { Images } from '../core/images.js?v=2d8a92b6e9';
-import { bindPasteImages } from '../ui/photo-tools.js?v=2d8a92b6e9';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=2d8a92b6e9';
-import { FORMING_METHODS } from '../data/constants.js?v=2d8a92b6e9';
-import { Records } from '../data/records.js?v=2d8a92b6e9';
-import { Library } from '../data/library.js?v=2d8a92b6e9';
-import { GlazeUsage } from '../data/glaze-usage.js?v=2d8a92b6e9';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=2d8a92b6e9';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=2d8a92b6e9';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=2d8a92b6e9';
+import { Money } from '../core/money.js?v=6965ea59db';
+import { esc } from '../core/dom.js?v=6965ea59db';
+import { Store } from '../core/store.js?v=6965ea59db';
+import { Router } from '../core/router.js?v=6965ea59db';
+import { Images } from '../core/images.js?v=6965ea59db';
+import { bindPasteImages } from '../ui/photo-tools.js?v=6965ea59db';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=6965ea59db';
+import { FORMING_METHODS } from '../data/constants.js?v=6965ea59db';
+import { Records } from '../data/records.js?v=6965ea59db';
+import { Library } from '../data/library.js?v=6965ea59db';
+import { GlazeUsage } from '../data/glaze-usage.js?v=6965ea59db';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=6965ea59db';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=6965ea59db';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=6965ea59db';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary, clayImage, glazeThumbCached,
-} from '../data/derive.js?v=2d8a92b6e9';
-import { matThumb } from '../ui/mat-chips.js?v=2d8a92b6e9';
-import { icon } from '../ui/icons.js?v=2d8a92b6e9';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=2d8a92b6e9';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=2d8a92b6e9';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=2d8a92b6e9';
-import { openLightbox } from '../ui/lightbox.js?v=2d8a92b6e9';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=2d8a92b6e9';
-import { Crop } from '../ui/crop.js?v=2d8a92b6e9';
-import { mount, loadingHtml, errorHtml } from './support.js?v=2d8a92b6e9';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=2d8a92b6e9';
-import { LibrarySheets } from './library-sheets.js?v=2d8a92b6e9';
-import { methodPrefix } from '../ui/method-icons.js?v=2d8a92b6e9';
-import { deleteRecord } from './piece-actions.js?v=2d8a92b6e9';
+} from '../data/derive.js?v=6965ea59db';
+import { matThumb } from '../ui/mat-chips.js?v=6965ea59db';
+import { icon } from '../ui/icons.js?v=6965ea59db';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=6965ea59db';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=6965ea59db';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=6965ea59db';
+import { openLightbox } from '../ui/lightbox.js?v=6965ea59db';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=6965ea59db';
+import { Crop } from '../ui/crop.js?v=6965ea59db';
+import { mount, loadingHtml, errorHtml } from './support.js?v=6965ea59db';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=6965ea59db';
+import { LibrarySheets } from './library-sheets.js?v=6965ea59db';
+import { methodPrefix } from '../ui/method-icons.js?v=6965ea59db';
+import { deleteRecord } from './piece-actions.js?v=6965ea59db';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, bindGlazeSort, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=2d8a92b6e9';
+} from './project-detail.js?v=6965ea59db';
 
 let host = null;
 let st = null;

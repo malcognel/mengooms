@@ -1,18 +1,18 @@
 // Settings sub-pages: Glaze Components, Clay Costs and Edit Stages.
-import { Pack } from '../core/money.js?v=2d8a92b6e9';
-import { Money } from '../core/money.js?v=2d8a92b6e9';
-import { esc } from '../core/dom.js?v=2d8a92b6e9';
-import { Store } from '../core/store.js?v=2d8a92b6e9';
-import { Router } from '../core/router.js?v=2d8a92b6e9';
-import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=2d8a92b6e9';
-import { Library } from '../data/library.js?v=2d8a92b6e9';
-import { Records, uuid } from '../data/records.js?v=2d8a92b6e9';
-import { icon } from '../ui/icons.js?v=2d8a92b6e9';
-import { Images } from '../core/images.js?v=2d8a92b6e9';
-import { matThumb } from '../ui/mat-chips.js?v=2d8a92b6e9';
-import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=2d8a92b6e9';
-import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=2d8a92b6e9';
-import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=2d8a92b6e9';
+import { Pack } from '../core/money.js?v=6965ea59db';
+import { Money } from '../core/money.js?v=6965ea59db';
+import { esc } from '../core/dom.js?v=6965ea59db';
+import { Store } from '../core/store.js?v=6965ea59db';
+import { Router } from '../core/router.js?v=6965ea59db';
+import { MATERIAL_CATEGORIES, STAGE_COLOR_VAR } from '../data/constants.js?v=6965ea59db';
+import { Library } from '../data/library.js?v=6965ea59db';
+import { Records, uuid } from '../data/records.js?v=6965ea59db';
+import { icon } from '../ui/icons.js?v=6965ea59db';
+import { Images } from '../core/images.js?v=6965ea59db';
+import { matThumb } from '../ui/mat-chips.js?v=6965ea59db';
+import { openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=6965ea59db';
+import { segmented, bindSegmented, selectField } from '../ui/controls.js?v=6965ea59db';
+import { mount, loadingHtml, emptyHtml, errorHtml, backHeader, bindBack } from './support.js?v=6965ea59db';
 
 const go = (hash) => Router.navigate(hash);
 
