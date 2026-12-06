@@ -1,11 +1,11 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=ef73846cbc';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=ef73846cbc';
-import { bindMarquee } from './marquee-select.js?v=ef73846cbc';
-import { exportSelected } from './excel-ui.js?v=ef73846cbc';
-import { showSelectBar, removeSelectBar } from './select-bar.js?v=ef73846cbc';
+import { icon } from './icons.js?v=77c6dbcb66';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=77c6dbcb66';
+import { bindMarquee } from './marquee-select.js?v=77c6dbcb66';
+import { exportSelected } from './excel-ui.js?v=77c6dbcb66';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=77c6dbcb66';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
