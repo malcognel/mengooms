@@ -54,6 +54,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Esc: hủy kéo, thoát chế độ chọn (sự kiện `app:escape` phát từ `overlay.js` khi không còn menu, hộp thoại, sheet).
 - Chuột phải trên thẻ: mở menu ⋯ của thẻ; đang chọn thì mở Actions tại con trỏ (`context-menu.js`, gọi `initContextMenu()` trong `main.js`).
 - Lưu ý kỹ thuật: import trần (side-effect) không được gắn `?v=` khi đẩy, nên module phải import có tên.
+- Thao tác hàng loạt (Delete, đổi stage, firing) hiện toast tiến độ "Deleting 5/22…" vì chạy tuần tự (22 mục ~10 giây). Đã thử 20 mục: 20 lần ghi đủ.
 - Chưa có: chọn trong Combinations, Single firing theo từng mục trong collection, chuột phải ở Kilns/Admin/Backups chưa thử. Chưa tái hiện được báo cáo "chọn 20 mà chỉ 4 thành công" (thử 22 mục thì ghi đủ 22).
 - Chưa thử trên máy thật: Delete và đổi stage hàng loạt trên dữ liệu thật, nhấn giữ trên iPhone/Android.
 **2026-12-06 (nút "Open full page" lên đầu popup Edit Piece/Collection và Edit Glaze, chưa thử giao diện thật):** Edit Clay không có nút này. Không audit chéo (chỉ đổi vị trí).

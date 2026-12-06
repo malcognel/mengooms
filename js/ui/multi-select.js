@@ -1,12 +1,12 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=3e2d44cfd7';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=3e2d44cfd7';
-import { bindMarquee } from './marquee-select.js?v=3e2d44cfd7';
-import { exportSelected } from './excel-ui.js?v=3e2d44cfd7';
-import { showSelectBar, removeSelectBar } from './select-bar.js?v=3e2d44cfd7';
-import { setSelectionContext, clearSelectionContext } from './context-menu.js?v=3e2d44cfd7';
+import { icon } from './icons.js?v=2b3a161763';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=2b3a161763';
+import { bindMarquee } from './marquee-select.js?v=2b3a161763';
+import { exportSelected } from './excel-ui.js?v=2b3a161763';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=2b3a161763';
+import { setSelectionContext, clearSelectionContext } from './context-menu.js?v=2b3a161763';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
