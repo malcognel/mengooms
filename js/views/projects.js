@@ -1,32 +1,32 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=3ed1422dca';
-import { Store } from '../core/store.js?v=3ed1422dca';
-import { bindQuickRename } from '../ui/quick-rename.js?v=3ed1422dca';
-import { Router } from '../core/router.js?v=3ed1422dca';
-import { Images } from '../core/images.js?v=3ed1422dca';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=3ed1422dca';
-import { Library } from '../data/library.js?v=3ed1422dca';
+import { esc, debounce } from '../core/dom.js?v=ef73846cbc';
+import { Store } from '../core/store.js?v=ef73846cbc';
+import { bindQuickRename } from '../ui/quick-rename.js?v=ef73846cbc';
+import { Router } from '../core/router.js?v=ef73846cbc';
+import { Images } from '../core/images.js?v=ef73846cbc';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=ef73846cbc';
+import { Library } from '../data/library.js?v=ef73846cbc';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=3ed1422dca';
-import { icon } from '../ui/icons.js?v=3ed1422dca';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=3ed1422dca';
-import { FiringCost } from '../data/firing-cost.js?v=3ed1422dca';
-import { Records } from '../data/records.js?v=3ed1422dca';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3ed1422dca';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=3ed1422dca';
-import { StageSheets } from './stage-sheets.js?v=3ed1422dca';
-import { openQuickEdit } from './piece-quick-edit.js?v=3ed1422dca';
-import { openCombineSheet } from './combine-sheet.js?v=3ed1422dca';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=3ed1422dca';
-import { matChip } from '../ui/mat-chips.js?v=3ed1422dca';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=3ed1422dca';
-import { bindMarquee } from '../ui/marquee-select.js?v=3ed1422dca';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=3ed1422dca';
+} from '../data/derive.js?v=ef73846cbc';
+import { icon } from '../ui/icons.js?v=ef73846cbc';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=ef73846cbc';
+import { FiringCost } from '../data/firing-cost.js?v=ef73846cbc';
+import { Records } from '../data/records.js?v=ef73846cbc';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=ef73846cbc';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=ef73846cbc';
+import { StageSheets } from './stage-sheets.js?v=ef73846cbc';
+import { openQuickEdit } from './piece-quick-edit.js?v=ef73846cbc';
+import { openCombineSheet } from './combine-sheet.js?v=ef73846cbc';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=ef73846cbc';
+import { matChip } from '../ui/mat-chips.js?v=ef73846cbc';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=ef73846cbc';
+import { bindMarquee } from '../ui/marquee-select.js?v=ef73846cbc';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=ef73846cbc';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=3ed1422dca';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=ef73846cbc';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -399,6 +399,9 @@ function bind() {
   const all = host.querySelector('[data-clearf]');
   if (all) all.onclick = () => { state.filters = {}; draw(); };
 }
+
+// Esc thoát chế độ chọn nhiều (overlay.js phát 'app:escape' khi không còn menu, hộp thoại hay sheet).
+document.addEventListener('app:escape', () => { if (state.combine && host?.isConnected && host.offsetParent) { endCombine(); draw(); } });
 
 function endCombine() {
   state.combine = false;

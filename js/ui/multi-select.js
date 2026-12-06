@@ -1,11 +1,11 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=3ed1422dca';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=3ed1422dca';
-import { bindMarquee } from './marquee-select.js?v=3ed1422dca';
-import { exportSelected } from './excel-ui.js?v=3ed1422dca';
-import { showSelectBar, removeSelectBar } from './select-bar.js?v=3ed1422dca';
+import { icon } from './icons.js?v=ef73846cbc';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=ef73846cbc';
+import { bindMarquee } from './marquee-select.js?v=ef73846cbc';
+import { exportSelected } from './excel-ui.js?v=ef73846cbc';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=ef73846cbc';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
@@ -62,14 +62,14 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
     onChange();
   }
 
-  const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.sheet-backdrop, .alert-backdrop, .menu')) end(); };
+  const onKey = () => end(); // Esc (sự kiện app:escape từ overlay.js, chỉ phát khi không còn menu, hộp thoại hay sheet)
 
   function start() {
     if (active) return;
     active = true; sel = new Set();
     document.body.classList.add('is-multiselect');
     window.addEventListener('hashchange', end);
-    window.addEventListener('keydown', onKey);
+    document.addEventListener('app:escape', onKey);
     paint();
   }
 
@@ -78,7 +78,7 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
     active = false; sel = new Set();
     document.body.classList.remove('is-multiselect');
     window.removeEventListener('hashchange', end);
-    window.removeEventListener('keydown', onKey);
+    document.removeEventListener('app:escape', onKey);
     paint();
   }
 

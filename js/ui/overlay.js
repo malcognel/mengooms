@@ -1,7 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=3ed1422dca';
-import { icon } from './icons.js?v=3ed1422dca';
-import { Images } from '../core/images.js?v=3ed1422dca';
+import { esc } from '../core/dom.js?v=ef73846cbc';
+import { icon } from './icons.js?v=ef73846cbc';
+import { Images } from '../core/images.js?v=ef73846cbc';
 
 const sheets = [];
 let activeMenu = null;
@@ -306,11 +306,12 @@ export function toast(message, ms = 3000) {
   toastTimer = setTimeout(() => node.classList.add('hidden'), ms);
 }
 
-// Escape closes the topmost layer: menu, then alert (as Cancel), then sheet.
+// Escape closes the topmost layer: menu, then alert (as Cancel), then sheet; nothing open: page-level event 'app:escape' (thoát chế độ chọn nhiều...).
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (activeMenu) { closeMenu(); return; }
   const alertEl = document.querySelector('.alert-backdrop');
   if (alertEl) { alertEl.querySelector('.role-cancel')?.click(); return; }
-  topSheet()?.requestCancel();
+  if (topSheet()) { topSheet().requestCancel(); return; }
+  document.dispatchEvent(new CustomEvent('app:escape'));
 });

@@ -52,14 +52,12 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
       const ax = sx - dx, ay = sy - dy; // điểm bắt đầu theo màn hình hiện tại (trang đã cuộn)
       const r = { l: Math.min(ax, cx), t: Math.min(ay, cy), r: Math.max(ax, cx), b: Math.max(ay, cy) };
       band.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px`;
-      const view = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight }; // thẻ đã cuộn khuất không tính
-      const hitTop = Math.max(r.t, view.top), hitBottom = Math.min(r.b, view.bottom);
       const hit = new Set();
       const cards = box.querySelectorAll(cardSel);
       cards.forEach((c) => {
         if (!canSelect(c)) return;
         const b = c.getBoundingClientRect();
-        if (hitTop <= hitBottom && b.right >= r.l && b.left <= r.r && b.bottom >= hitTop && b.top <= hitBottom) hit.add(idOf(c));
+        if (b.right >= r.l && b.left <= r.r && b.bottom >= r.t && b.top <= r.b) hit.add(idOf(c)); // khung kéo dài theo nội dung, kể cả phần đã cuộn khỏi màn hình
       });
       ids = new Set(base);
       hit.forEach((id) => { if (additive && base.has(id)) ids.delete(id); else ids.add(id); });
@@ -100,10 +98,12 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', onKey, true);
       cancelAnimationFrame(raf);
       abort = null;
     };
     const onBlur = () => end({ type: 'pointercancel' });
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); end({ type: 'pointercancel' }); } }; // Esc hủy lần kéo
 
     function end(ev) {
       stop();
@@ -125,6 +125,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     window.addEventListener('blur', onBlur);
+    window.addEventListener('keydown', onKey, true);
   };
 
   area.addEventListener('pointerdown', down);
