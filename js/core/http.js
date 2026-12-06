@@ -1,7 +1,7 @@
 // Request gateway. Every call to the backend goes through `rest`, so swapping the mock for a real
 // PostgREST endpoint means replacing this one function.
-import { server } from '../mock/server.js?v=25784ad146';
-import { Auth } from './auth.js?v=25784ad146';
+import { server } from '../mock/server.js?v=5e0d3239bc';
+import { Auth } from './auth.js?v=5e0d3239bc';
 
 /** The caller's community identity (the account id), sent as the x-app-user-id header. */
 let appUserId = '';

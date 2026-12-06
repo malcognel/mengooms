@@ -28,13 +28,13 @@ function scrollerOf(el) {
  * @returns {() => void} hàm hủy (gỡ bộ nghe, dừng lần kéo đang dở)
  */
 export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSelected, onCommit }) {
-  const area = box.closest('[id^="view-"]') || box;
+  const area = box.closest('main') || box.closest('[id^="view-"]') || box; // lề trang nằm ngoài #view-..., trong <main>
   area._marqueeOff?.();
   area.addEventListener('dragstart', noDrag); // ảnh trên thẻ không kéo như ảnh rời
   let abort = null;
 
   const down = (e) => {
-    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP) || !box.isConnected) return;
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP) || !box.isConnected || !box.offsetParent) return; // trang đang ẩn thì thôi
     abort?.(); // lần kéo trước còn dở (mất pointerup) thì dừng hẳn
     const sc = scrollerOf(box);
     const top0 = sc ? sc.scrollTop : window.scrollY;
