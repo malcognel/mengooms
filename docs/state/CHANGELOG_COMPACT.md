@@ -238,3 +238,4 @@ Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-
 - 2026-12-06 js/ui/marquee-select.js: guard ch?n click/contextmenu dua ra c?p module (bindMarquee ch?y l?i sau khi v? l?i danh s�ch v� g? guard l�m click sau nh?n gi? b? ch?n th?).
 - 2026-12-06 js/ui/marquee-select.js: sửa lỗi 'hold is not defined' do tách guard làm holdOff rơi ra ngoài hàm (nhấn giữ hỏng ở bản 51a1dbc); đã sửa và thử lại trên Pages.
 - 2026-12-06 js/views/projects.js, js/ui/multi-select.js: toast ti?n d? (Deleting 5/22�, Updating, Moving) cho thao t�c h�ng lo?t, v� Delete 22 m?c m?t ~10 gi�y m� kh�ng c� ph?n h?i.
+- 2026-12-06 (audit chéo chọn nhiều/nhấn giữ): reviewer báo 1 lỗi nặng, 4 rủi ro, 2 câu hỏi; đã sửa 5 mục (xem các dòng CHANGELOG cùng ngày), giữ nguyên câu hỏi Esc khi đang gõ ô tìm. Bản sao lưu trong docs/archive/backup-longpress-2026-12-06, backup-audit-2026-12-06, backup-progress-2026-12-06.

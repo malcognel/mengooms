@@ -1,6 +1,6 @@
 # MENGOOMS: trạng thái dự án
 
-Cập nhật: 2026-12-05 (mục cuối file); phần còn lại 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
+Cập nhật: 2026-12-06 (mục chọn nhiều thẻ ở "Việc đã làm"), 2026-12-05 (mục cuối file); phần còn lại 2026-12-03. Nguồn số liệu: lệnh chạy trong phiên bảo trì cùng ngày (đếm file, `node --check`, Grep, chạy thử trong trình duyệt tích hợp).
 
 ## Mục tiêu và ràng buộc
 - MENGOOMS là bản clone của app gốc (tên cũ Pottery Pal), viết bằng ES modules thuần, không bước build.

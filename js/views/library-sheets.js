@@ -1,28 +1,28 @@
 // Sheets opened from the create forms: New Clay, New/Edit Kiln, New Glaze, Add Glaze Layer.
 // Each opener resolves to the saved record (or null when cancelled).
-import { Pack } from '../core/money.js?v=2b3a161763';
-import { esc } from '../core/dom.js?v=2b3a161763';
-import { Store } from '../core/store.js?v=2b3a161763';
-import { Router } from '../core/router.js?v=2b3a161763';
-import { Images } from '../core/images.js?v=2b3a161763';
-import { Records } from '../data/records.js?v=2b3a161763';
-import { Library } from '../data/library.js?v=2b3a161763';
-import { layerDetail, glazeThumbs } from '../data/derive.js?v=2b3a161763';
+import { Pack } from '../core/money.js?v=ba33e1a028';
+import { esc } from '../core/dom.js?v=ba33e1a028';
+import { Store } from '../core/store.js?v=ba33e1a028';
+import { Router } from '../core/router.js?v=ba33e1a028';
+import { Images } from '../core/images.js?v=ba33e1a028';
+import { Records } from '../data/records.js?v=ba33e1a028';
+import { Library } from '../data/library.js?v=ba33e1a028';
+import { layerDetail, glazeThumbs } from '../data/derive.js?v=ba33e1a028';
 import {
   CONES, CLAY_TYPES, FIRING_TYPES, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS,
   DEFAULT_MATERIALS, MATERIAL_CATEGORIES, glazeLocationOptions,
-} from '../data/constants.js?v=2b3a161763';
-import { icon } from '../ui/icons.js?v=2b3a161763';
-import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=2b3a161763';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=2b3a161763';
-import { openSheet, openMenu, toast } from '../ui/overlay.js?v=2b3a161763';
-import { confirmRemove, removeListItem, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=2b3a161763';
-import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=2b3a161763';
-import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=2b3a161763';
-import { oneOf, text } from '../core/ai.js?v=2b3a161763';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=2b3a161763';
-import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=2b3a161763';
-import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=2b3a161763';
+} from '../data/constants.js?v=ba33e1a028';
+import { icon } from '../ui/icons.js?v=ba33e1a028';
+import { glazePickerThumb, glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=ba33e1a028';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=ba33e1a028';
+import { openSheet, openMenu, toast } from '../ui/overlay.js?v=ba33e1a028';
+import { confirmRemove, removeListItem, bindPasteImages, enableDragSort } from '../ui/photo-tools.js?v=ba33e1a028';
+import { toggle, segmented, bindSegmented, stepper, bindStepper, selectField, coatsRows, bindCoats } from '../ui/controls.js?v=ba33e1a028';
+import { openAiImport, aiButtonHtml, setInput } from '../ui/ai-import.js?v=ba33e1a028';
+import { oneOf, text } from '../core/ai.js?v=ba33e1a028';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, glazeCostPatch, legacyRow, safeUrl, isBlankRow } from '../ui/suppliers.js?v=ba33e1a028';
+import { loadAlbum, albumHtml, bindAlbum, saveAlbum, addAlbumImage } from '../ui/album.js?v=ba33e1a028';
+import { methodCardsHtml, bindMethodCards, methodPrefix } from '../ui/method-icons.js?v=ba33e1a028';
 
 /** Dòng NCC đầu tiên từ kết quả Extract: link (nếu có) và giá (nếu AI đọc được). Dòng chính. */
 function aiSupplier(f, url, units, defUnit) {
