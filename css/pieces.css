@@ -394,3 +394,9 @@ body.is-multiselect [data-more], body.is-multiselect [data-tile-more], body.is-m
 /* Kéo khung chọn thẻ không được bôi đen chữ (2026-12-06). */
 .pj-card, .tt-card, .tt-row, .pj-chip { user-select: none; -webkit-user-select: none; }
 .pj-card input, .tt-card input, .tt-row input { user-select: text; -webkit-user-select: text; }
+
+/* Chọn nhiều: nút ở góc phải tiêu đề, thay cụm nút thường ngày (2026-12-06). */
+.head-actions.is-selecting > :not(.ms-actions) { display: none; }
+.ms-actions { display: inline-flex; align-items: center; gap: 8px; }
+.ms-count { font-weight: 600; white-space: nowrap; }
+@media (max-width: 480px) { .ms-actions { gap: 4px; } .ms-count { font-size: 13px; } }

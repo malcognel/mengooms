@@ -1,10 +1,11 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=5e0d3239bc';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=5e0d3239bc';
-import { bindMarquee } from './marquee-select.js?v=5e0d3239bc';
-import { exportSelected } from './excel-ui.js?v=5e0d3239bc';
+import { icon } from './icons.js?v=fd6302d638';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=fd6302d638';
+import { bindMarquee } from './marquee-select.js?v=fd6302d638';
+import { exportSelected } from './excel-ui.js?v=fd6302d638';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=fd6302d638';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
@@ -13,7 +14,7 @@ import { exportSelected } from './excel-ui.js?v=5e0d3239bc';
  *   noun: tên số ít, ví dụ "glaze". onDelete trả số mục đã xóa. onChange: trang vẽ lại sau khi xóa.
  */
 export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessage, onDelete, onChange, canSelect = () => true }) {
-  let active = false, sel = new Set(), box = null, bar = null;
+  let active = false, sel = new Set(), box = null;
 
   const cards = () => (box && box.isConnected ? [...box.querySelectorAll(cardSel)] : []);
   const selectable = () => cards().filter(canSelect).map(idOf);
@@ -33,20 +34,14 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
   }
 
   function drawBar() {
-    if (!active) { bar?.remove(); bar = null; return; }
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'ms-bar'; bar.className = 'pj-combine-bar';
-      document.body.append(bar);
-    }
+    if (!active) { removeSelectBar(); return; }
     const n = sel.size, all = selectable();
-    bar.innerHTML = `<button type="button" class="btn btn-secondary btn-sm" data-ms="cancel">Cancel</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-ms="all">${n && n >= all.length ? 'None' : 'All'}</button>
-      <span>${n} selected</span>
-      <button type="button" class="btn btn-primary btn-sm" data-ms="go" ${n ? '' : 'disabled'} aria-haspopup="menu">Actions</button>`;
-    bar.querySelector('[data-ms="cancel"]').onclick = end;
-    bar.querySelector('[data-ms="all"]').onclick = () => { sel = n >= all.length ? new Set() : new Set(all); paint(); };
-    bar.querySelector('[data-ms="go"]').onclick = (e) => actions(e.currentTarget);
+    showSelectBar(box, {
+      count: n, allOn: n > 0 && n >= all.length,
+      onCancel: end,
+      onAll: () => { sel = n >= all.length ? new Set() : new Set(all); paint(); },
+      onActions: actions,
+    });
   }
 
   function actions(anchor) {
@@ -79,13 +74,12 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
   }
 
   function end() {
-    if (!active && !bar) return;
+    if (!active) return;
     active = false; sel = new Set();
     document.body.classList.remove('is-multiselect');
     window.removeEventListener('hashchange', end);
     window.removeEventListener('keydown', onKey);
     paint();
-    bar?.remove(); bar = null;
   }
 
   function toggle(card) {
