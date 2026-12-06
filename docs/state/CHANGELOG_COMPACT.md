@@ -236,3 +236,4 @@ Mới: `server/ai-proxy.mjs` (+ `server/README.md`), `js/core/ai.js`, `js/ui/ai-
 - 2026-12-06 js/main.js, js/ui/context-menu.js: sửa lỗi module nạp hai lần (import trần không gắn ?v=) bằng import có tên và initContextMenu().
 - 2026-12-06 js/ui/marquee-select.js, context-menu.js, views/projects.js (sau audit ch�o): ch?n click/contextmenu sau nh?n gi? d?n l?n pointerdown k? ti?p thay v� h?n gi? 900 ms (gi? l�u r?i nh? kh�ng c�n b? ch?n); ch?n contextmenu ngay l�c ch?m; chu?t ph?i ngo�i danh s�ch khi dang ch?n gi? menu m?c d?nh; g? b? nghe k�o khung khi r?i My Pieces; v? l?i sau Combine.
 - 2026-12-06 js/ui/marquee-select.js: guard ch?n click/contextmenu dua ra c?p module (bindMarquee ch?y l?i sau khi v? l?i danh s�ch v� g? guard l�m click sau nh?n gi? b? ch?n th?).
+- 2026-12-06 js/ui/marquee-select.js: sửa lỗi 'hold is not defined' do tách guard làm holdOff rơi ra ngoài hàm (nhấn giữ hỏng ở bản 51a1dbc); đã sửa và thử lại trên Pages.

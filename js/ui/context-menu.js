@@ -3,7 +3,7 @@
 // - Đang chọn nhiều (My Pieces, Glazes, Clays, Test Tiles): chuột phải mở menu Actions của lựa chọn, tại chỗ con trỏ.
 //   Chuột phải vào thẻ chưa chọn thì chọn riêng thẻ đó trước (như Google Drive).
 // Ô nhập, link, chữ đang chọn... giữ menu chuột phải của trình duyệt.
-import { armMenuAt } from './overlay.js?v=3530a3391a';
+import { armMenuAt } from './overlay.js?v=765953df5a';
 
 const TRIGGER = '[data-more], [data-tile-more]';
 const NATIVE = 'input, textarea, select, a[href], [contenteditable="true"], .menu, .sheet-backdrop, .alert-backdrop';

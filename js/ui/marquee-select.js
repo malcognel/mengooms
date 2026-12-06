@@ -25,7 +25,6 @@ const guard = (types) => {
   window.addEventListener('pointerdown', off, { capture: true, once: true });
   guardOff = off;
 };
-const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
 
 const noDrag = (e) => e.preventDefault();
 
@@ -50,7 +49,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
 
   // Nhấn giữ trên cảm ứng: chọn thẻ (dùng chung onCommit với kéo khung).
   let hold = null;
-  // Sau nhấn giữ hoặc kéo khung, trình duyệt còn bắn contextmenu/click: chặn đến lần pointerdown kế tiếp (không dùng hẹn giờ, vì thả muộn thì click đến muộn).
+  const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
   const holdDown = (e) => {
     holdOff();
     const card = e.target.closest(cardSel);
