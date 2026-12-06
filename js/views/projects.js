@@ -1,33 +1,33 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=765953df5a';
-import { Store } from '../core/store.js?v=765953df5a';
-import { bindQuickRename } from '../ui/quick-rename.js?v=765953df5a';
-import { Router } from '../core/router.js?v=765953df5a';
-import { Images } from '../core/images.js?v=765953df5a';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=765953df5a';
-import { Library } from '../data/library.js?v=765953df5a';
+import { esc, debounce } from '../core/dom.js?v=3e2d44cfd7';
+import { Store } from '../core/store.js?v=3e2d44cfd7';
+import { bindQuickRename } from '../ui/quick-rename.js?v=3e2d44cfd7';
+import { Router } from '../core/router.js?v=3e2d44cfd7';
+import { Images } from '../core/images.js?v=3e2d44cfd7';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=3e2d44cfd7';
+import { Library } from '../data/library.js?v=3e2d44cfd7';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=765953df5a';
-import { icon } from '../ui/icons.js?v=765953df5a';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=765953df5a';
-import { FiringCost } from '../data/firing-cost.js?v=765953df5a';
-import { Records } from '../data/records.js?v=765953df5a';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=765953df5a';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=765953df5a';
-import { StageSheets } from './stage-sheets.js?v=765953df5a';
-import { openQuickEdit } from './piece-quick-edit.js?v=765953df5a';
-import { openCombineSheet } from './combine-sheet.js?v=765953df5a';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=765953df5a';
-import { matChip } from '../ui/mat-chips.js?v=765953df5a';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=765953df5a';
-import { bindMarquee } from '../ui/marquee-select.js?v=765953df5a';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=765953df5a';
-import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=765953df5a';
+} from '../data/derive.js?v=3e2d44cfd7';
+import { icon } from '../ui/icons.js?v=3e2d44cfd7';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=3e2d44cfd7';
+import { FiringCost } from '../data/firing-cost.js?v=3e2d44cfd7';
+import { Records } from '../data/records.js?v=3e2d44cfd7';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3e2d44cfd7';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=3e2d44cfd7';
+import { StageSheets } from './stage-sheets.js?v=3e2d44cfd7';
+import { openQuickEdit } from './piece-quick-edit.js?v=3e2d44cfd7';
+import { openCombineSheet } from './combine-sheet.js?v=3e2d44cfd7';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=3e2d44cfd7';
+import { matChip } from '../ui/mat-chips.js?v=3e2d44cfd7';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=3e2d44cfd7';
+import { bindMarquee } from '../ui/marquee-select.js?v=3e2d44cfd7';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=3e2d44cfd7';
+import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=3e2d44cfd7';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=765953df5a';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=3e2d44cfd7';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -443,12 +443,15 @@ function pickedEntries() {
     .filter((x) => x && !x.rec.is_shared_with_me && !x.rec.is_shared_only);
 }
 
+/** Báo tiến độ thao tác hàng loạt (toast giữ lâu, toast kết quả sẽ thay thế). */
+function progress(verb, done, total) { if (total > 1) toast(`${verb} ${done}/${total}…`, 60000); }
+
 async function bulkPatch(patch, label) {
   const list = pickedEntries();
   if (!list.length) { toast('Nothing to change'); return; }
   let done = 0;
   try {
-    for (const { kind, rec } of list) { await Store.save(tableOf(kind), { ...Store.editable(rec), ...patch }); done += 1; }
+    for (const { kind, rec } of list) { await Store.save(tableOf(kind), { ...Store.editable(rec), ...patch }); done += 1; progress('Updating', done, list.length); }
     toast(`${label}: ${done} item${done === 1 ? '' : 's'}`);
   } catch (e) { toast(`Changed ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 5000); }
   await reload();
@@ -459,7 +462,7 @@ async function bulkDelete() {
   if (!list.length) return;
   if (!(await confirmDialog(`Delete ${list.length} item${list.length === 1 ? '' : 's'}?`, 'Each piece or collection and all its photos, glazes, and stage history will be permanently deleted. This cannot be undone.', 'Delete', true))) return;
   let done = 0;
-  try { for (const { kind, rec } of list) { await deleteSilently(kind, rec); done += 1; } toast(`Deleted ${done}`); } catch (e) { toast(`Deleted ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 5000); }
+  try { for (const { kind, rec } of list) { await deleteSilently(kind, rec); done += 1; progress('Deleting', done, list.length); } toast(`Deleted ${done}`); } catch (e) { toast(`Deleted ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 5000); }
   endCombine();
   await reload();
 }
@@ -514,7 +517,7 @@ async function bulkStage(base, label) {
   const todo = list.filter((t) => (t.kind === 'project' ? stageOfProject(t.rec) : entryStage(t.rec)) !== base);
   let done = 0;
   try {
-    for (const t of todo) { await Store.save('stage_entries', Records.stageEntry({ [tkey(t)]: t.rec.id, stage: base })); done += 1; }
+    for (const t of todo) { await Store.save('stage_entries', Records.stageEntry({ [tkey(t)]: t.rec.id, stage: base })); done += 1; progress('Moving', done, todo.length); }
     toast(done ? `Moved ${done} item${done === 1 ? '' : 's'} to ${label}` : `Already at ${label}`);
   } catch (e) { toast(`Moved ${done} of ${todo.length}, then failed: ${e.message || 'error'}`, 5000); }
   await reload();
