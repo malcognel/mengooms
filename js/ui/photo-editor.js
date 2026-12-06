@@ -1,10 +1,10 @@
 // Trình sửa ảnh dùng chung (2026-12-04): cắt thật (crop), xoay 90°, lật, sáng, tương phản, bão hòa.
 // editPhoto(file) mở một sheet và trả về File đã sửa (JPEG). "Use original" hoặc đóng sheet thì trả lại file gốc.
 // Cắt thật: ảnh lưu ra là ảnh đã sửa, phần đã cắt bỏ không lấy lại được.
-import { openSheet } from './overlay.js?v=47e3510d30';
-import { esc } from '../core/dom.js?v=47e3510d30';
-import { Images } from '../core/images.js?v=47e3510d30';
-import { Store } from '../core/store.js?v=47e3510d30';
+import { openSheet } from './overlay.js?v=25784ad146';
+import { esc } from '../core/dom.js?v=25784ad146';
+import { Images } from '../core/images.js?v=25784ad146';
+import { Store } from '../core/store.js?v=25784ad146';
 
 const MAX_EDGE = 2400;   // cạnh dài tối đa của ảnh làm việc (giữ bộ nhớ vừa phải trên điện thoại)
 const MIN_CROP = 24;     // cạnh nhỏ nhất của khung cắt, tính bằng px trên màn hình

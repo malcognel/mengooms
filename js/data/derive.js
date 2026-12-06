@@ -1,7 +1,7 @@
 // Values computed across tables: display photos, stages, glaze images, combinations, test tile text.
-import { Store } from '../core/store.js?v=47e3510d30';
-import { esc } from '../core/dom.js?v=47e3510d30';
-import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=47e3510d30';
+import { Store } from '../core/store.js?v=25784ad146';
+import { esc } from '../core/dom.js?v=25784ad146';
+import { TIMED_METHODS, COATED_METHODS, STAGE_COLOR_VAR } from './constants.js?v=25784ad146';
 
 export const time = (row, key = 'captured_at') => new Date(row[key] || row.created_at || 0).getTime();
 
@@ -34,6 +34,7 @@ export function displayPhoto(owner, photos) {
 
 export const latestPhoto = (photos) => (photos?.length ? [...photos].sort((a, b) => time(b) - time(a))[0] : null);
 export const photoPath = (p) => p && (p.thumbnail_path || p.image_path);
+export const photoFull = (p) => p && (p.image_path || p.thumbnail_path);
 
 // ---------- Stages ----------
 const latestEntry = (entries) => (entries?.length ? [...entries].sort((a, b) => new Date(b.date) - new Date(a.date))[0] : null);
@@ -148,17 +149,18 @@ export function glazeThumbCached(glaze, ctx) {
 
 /** The picture for a glaze card: its own, else a piece it was used on, else its newest test tile. */
 export function glazeImage(glaze, ctx, size = 'thumb') {
+  const pick = size === 'full' ? photoFull : photoPath; // thẻ lớn dùng ảnh gốc cho nét
   const own = size === 'full' ? glaze.display_image_path || glaze.display_thumbnail_path : glaze.display_thumbnail_path || glaze.display_image_path;
   if (own) return own;
   const projects = (ctx.appsByGlaze[glaze.id] || []).map((a) => ctx.projectsById[a.project_id]).filter(Boolean);
   const pinned = glaze.display_photo_project_id && projects.find((p) => p.id === glaze.display_photo_project_id);
-  const pinnedPath = pinned && photoPath(displayPhoto(pinned, ctx.photosByProject[pinned.id]));
+  const pinnedPath = pinned && pick(displayPhoto(pinned, ctx.photosByProject[pinned.id]));
   if (pinnedPath) return pinnedPath;
   for (const p of projects) {
-    const path = photoPath(displayPhoto(p, ctx.photosByProject[p.id]));
+    const path = pick(displayPhoto(p, ctx.photosByProject[p.id]));
     if (path) return path;
   }
-  return photoPath(newestTilePhoto(tilesForGlaze(glaze, ctx), ctx));
+  return pick(newestTilePhoto(tilesForGlaze(glaze, ctx), ctx));
 }
 
 /** Ordered glaze-name sequences of two or more layers, with where each was used. */
@@ -200,18 +202,19 @@ export function combinations(ctx) {
   return combos.sort((a, b) => b.total - a.total);
 }
 
-export function comboImage(c, ctx) {
+export function comboImage(c, ctx, size = 'thumb') {
+  const pick = size === 'full' ? photoFull : photoPath;
   for (const p of c.projects) {
-    const path = photoPath(displayPhoto(p, ctx.photosByProject[p.id]));
+    const path = pick(displayPhoto(p, ctx.photosByProject[p.id]));
     if (path) return path;
   }
   const item = c.items.find((i) => i.thumbnail_path || i.image_path);
-  if (item) return item.thumbnail_path || item.image_path;
+  if (item) return size === 'full' ? item.image_path || item.thumbnail_path : item.thumbnail_path || item.image_path;
   for (const col of c.collections) {
-    const path = photoPath(displayPhoto(col, ctx.photosByCollection[col.id]));
+    const path = pick(displayPhoto(col, ctx.photosByCollection[col.id]));
     if (path) return path;
   }
-  return photoPath(newestTilePhoto(c.tiles, ctx));
+  return pick(newestTilePhoto(c.tiles, ctx));
 }
 
 // ---------- Test tiles ----------
