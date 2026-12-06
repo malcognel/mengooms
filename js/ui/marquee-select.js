@@ -12,6 +12,8 @@ function mark(card, on) {
   card.querySelector('.pj-check')?.classList.toggle('is-on', on);
 }
 
+const noDrag = (e) => e.preventDefault();
+
 function scrollerOf(el) {
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY;
@@ -21,17 +23,18 @@ function scrollerOf(el) {
 }
 
 /**
- * @param {HTMLElement} box vùng chứa các thẻ (gọi lại trên cùng box thì bộ nghe cũ bị gỡ)
+ * @param {HTMLElement} box vùng chứa các thẻ. Bộ nghe gắn ở cả trang chứa box (`#view-...`) để bắt đầu kéo được từ lề trống; gọi lại thì bộ nghe cũ bị gỡ
  * @param {{cardSel:string, idOf:(card:HTMLElement)=>string, canSelect?:(card:HTMLElement)=>boolean, getSelected:()=>Iterable<string>, onCommit:(ids:Set<string>)=>void}} o
  * @returns {() => void} hàm hủy (gỡ bộ nghe, dừng lần kéo đang dở)
  */
 export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSelected, onCommit }) {
-  box._marqueeOff?.();
-  box.ondragstart = (e) => e.preventDefault(); // ảnh trên thẻ không kéo như ảnh rời
+  const area = box.closest('[id^="view-"]') || box;
+  area._marqueeOff?.();
+  area.addEventListener('dragstart', noDrag); // ảnh trên thẻ không kéo như ảnh rời
   let abort = null;
 
-  box.onpointerdown = (e) => {
-    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP)) return;
+  const down = (e) => {
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP) || !box.isConnected) return;
     abort?.(); // lần kéo trước còn dở (mất pointerup) thì dừng hẳn
     const sc = scrollerOf(box);
     const top0 = sc ? sc.scrollTop : window.scrollY;
@@ -124,7 +127,8 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
     window.addEventListener('blur', onBlur);
   };
 
-  const destroy = () => { abort?.(); box.onpointerdown = null; box.ondragstart = null; box._marqueeOff = null; };
-  box._marqueeOff = destroy;
+  area.addEventListener('pointerdown', down);
+  const destroy = () => { abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
+  area._marqueeOff = destroy;
   return destroy;
 }

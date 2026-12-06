@@ -390,3 +390,7 @@ label.row { cursor: pointer; }
 
 /* Đang chọn nhiều: ẩn nút ⋯, ẩn thẻ, yêu thích (bấm vào chỉ đổi lựa chọn). */
 body.is-multiselect [data-more], body.is-multiselect [data-tile-more], body.is-multiselect [data-hide], body.is-multiselect [data-fav] { visibility: hidden; }
+
+/* Kéo khung chọn thẻ không được bôi đen chữ (2026-12-06). */
+.pj-card, .tt-card, .tt-row, .pj-chip { user-select: none; -webkit-user-select: none; }
+.pj-card input, .tt-card input, .tt-row input { user-select: text; -webkit-user-select: text; }
