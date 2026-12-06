@@ -15,6 +15,18 @@ function mark(card, on) {
   card.querySelector('.pj-check')?.classList.toggle('is-on', on);
 }
 
+// Chặn contextmenu/click đến lần pointerdown kế tiếp. Để ở cấp module vì trang vẽ lại danh sách thì bindMarquee chạy lại và gỡ bộ cũ, nhưng click sau nhấn giữ vẫn đến.
+let guardOff = null;
+const guard = (types) => {
+  guardOff?.();
+  const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
+  const off = () => { types.forEach((t) => window.removeEventListener(t, eat, true)); window.removeEventListener('pointerdown', off, true); if (guardOff === off) guardOff = null; };
+  types.forEach((t) => window.addEventListener(t, eat, true));
+  window.addEventListener('pointerdown', off, { capture: true, once: true });
+  guardOff = off;
+};
+const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
+
 const noDrag = (e) => e.preventDefault();
 
 function scrollerOf(el) {
@@ -39,16 +51,6 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
   // Nhấn giữ trên cảm ứng: chọn thẻ (dùng chung onCommit với kéo khung).
   let hold = null;
   // Sau nhấn giữ hoặc kéo khung, trình duyệt còn bắn contextmenu/click: chặn đến lần pointerdown kế tiếp (không dùng hẹn giờ, vì thả muộn thì click đến muộn).
-  let guardOff = null;
-  const guard = (types) => {
-    guardOff?.();
-    const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
-    const off = () => { types.forEach((t) => window.removeEventListener(t, eat, true)); window.removeEventListener('pointerdown', off, true); if (guardOff === off) guardOff = null; };
-    types.forEach((t) => window.addEventListener(t, eat, true));
-    window.addEventListener('pointerdown', off, { capture: true, once: true });
-    guardOff = off;
-  };
-  const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
   const holdDown = (e) => {
     holdOff();
     const card = e.target.closest(cardSel);
@@ -166,7 +168,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
   };
 
   area.addEventListener('pointerdown', down);
-  const destroy = () => { holdOff(); guardOff?.(); abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
+  const destroy = () => { holdOff(); abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
   area._marqueeOff = destroy;
   return destroy;
 }

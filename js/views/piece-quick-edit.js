@@ -1,25 +1,25 @@
 // Popup sửa nhanh món/collection mở khi bấm thẻ ở My Pieces (2026-12-05).
 // Món: tên, form, đất, method, vị trí, cân nặng, kích thước, độ dày, quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm), ghi chú.
 // Collection: các trường chung (kích thước, men theo từng item nằm ở trang chi tiết qua "Open full page").
-import { esc } from '../core/dom.js?v=6af2f823da';
-import { Store } from '../core/store.js?v=6af2f823da';
-import { Router } from '../core/router.js?v=6af2f823da';
-import { FORMING_METHODS } from '../data/constants.js?v=6af2f823da';
-import { Library } from '../data/library.js?v=6af2f823da';
-import { Records } from '../data/records.js?v=6af2f823da';
-import { applicationSummary, glazeThumbs } from '../data/derive.js?v=6af2f823da';
-import { Images } from '../core/images.js?v=6af2f823da';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=6af2f823da';
-import { icon } from '../ui/icons.js?v=6af2f823da';
-import { openMenu, openSheet, toast } from '../ui/overlay.js?v=6af2f823da';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=6af2f823da';
-import { FiringCost } from '../data/firing-cost.js?v=6af2f823da';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=6af2f823da';
-import { methodPrefix } from '../ui/method-icons.js?v=6af2f823da';
-import { enableDragSort } from '../ui/photo-tools.js?v=6af2f823da';
-import { GlazeUsage } from '../data/glaze-usage.js?v=6af2f823da';
-import { StageSheets } from './stage-sheets.js?v=6af2f823da';
-import { deleteGlazeApp, convertWeight } from './project-detail.js?v=6af2f823da';
+import { esc } from '../core/dom.js?v=3530a3391a';
+import { Store } from '../core/store.js?v=3530a3391a';
+import { Router } from '../core/router.js?v=3530a3391a';
+import { FORMING_METHODS } from '../data/constants.js?v=3530a3391a';
+import { Library } from '../data/library.js?v=3530a3391a';
+import { Records } from '../data/records.js?v=3530a3391a';
+import { applicationSummary, glazeThumbs } from '../data/derive.js?v=3530a3391a';
+import { Images } from '../core/images.js?v=3530a3391a';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=3530a3391a';
+import { icon } from '../ui/icons.js?v=3530a3391a';
+import { openMenu, openSheet, toast } from '../ui/overlay.js?v=3530a3391a';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=3530a3391a';
+import { FiringCost } from '../data/firing-cost.js?v=3530a3391a';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=3530a3391a';
+import { methodPrefix } from '../ui/method-icons.js?v=3530a3391a';
+import { enableDragSort } from '../ui/photo-tools.js?v=3530a3391a';
+import { GlazeUsage } from '../data/glaze-usage.js?v=3530a3391a';
+import { StageSheets } from './stage-sheets.js?v=3530a3391a';
+import { deleteGlazeApp, convertWeight } from './project-detail.js?v=3530a3391a';
 
 let opening = false;
 
