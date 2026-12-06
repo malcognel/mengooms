@@ -1,7 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=4044b8967f';
-import { icon } from './icons.js?v=4044b8967f';
-import { Images } from '../core/images.js?v=4044b8967f';
+import { esc } from '../core/dom.js?v=1a8e3a7010';
+import { icon } from './icons.js?v=1a8e3a7010';
+import { Images } from '../core/images.js?v=1a8e3a7010';
 
 const sheets = [];
 let activeMenu = null;
@@ -38,14 +38,16 @@ export function openSheet({
   const cancelBtn = el.querySelector('.sheet-cancel');
   // Theo dõi thay đổi: người dùng gõ, chọn (input, change) hoặc nội dung tự vẽ lại sau khi mở (thêm ảnh, lớp men...).
   let dirty = false, asking = false;
-  el.addEventListener('input', () => { dirty = true; }, true);
-  el.addEventListener('change', () => { dirty = true; }, true);
+  let edits = 0; // đếm lần người dùng gõ/chọn, để biết có sửa xen vào lúc đang chờ không
+  el.addEventListener('input', () => { dirty = true; edits++; }, true);
+  el.addEventListener('change', () => { dirty = true; edits++; }, true);
   // Nội dung đổi (thêm ảnh, thêm lớp men...) chỉ tính là thay đổi khi người dùng đã bấm hoặc gõ trong sheet; vẽ lại tự động (tải dữ liệu, ảnh lỗi) thì không.
   let touched = false;
   const touch = () => { touched = true; };
   el.addEventListener('pointerdown', touch, true);
   el.addEventListener('keydown', touch, true);
-  new MutationObserver(() => { if (touched) dirty = true; }).observe(el.querySelector('.sheet-body'), { childList: true, subtree: true });
+  const dirtyObserver = new MutationObserver(() => { if (touched) dirty = true; });
+  dirtyObserver.observe(el.querySelector('.sheet-body'), { childList: true, subtree: true });
 
   const handle = {
     el,
@@ -69,6 +71,11 @@ export function openSheet({
       asking = false;
       if (ok && sheets.includes(handle)) handle.cancel();
     },
+    isDirty() { return dirty; },
+    editCount() { return edits; },
+    /** Đặt lại cờ "đã sửa" sau lần vẽ lại do thao tác đã lưu ngay (không tính là thay đổi chưa lưu).
+     *  Gọi liền sau lần vẽ lại, không có await xen giữa: takeRecords bỏ mọi thay đổi DOM đang chờ. */
+    setDirty(v) { dirtyObserver.takeRecords(); dirty = !!v; },
     setConfirmEnabled(on) { if (confirmBtn) confirmBtn.disabled = !on; },
     setConfirmLabel(text) { if (confirmBtn) confirmBtn.textContent = text; },
     setCancelLabel(text) { cancelBtn.textContent = text; },

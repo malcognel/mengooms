@@ -2,9 +2,9 @@
 // Uses the browser's folder access (Chrome and Edge on a computer). Each account picks its own folder.
 // Inside the folder: <login>/latest.json, <login>/history/<time>.json and <login>/photos/...
 // latest.json and history files are normal backup files: "Restore from a file" reads them.
-import { idb } from '../mock/idb.js?v=4044b8967f';
-import { server } from '../mock/server.js?v=4044b8967f';
-import { collect, onSnapshot } from '../mock/history.js?v=4044b8967f';
+import { idb } from '../mock/idb.js?v=1a8e3a7010';
+import { server } from '../mock/server.js?v=1a8e3a7010';
+import { collect, onSnapshot } from '../mock/history.js?v=1a8e3a7010';
 
 const KEY = (userId) => `__folder:${userId}`;
 const PHOTO_BUCKET = 'user-photos';
