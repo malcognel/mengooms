@@ -1,24 +1,25 @@
 // Clay Library: searchable list of clay bodies, plus the Edit Clay sheet.
-import { Money, Pack } from '../core/money.js?v=6965ea59db';
-import { esc } from '../core/dom.js?v=6965ea59db';
-import { Store } from '../core/store.js?v=6965ea59db';
-import { bindQuickRename } from '../ui/quick-rename.js?v=6965ea59db';
-import { cascadeClayRename } from '../data/rename-cascade.js?v=6965ea59db';
-import { Images } from '../core/images.js?v=6965ea59db';
-import { CONES, CLAY_TYPES } from '../data/constants.js?v=6965ea59db';
-import { Library } from '../data/library.js?v=6965ea59db';
-import { icon } from '../ui/icons.js?v=6965ea59db';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=6965ea59db';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=6965ea59db';
-import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=6965ea59db';
-import { Records } from '../data/records.js?v=6965ea59db';
-import { Firing } from '../data/firing.js?v=6965ea59db';
-import { LibrarySheets } from './library-sheets.js?v=6965ea59db';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=6965ea59db';
-import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=6965ea59db';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6965ea59db';
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=6965ea59db';
-import { duplicateClay } from './piece-actions.js?v=6965ea59db';
+import { Money, Pack } from '../core/money.js?v=841d1872e0';
+import { esc } from '../core/dom.js?v=841d1872e0';
+import { Store } from '../core/store.js?v=841d1872e0';
+import { bindQuickRename } from '../ui/quick-rename.js?v=841d1872e0';
+import { cascadeClayRename } from '../data/rename-cascade.js?v=841d1872e0';
+import { Images } from '../core/images.js?v=841d1872e0';
+import { CONES, CLAY_TYPES } from '../data/constants.js?v=841d1872e0';
+import { Library } from '../data/library.js?v=841d1872e0';
+import { icon } from '../ui/icons.js?v=841d1872e0';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=841d1872e0';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=841d1872e0';
+import { createMultiSelect } from '../ui/multi-select.js?v=841d1872e0';
+import { toggle, selectField, segmented, bindSegmented } from '../ui/controls.js?v=841d1872e0';
+import { Records } from '../data/records.js?v=841d1872e0';
+import { Firing } from '../data/firing.js?v=841d1872e0';
+import { LibrarySheets } from './library-sheets.js?v=841d1872e0';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths, loadAlbum, albumHtml, bindAlbum, saveAlbum } from '../ui/album.js?v=841d1872e0';
+import { suppliersHtml, bindSuppliers, loadSuppliers, cleanSuppliers, mainCost, legacyRow } from '../ui/suppliers.js?v=841d1872e0';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=841d1872e0';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=841d1872e0';
+import { duplicateClay } from './piece-actions.js?v=841d1872e0';
 
 // fire: lọc theo nhóm nung (all | high | low | none). sort: cách xếp danh sách.
 const state = { search: '', fire: 'all', sort: 'name', filters: {} };
@@ -152,6 +153,23 @@ let photos = []; // ảnh album của đất (clay_id), 2026-12-03
 
 const clLayout = layoutPref('pp_clay_layout');
 
+// Chọn nhiều đất (kéo khung hoặc nút tick): xóa và xuất Excel.
+const claySelect = createMultiSelect({
+  cardSel: '.pj-card', idOf: (c) => c.dataset.id, noun: 'clay', exportKey: 'clays',
+  deleteMessage: 'This removes each clay and its price from your library. Pieces that use it keep their clay body name.',
+  onDelete: async (ids, bump) => {
+    for (const id of ids) {
+      const c = clays.find((x) => x.id === id);
+      if (!c) continue;
+      for (const ph of photos.filter((x) => x.clay_id === c.id)) await Store.remove('photos', ph.id);
+      await Store.remove('clays', c.id);
+      await removeClayCost(c);
+      bump();
+    }
+  },
+  onChange: () => ClaysView.render(),
+});
+
 function card(c) {
   const cost = costs.find((m) => (m.category || 'Clay') === 'Clay' && m.material_name === c.name);
   const sub = [c.brand, c.clay_type].filter(Boolean).join(' · ');
@@ -184,7 +202,7 @@ function draw() {
   const sortLabel = SORTS.find((s) => s.v === state.sort)?.l;
   host.innerHTML = `
     <div class="page-header"><h1 class="page-title">Clay Library</h1>
-      <span class="head-actions">${excelButton('cl-xl')}<button type="button" class="icon-btn" id="cl-layout" aria-label="Change view" aria-haspopup="menu">${icon(layoutIcon(clLayout.get()), 17)}</button>
+      <span class="head-actions">${excelButton('cl-xl')}<button type="button" class="icon-btn" id="cl-sel" aria-label="Select multiple" title="Select multiple">${icon('check', 17)}</button><button type="button" class="icon-btn" id="cl-layout" aria-label="Change view" aria-haspopup="menu">${icon(layoutIcon(clLayout.get()), 17)}</button>
       <button type="button" class="gz-add-btn" id="cl-new" aria-label="Add clay" title="Add clay">${icon('plus', 18)}</button></span></div>
     <div class="search-row"><div class="search search--2">${icon('search', 16)}
       <input type="text" id="cl-q" placeholder="Search clays…" value="${esc(state.search)}" aria-label="Search clays">
@@ -271,6 +289,8 @@ function draw() {
     };
   });
   bindAlbumThumbs(host, (el) => { const c = clays.find((x) => x.id === el.dataset.id); return c ? albumPaths('clay', c, photos) : []; });
+  host.querySelector('#cl-sel').onclick = () => (claySelect.active ? claySelect.end() : claySelect.start());
+  claySelect.bind(host.querySelector('.lb-list'));
 }
 
 export const ClaysView = {

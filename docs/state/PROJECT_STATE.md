@@ -119,3 +119,5 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - Việc tiếp theo: cậu thử trên Pages (nạp lại cứng): tạo thêm một nhà nung, chọn nhà cho món, bật Single firing, chọn nhiều thẻ rồi Actions. Chưa làm: Single firing riêng từng item của collection, đổi stage hàng loạt, hàng giá vỉ gõ dở bị bỏ khi chuyển nhà.
 
 - (2026-12-06) Sửa hộp "Discard changes?" thừa ở popup sửa nhanh My Pieces sau thao tác men (`overlay.js`, `piece-quick-edit.js`). Chưa thử giao diện thật.
+
+- (2026-12-06) Kéo khung chọn nhiều thẻ + Export selected/Delete ở My Pieces, Glazes (Individual), Clays, Test Tiles (`multi-select.js`, `marquee-select.js`). Chưa thử giao diện thật.

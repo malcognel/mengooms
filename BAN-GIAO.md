@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-06 (kéo khung chọn nhiều thẻ, chưa thử giao diện thật):** `js/ui/marquee-select.js`, `js/ui/multi-select.js`. My Pieces, Glazes (Individual), Clays, Test Tiles: kéo khung hoặc bấm tick, Actions có Export selected và Delete (My Pieces còn firing, Add Glaze, Combine). Chưa có cho Combinations, chưa có "đổi stage hàng loạt", Export selected chỉ lọc theo id (Excel). Cậu thử: kéo khung, Ctrl+kéo, cuộn khi kéo sát mép, xóa nhiều, export nhiều.
 **2026-12-06 (nút "Open full page" lên đầu popup Edit Piece/Collection và Edit Glaze, chưa thử giao diện thật):** Edit Clay không có nút này. Không audit chéo (chỉ đổi vị trí).
 **2026-12-06 (sửa hộp "Discard changes?" thừa ở popup sửa nhanh My Pieces, chưa thử giao diện thật):** `openSheet` có `isDirty/editCount/setDirty`; `afterGlazeChange` trong `piece-quick-edit.js` giữ cờ dirty qua lần vẽ lại. Đã audit chéo. Cậu thử: thêm/xóa lớp men trong popup rồi bấm ra ngoài, phải đóng thẳng. Còn lại: Single firing riêng item collection, đổi stage hàng loạt.
 **2026-12-05 (popup sửa nhanh My Pieces v2, chưa thử giao diện thật):** bấm thẻ mở popup có cân nặng, kích thước, độ dày/quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm); `js/views/piece-quick-edit.js`. Collection chỉ có trường chung. Menu ⋯ có View Details. Đã sửa `convertWeight`. Biết: đóng popup sau khi thao tác men có thể hiện hộp "Discard changes?" thừa. Cậu thử và báo.

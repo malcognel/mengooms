@@ -41,8 +41,18 @@
 .mat-thumb--lg { width: 40px; height: 40px; border-radius: 8px; background: var(--fill); }
 .mat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.pj-check { display: inline-flex; flex-shrink: 0; color: var(--text-3); }
-.pj-check.is-on { color: var(--cobalt); }
+.pj-card { position: relative; }
+/* Nút tick ở góc thẻ khi đang chọn nhiều (như Drive): bấm để thêm hoặc bỏ thẻ. */
+.pj-check {
+  position: absolute; top: 8px; left: 8px; z-index: 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: 2px solid var(--text-3); border-radius: 6px; background: var(--surface); color: transparent;
+}
+.pj-check.is-on { border-color: var(--cobalt); background: var(--cobalt); color: #fff; }
+.marquee-band {
+  position: fixed; z-index: 240; pointer-events: none; border: 1px solid var(--cobalt);
+  background: color-mix(in srgb, var(--cobalt) 14%, transparent);
+}
+body.is-marquee { user-select: none; -webkit-user-select: none; }
 .pj-next {
   align-self: center; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px 4px 10px;
   border: 1px solid color-mix(in srgb, var(--cobalt) 35%, transparent); border-radius: 999px;
@@ -325,7 +335,7 @@ label.row { cursor: pointer; }
   position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; padding: 4px; border-radius: 50%;
   background: rgb(255 255 255 / .9); color: #333;
 }
-.pj-grid--big .pj-check { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px; border-radius: 50%; background: rgb(255 255 255 / .9); }
+.pj-grid--big .pj-check { box-shadow: 0 0 0 2px rgb(255 255 255 / .9); } /* nút tick ở ảnh lớn: viền trắng cho dễ thấy trên ảnh */
 /* Cards lớn dùng cho Glazes (Individual, Combinations) và Clays: nút chấm/ẩn góc ảnh, bỏ mũi tên cuối thẻ. */
 .pj-grid--big .pj-card > [data-hide] {
   position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; padding: 6px; border-radius: 50%;
@@ -377,3 +387,6 @@ label.row { cursor: pointer; }
 .qr-target { cursor: text; }
 .qr-target:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
 .qr-input { box-sizing: border-box; width: 100%; min-width: 0; padding: 3px 8px; border: 1.5px solid var(--cobalt); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
+
+/* Đang chọn nhiều: ẩn nút ⋯, ẩn thẻ, yêu thích (bấm vào chỉ đổi lựa chọn). */
+body.is-multiselect [data-more], body.is-multiselect [data-tile-more], body.is-multiselect [data-hide], body.is-multiselect [data-fav] { visibility: hidden; }

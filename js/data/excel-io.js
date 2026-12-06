@@ -1,12 +1,12 @@
 // Xuất, nhập và mẫu Excel cho My Pieces, Glazes (Individual), Clays, Test Tiles (2026-12-05).
 // Nhập luôn TẠO MỚI, không bao giờ ghi đè dữ liệu có sẵn. Mỗi dòng có kết quả riêng (thành công hoặc lỗi kèm lý do).
 // plan(sheets, ctx) → { items, problems }: items là các dòng đã kiểm, mỗi dòng có error (rỗng nếu hợp lệ) và run(state) để ghi.
-import { Store } from '../core/store.js?v=6965ea59db';
-import { Records } from './records.js?v=6965ea59db';
-import { Library } from './library.js?v=6965ea59db';
+import { Store } from '../core/store.js?v=841d1872e0';
+import { Records } from './records.js?v=841d1872e0';
+import { Library } from './library.js?v=841d1872e0';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, FIRING_TYPES, CLAY_TYPES, GLAZE_LOCATIONS, GLAZE_METHODS, TIMED_METHODS, COATED_METHODS, RECIPE_UNITS,
-} from './constants.js?v=6965ea59db';
+} from './constants.js?v=841d1872e0';
 
 const MAX_ROWS = 2000;
 const norm = (s) => String(s ?? '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -315,6 +315,7 @@ const latestEntry = (list) => (list || []).slice().sort((a, b) => new Date(b.dat
 
 async function exportPieces(ctx) {
   const d = await Store.load('projects', 'collections', 'collection_items', 'stage_entries', 'glaze_applications');
+  if (ctx.only) { d.projects = d.projects.filter((p) => ctx.only.has(p.id)); d.collections = d.collections.filter((c) => ctx.only.has(c.id)); }
   const label = glazeLabeler(ctx.glazes);
   const by = (list, key) => list.reduce((m, r) => (r[key] ? m.set(r[key], [...(m.get(r[key]) || []), r]) : m), new Map());
   const entP = by(d.stage_entries, 'project_id'), entC = by(d.stage_entries, 'collection_id');
@@ -472,6 +473,7 @@ function amountOf(raw) {
 }
 
 async function exportGlazes(ctx) {
+  if (ctx.only) ctx = { ...ctx, glazes: ctx.glazes.filter((g) => ctx.only.has(g.id)) };
   const comps = await Store.list('glaze_recipe_components');
   const byGlaze = comps.reduce((m, c) => m.set(c.glaze_id, [...(m.get(c.glaze_id) || []), c]), new Map());
   for (const l of byGlaze.values()) l.sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
@@ -542,6 +544,7 @@ const clayDefs = () => ({
 });
 
 async function exportClays(ctx) {
+  if (ctx.only) ctx = { ...ctx, clays: ctx.clays.filter((c) => ctx.only.has(c.id)) };
   const rows = ctx.clays.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((c) => [c.name, c.brand, c.clay_type, c.cone_temp, c.firing_range, c.color_wet, c.color_fired, c.shrinkage, c.is_food_safe ? 'Yes' : 'No', c.notes]);
   return [dataSheet(clayDefs().clays, rows)];
 }
@@ -587,7 +590,7 @@ const tileDefs = (ctx, n = LAYERS) => ({
 });
 
 async function exportTiles(ctx) {
-  const tiles = (await Store.list('test_tiles')).sort((a, b) => new Date(a.tested_at) - new Date(b.tested_at));
+  const tiles = (await Store.list('test_tiles')).filter((t) => !ctx.only || ctx.only.has(t.id)).sort((a, b) => new Date(a.tested_at) - new Date(b.tested_at));
   const label = glazeLabeler(ctx.glazes), layersOf = (t) => (Array.isArray(t.layers) ? t.layers : []);
   const n = maxLen(tiles.map(layersOf), LAYERS), def = tileDefs(ctx, n).tiles;
   const rows = tiles.map((t) => [t.name, t.clay_body, t.cone_temp, t.atmosphere, t.rating ?? '', t.is_favorite ? 'Yes' : 'No', dayText(t.tested_at), t.notes, ...layerCells(layersOf(t), n, label)]);
@@ -692,8 +695,10 @@ function listsSheet(ctx) {
   ctx.listRefs = { glaze: ref('A', glazes.length), clay: ref('B', clays.length) };
   return { name: 'Lists', widths: [30, 30], rows };
 }
-export async function buildExport(key) {
+/** only: Set id các món/collection cần xuất (không truyền thì xuất hết). Hiện chỉ lĩnh vực pieces nhận. */
+export async function buildExport(key, only = null) {
   const d = DOMAINS[key], ctx = await d.load();
+  ctx.only = only;
   const lists = d.lists ? listsSheet(ctx) : null;
   return { filename: `${d.file}-${dayText(new Date().toISOString())}.xlsx`, sheets: [...(await d.export(ctx)), ...(lists ? [lists] : [])] };
 }

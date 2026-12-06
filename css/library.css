@@ -261,3 +261,7 @@
 @media (min-width: 900px) { .tt-feed--one { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1000px; margin-inline: auto; } }
 
 .m-ico { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--text-2, currentColor); }
+
+/* Chọn nhiều (2026-12-06): thẻ test tile có nút tick và viền chọn như thẻ My Pieces. */
+.tt-card, .tt-row { position: relative; }
+.tt-card.is-selected, .tt-row.is-selected { box-shadow: 0 0 0 2px var(--cobalt); }

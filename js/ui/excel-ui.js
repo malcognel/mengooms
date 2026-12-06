@@ -1,10 +1,10 @@
 // Giao diện Excel dùng chung cho các trang chính (2026-12-05): nút Excel, menu, xem trước khi nhập, bảng kết quả từng dòng.
 // Mọi thứ chạy trong máy: đọc file cậu chọn, tải file về qua hộp thoại của trình duyệt, không gửi đi đâu.
-import { esc } from '../core/dom.js?v=6965ea59db';
-import { icon } from './icons.js?v=6965ea59db';
-import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=6965ea59db';
-import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=6965ea59db';
-import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=6965ea59db';
+import { esc } from '../core/dom.js?v=841d1872e0';
+import { icon } from './icons.js?v=841d1872e0';
+import { openMenu, openSheet, toast, alertDialog } from './overlay.js?v=841d1872e0';
+import { downloadXlsx, readXlsx } from '../core/xlsx.js?v=841d1872e0';
+import { DOMAINS, buildExport, buildTemplate, planImport, runPlan } from '../data/excel-io.js?v=841d1872e0';
 
 const MAX_FILE = 8 * 1024 * 1024;
 
@@ -25,6 +25,11 @@ export function openExcelMenu(anchor, key, onDone) {
     }) },
   ] }]);
 }
+
+/** Xuất riêng các mục đã chọn (ids: Set). */
+export const exportSelected = (key, ids) => guard('Could not export', async () => {
+  const f = await buildExport(key, ids); downloadXlsx(f.filename, f.sheets); toast(`Exported ${ids.size} selected. Check your Downloads folder.`);
+});
 
 function pickFile(key, onDone) {
   const input = document.createElement('input');

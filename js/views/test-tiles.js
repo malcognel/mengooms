@@ -1,27 +1,28 @@
 // Glaze test tiles: the Feed / Favorites / Clay Body list, filter sheet, tile detail and the add/edit form.
 // Hosted by the Glaze Library's Test Tiles tab; glaze detail reuses openTileDetail.
-import { esc, fmtDate } from '../core/dom.js?v=6965ea59db';
-import { Store } from '../core/store.js?v=6965ea59db';
-import { Images } from '../core/images.js?v=6965ea59db';
-import { Records } from '../data/records.js?v=6965ea59db';
-import { Library } from '../data/library.js?v=6965ea59db';
-import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=6965ea59db';
-import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=6965ea59db';
-import { matChip, matThumb } from '../ui/mat-chips.js?v=6965ea59db';
-import { methodPrefix } from '../ui/method-icons.js?v=6965ea59db';
-import { bindQuickRename } from '../ui/quick-rename.js?v=6965ea59db';
-import { icon } from '../ui/icons.js?v=6965ea59db';
-import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=6965ea59db';
-import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=6965ea59db';
-import { segmented, bindSegmented } from '../ui/controls.js?v=6965ea59db';
-import { openLightbox } from '../ui/lightbox.js?v=6965ea59db';
-import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=6965ea59db';
-import { emptyHtml } from './support.js?v=6965ea59db';
-import { LibrarySheets } from './library-sheets.js?v=6965ea59db';
-import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=6965ea59db';
-import { oneOf, text } from '../core/ai.js?v=6965ea59db';
-import { duplicateTile } from './piece-actions.js?v=6965ea59db';
-import { layoutFix } from '../ui/layout-pref.js?v=6965ea59db';
+import { esc, fmtDate } from '../core/dom.js?v=841d1872e0';
+import { Store } from '../core/store.js?v=841d1872e0';
+import { Images } from '../core/images.js?v=841d1872e0';
+import { Records } from '../data/records.js?v=841d1872e0';
+import { Library } from '../data/library.js?v=841d1872e0';
+import { CONES, FIRING_TYPES, GLAZE_METHODS, GLAZE_LOCATIONS, TIMED_METHODS } from '../data/constants.js?v=841d1872e0';
+import { tileLayers, layerLabel, layerDetail, tileTitle, tilePhotos, time, clayByName, clayImage, glazeByRef, glazeThumbCached } from '../data/derive.js?v=841d1872e0';
+import { matChip, matThumb } from '../ui/mat-chips.js?v=841d1872e0';
+import { methodPrefix } from '../ui/method-icons.js?v=841d1872e0';
+import { bindQuickRename } from '../ui/quick-rename.js?v=841d1872e0';
+import { icon } from '../ui/icons.js?v=841d1872e0';
+import { openSheet, openMenu, confirmDialog, toast } from '../ui/overlay.js?v=841d1872e0';
+import { editPendingImage, editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=841d1872e0';
+import { segmented, bindSegmented } from '../ui/controls.js?v=841d1872e0';
+import { openLightbox } from '../ui/lightbox.js?v=841d1872e0';
+import { askRemovePhoto, undoToast, photoXHtml, bindPhotoX, enableDragSort, removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=841d1872e0';
+import { emptyHtml } from './support.js?v=841d1872e0';
+import { LibrarySheets } from './library-sheets.js?v=841d1872e0';
+import { openAiImport, aiButtonHtml } from '../ui/ai-import.js?v=841d1872e0';
+import { oneOf, text } from '../core/ai.js?v=841d1872e0';
+import { duplicateTile } from './piece-actions.js?v=841d1872e0';
+import { createMultiSelect } from '../ui/multi-select.js?v=841d1872e0';
+import { layoutFix } from '../ui/layout-pref.js?v=841d1872e0';
 
 const MAX_PHOTOS = 4;
 const NO_CLAY = 'No clay body';
@@ -310,8 +311,29 @@ async function toggleFavorite(t) {
   try { await Store.save('test_tiles', Store.editable(t)); } catch (e) { t.is_favorite = !next; toast(`Could not save: ${e.message}`, 5000); }
 }
 
+// Chọn nhiều test tile (kéo khung hoặc nút tick): xóa và xuất Excel các tile đã chọn.
+let selCtx = null, selReload = () => {};
+const tileSelect = createMultiSelect({
+  cardSel: '[data-tile]', idOf: (c) => c.dataset.tile, noun: 'test tile', exportKey: 'tiles',
+  deleteMessage: "Their photos are deleted too. This can't be undone.",
+  onDelete: async (ids, bump) => {
+    for (const id of ids) {
+      const t = (selCtx.test_tiles || []).find((x) => x.id === id);
+      if (!t) continue;
+      for (const ph of tilePhotos(t, selCtx)) await Store.remove('photos', ph.id);
+      await Store.remove('test_tiles', t.id);
+      bump();
+    }
+  },
+  onChange: () => selReload(),
+});
+export const startTileSelect = () => tileSelect.start();
+export const endTileSelect = () => tileSelect.end();
+
 /** host holds tileListHtml; redraw repaints the list, reload refetches after a change. */
 export function bindTileList(host, ctx, { redraw, reload }) {
+  selCtx = ctx; selReload = reload;
+  tileSelect.bind(host);
   bindSegmented(host, 'tt-view', (v) => { setView(v); redraw(); });
   host.querySelectorAll('[data-clay]').forEach((b) => { b.onclick = () => { toggleCollapsed(b.dataset.clay); redraw(); }; });
   const find = (id) => (ctx.test_tiles || []).find((x) => x.id === id);

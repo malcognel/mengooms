@@ -1,0 +1,130 @@
+// Kéo khung chọn nhiều thẻ (2026-12-06), như Google Drive: bấm giữ chuột trên vùng trống hoặc trên thẻ rồi kéo.
+// Giữ Ctrl, Cmd hoặc Shift để đảo thêm vào lựa chọn đang có. Chỉ chuột (cảm ứng vẫn cuộn trang bình thường).
+// Trong lúc kéo chỉ đổi class is-selected và nút tick (.pj-check) trên thẻ; khi thả chuột mới gọi onCommit(Set id) để trang tự cập nhật trạng thái.
+
+const THRESHOLD = 6;   // px phải kéo xa hơn mới tính là kéo khung (dưới ngưỡng vẫn là bấm thường)
+const EDGE = 48;       // px sát mép vùng cuộn thì tự cuộn
+const SKIP = 'button, a, input, select, textarea, label, [contenteditable="true"], [data-more], [data-next]';
+
+/** Đổi viền chọn và nút tick (.pj-check) của một thẻ. */
+function mark(card, on) {
+  card.classList.toggle('is-selected', on);
+  card.querySelector('.pj-check')?.classList.toggle('is-on', on);
+}
+
+function scrollerOf(el) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null; // cuộn cả trang
+}
+
+/**
+ * @param {HTMLElement} box vùng chứa các thẻ (gọi lại trên cùng box thì bộ nghe cũ bị gỡ)
+ * @param {{cardSel:string, idOf:(card:HTMLElement)=>string, canSelect?:(card:HTMLElement)=>boolean, getSelected:()=>Iterable<string>, onCommit:(ids:Set<string>)=>void}} o
+ * @returns {() => void} hàm hủy (gỡ bộ nghe, dừng lần kéo đang dở)
+ */
+export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSelected, onCommit }) {
+  box._marqueeOff?.();
+  box.ondragstart = (e) => e.preventDefault(); // ảnh trên thẻ không kéo như ảnh rời
+  let abort = null;
+
+  box.onpointerdown = (e) => {
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP)) return;
+    abort?.(); // lần kéo trước còn dở (mất pointerup) thì dừng hẳn
+    const sc = scrollerOf(box);
+    const top0 = sc ? sc.scrollTop : window.scrollY;
+    const left0 = sc ? sc.scrollLeft : window.scrollX;
+    const sx = e.clientX, sy = e.clientY;
+    const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+    const prev = new Set(getSelected()); // để trả lại nếu bị hủy
+    const base = additive ? new Set(prev) : new Set();
+    let cx = sx, cy = sy, active = false, dirty = false, raf = 0, ids = base, band = null;
+
+    const compute = () => {
+      dirty = false;
+      const dy = (sc ? sc.scrollTop : window.scrollY) - top0;
+      const dx = (sc ? sc.scrollLeft : window.scrollX) - left0;
+      const ax = sx - dx, ay = sy - dy; // điểm bắt đầu theo màn hình hiện tại (trang đã cuộn)
+      const r = { l: Math.min(ax, cx), t: Math.min(ay, cy), r: Math.max(ax, cx), b: Math.max(ay, cy) };
+      band.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.r - r.l}px;height:${r.b - r.t}px`;
+      const view = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight }; // thẻ đã cuộn khuất không tính
+      const hitTop = Math.max(r.t, view.top), hitBottom = Math.min(r.b, view.bottom);
+      const hit = new Set();
+      const cards = box.querySelectorAll(cardSel);
+      cards.forEach((c) => {
+        if (!canSelect(c)) return;
+        const b = c.getBoundingClientRect();
+        if (hitTop <= hitBottom && b.right >= r.l && b.left <= r.r && b.bottom >= hitTop && b.top <= hitBottom) hit.add(idOf(c));
+      });
+      ids = new Set(base);
+      hit.forEach((id) => { if (additive && base.has(id)) ids.delete(id); else ids.add(id); });
+      cards.forEach((c) => mark(c, ids.has(idOf(c))));
+    };
+
+    const tick = () => { // một lần mỗi khung hình: tự cuộn khi kéo sát mép, rồi vẽ lại nếu có đổi
+      if (!active) return;
+      const view = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      let v = 0;
+      if (cy < view.top + EDGE) v = -Math.ceil((view.top + EDGE - cy) / 4);
+      else if (cy > view.bottom - EDGE) v = Math.ceil((cy - (view.bottom - EDGE)) / 4);
+      if (v) { if (sc) sc.scrollTop += v; else window.scrollBy(0, v); dirty = true; }
+      if (dirty) compute();
+      raf = requestAnimationFrame(tick);
+    };
+
+    const move = (ev) => {
+      if (!(ev.buttons & 1)) { end({ type: 'pointerup' }); return; } // nút chuột đã nhả mà không nhận pointerup (thả ngoài cửa sổ)
+      cx = ev.clientX; cy = ev.clientY;
+      if (!active) {
+        if (Math.hypot(cx - sx, cy - sy) < THRESHOLD) return;
+        active = true;
+        band = document.createElement('div');
+        band.className = 'marquee-band';
+        document.body.append(band);
+        document.body.classList.add('is-marquee');
+        getSelection()?.removeAllRanges();
+        compute();
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      dirty = true;
+    };
+
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('blur', onBlur);
+      cancelAnimationFrame(raf);
+      abort = null;
+    };
+    const onBlur = () => end({ type: 'pointercancel' });
+
+    function end(ev) {
+      stop();
+      if (!active) return;
+      band?.remove();
+      document.body.classList.remove('is-marquee');
+      const swallow = (c) => { c.stopPropagation(); c.preventDefault(); }; // thả chuột xong trình duyệt bắn thêm một click: bỏ nó
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+      if (ev.type === 'pointercancel' || !box.isConnected) {
+        if (box.isConnected) box.querySelectorAll(cardSel).forEach((c) => mark(c, prev.has(idOf(c))));
+        return;
+      }
+      onCommit(ids);
+    }
+    abort = () => end({ type: 'pointercancel' });
+
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('blur', onBlur);
+  };
+
+  const destroy = () => { abort?.(); box.onpointerdown = null; box.ondragstart = null; box._marqueeOff = null; };
+  box._marqueeOff = destroy;
+  return destroy;
+}

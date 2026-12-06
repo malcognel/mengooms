@@ -1,33 +1,34 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=6965ea59db';
-import { Pack } from '../core/money.js?v=6965ea59db';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=6965ea59db';
-import { Store } from '../core/store.js?v=6965ea59db';
-import { bindQuickRename } from '../ui/quick-rename.js?v=6965ea59db';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=6965ea59db';
-import { duplicateGlaze } from './piece-actions.js?v=6965ea59db';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=6965ea59db';
-import { Router } from '../core/router.js?v=6965ea59db';
-import { Images } from '../core/images.js?v=6965ea59db';
-import { CONES } from '../data/constants.js?v=6965ea59db';
-import { Records } from '../data/records.js?v=6965ea59db';
+import { esc } from '../core/dom.js?v=841d1872e0';
+import { Pack } from '../core/money.js?v=841d1872e0';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=841d1872e0';
+import { Store } from '../core/store.js?v=841d1872e0';
+import { bindQuickRename } from '../ui/quick-rename.js?v=841d1872e0';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=841d1872e0';
+import { duplicateGlaze } from './piece-actions.js?v=841d1872e0';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=841d1872e0';
+import { Router } from '../core/router.js?v=841d1872e0';
+import { Images } from '../core/images.js?v=841d1872e0';
+import { CONES } from '../data/constants.js?v=841d1872e0';
+import { Records } from '../data/records.js?v=841d1872e0';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath, tilePhotos, glazeThumbCached,
-} from '../data/derive.js?v=6965ea59db';
-import { matThumb } from '../ui/mat-chips.js?v=6965ea59db';
-import { icon } from '../ui/icons.js?v=6965ea59db';
-import { methodPrefix } from '../ui/method-icons.js?v=6965ea59db';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=6965ea59db';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=6965ea59db';
-import { toggle } from '../ui/controls.js?v=6965ea59db';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6965ea59db';
-import { LibrarySheets } from './library-sheets.js?v=6965ea59db';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=6965ea59db';
+} from '../data/derive.js?v=841d1872e0';
+import { matThumb } from '../ui/mat-chips.js?v=841d1872e0';
+import { icon } from '../ui/icons.js?v=841d1872e0';
+import { methodPrefix } from '../ui/method-icons.js?v=841d1872e0';
+import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=841d1872e0';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=841d1872e0';
+import { createMultiSelect } from '../ui/multi-select.js?v=841d1872e0';
+import { toggle } from '../ui/controls.js?v=841d1872e0';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=841d1872e0';
+import { LibrarySheets } from './library-sheets.js?v=841d1872e0';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=841d1872e0';
 import {
-  TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=6965ea59db';
+  startTileSelect, endTileSelect, TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
+} from './test-tiles.js?v=841d1872e0';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -158,6 +159,16 @@ const gzLayout = layoutPref('pp_glaze_layout');
 /** Kiểu xem của tab đang mở: Test Tiles có kiểu riêng, hai tab kia dùng chung. */
 const curLayout = () => layoutFix(state.tab === 'tiles' ? tileLayout() : gzLayout.get());
 
+// Chọn nhiều men (kéo khung hoặc nút tick): xóa và xuất Excel. Test tile có bộ riêng trong test-tiles.js.
+const glazeSelect = createMultiSelect({
+  cardSel: '.pj-card[data-glaze]', idOf: (c) => c.dataset.glaze, noun: 'glaze', exportKey: 'glazes',
+  deleteMessage: 'Each glaze is removed from the pieces that use it, together with its recipe and photos. This cannot be undone.',
+  onDelete: async (ids, bump) => {
+    for (const id of ids) { const g = ctx.glazesById[id]; if (!g) continue; await deleteGlazeRecord(g, ctx); bump(); }
+  },
+  onChange: () => GlazesView.render(),
+});
+
 function glazeCard(g) {
   const uses = (ctx.appsByGlaze[g.id] || []).length;
   const matches = ctx.studios.some((k) => k.firing_cone_temp === g.cone_temp);
@@ -244,6 +255,7 @@ function drawList() {
   }
   Images.hydrate(box);
   bindList(box);
+  if (state.tab === 'individual') glazeSelect.bind(box);
 }
 
 function bind() {
@@ -254,7 +266,7 @@ function bind() {
   const sortBtn = host.querySelector('#gz-sort');
   sortBtn.onclick = () => openMenu(sortBtn, [{ title: 'Sort by', items: sortsOf().map((s) => ({ label: s.l, selected: sortOf() === s.v, onSelect: () => { setSort(s.v); draw(); } })) }]);
   host.querySelector('#gz-filter').onclick = () => (state.tab === 'tiles' ? openTileFilter(ctx, draw) : filterSheet());
-  host.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { state.tab = b.dataset.tab; draw(); }; });
+  host.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { glazeSelect.end(); endTileSelect(); state.tab = b.dataset.tab; draw(); }; });
   const filters = () => (state.tab === 'tiles' ? TileState.filters : state.filters);
   host.querySelectorAll('[data-rmf]').forEach((b) => { b.onclick = () => { delete filters()[b.dataset.rmf]; draw(); }; });
   const all = host.querySelector('[data-clearf]');
@@ -271,8 +283,10 @@ function bind() {
   add.onclick = () => openMenu(add, [{ items: [
     { label: 'Log Test Tile', icon: 'grid', onSelect: () => addTile(ctx, () => GlazesView.render()) },
     { label: 'Log Individual Glaze', icon: 'flask', onSelect: async () => { if (await LibrarySheets.newGlaze()) GlazesView.render(); } },
-  ] }, ...(canImportTiles(ctx) ? [{ items: [
-    { label: 'Import Test Tiles', icon: 'download', onSelect: () => { state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
+  ] }, ...(state.tab === 'combinations' ? [] : [{ items: [
+    { label: 'Select Multiple', icon: 'check', onSelect: () => (state.tab === 'tiles' ? startTileSelect() : glazeSelect.start()) },
+  ] }]), ...(canImportTiles(ctx) ? [{ items: [
+    { label: 'Import Test Tiles', icon: 'download', onSelect: () => { glazeSelect.end(); state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
   ] }] : [])]);
 }
 

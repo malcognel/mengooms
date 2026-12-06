@@ -1,30 +1,31 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=6965ea59db';
-import { Store } from '../core/store.js?v=6965ea59db';
-import { bindQuickRename } from '../ui/quick-rename.js?v=6965ea59db';
-import { Router } from '../core/router.js?v=6965ea59db';
-import { Images } from '../core/images.js?v=6965ea59db';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=6965ea59db';
-import { Library } from '../data/library.js?v=6965ea59db';
+import { esc, debounce } from '../core/dom.js?v=841d1872e0';
+import { Store } from '../core/store.js?v=841d1872e0';
+import { bindQuickRename } from '../ui/quick-rename.js?v=841d1872e0';
+import { Router } from '../core/router.js?v=841d1872e0';
+import { Images } from '../core/images.js?v=841d1872e0';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=841d1872e0';
+import { Library } from '../data/library.js?v=841d1872e0';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=6965ea59db';
-import { icon } from '../ui/icons.js?v=6965ea59db';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=6965ea59db';
-import { FiringCost } from '../data/firing-cost.js?v=6965ea59db';
-import { Records } from '../data/records.js?v=6965ea59db';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=6965ea59db';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=6965ea59db';
-import { StageSheets } from './stage-sheets.js?v=6965ea59db';
-import { openQuickEdit } from './piece-quick-edit.js?v=6965ea59db';
-import { openCombineSheet } from './combine-sheet.js?v=6965ea59db';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=6965ea59db';
-import { matChip } from '../ui/mat-chips.js?v=6965ea59db';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=6965ea59db';
+} from '../data/derive.js?v=841d1872e0';
+import { icon } from '../ui/icons.js?v=841d1872e0';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=841d1872e0';
+import { FiringCost } from '../data/firing-cost.js?v=841d1872e0';
+import { Records } from '../data/records.js?v=841d1872e0';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=841d1872e0';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=841d1872e0';
+import { StageSheets } from './stage-sheets.js?v=841d1872e0';
+import { openQuickEdit } from './piece-quick-edit.js?v=841d1872e0';
+import { openCombineSheet } from './combine-sheet.js?v=841d1872e0';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=841d1872e0';
+import { matChip } from '../ui/mat-chips.js?v=841d1872e0';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=841d1872e0';
+import { bindMarquee } from '../ui/marquee-select.js?v=841d1872e0';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=6965ea59db';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=841d1872e0';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -188,7 +189,7 @@ function cardHtml(entry) {
   const picked = state.combine && state.selected.has(rec.id);
   const name = rec.name || 'Untitled';
   return `<div class="pj-card ${picked ? 'is-selected' : ''}" data-kind="${kind}" data-id="${esc(rec.id)}" role="${state.combine ? 'checkbox' : 'link'}" ${state.combine ? `aria-checked="${picked}"` : ''} tabindex="0" aria-label="${esc(name)}">
-    ${state.combine ? `<span class="pj-check ${picked ? 'is-on' : ''}">${icon(picked ? 'check' : 'circle', 16)}</span>` : ''}
+    ${state.combine ? `<span class="pj-check ${picked ? 'is-on' : ''}">${icon('check', 14)}</span>` : ''}
     <span class="pj-thumb">
       <span class="pj-fallback">${icon(kind === 'project' ? 'cup' : 'stack', 22)}</span>
       ${path ? thumbImgs(path, hoverPath(entry)) : ''}
@@ -279,6 +280,17 @@ function drawList() {
       rec.name = v;
       card.setAttribute('aria-label', v);
       return v;
+    },
+  });
+  // Kéo khung chọn nhiều thẻ (2026-12-06): kéo xong tự vào chế độ chọn nhiều, bản chia sẻ của người khác bị bỏ qua.
+  bindMarquee(box, {
+    cardSel: '.pj-card', idOf: (c) => c.dataset.id,
+    canSelect: (c) => !isShared(recordOf(c.dataset.kind, c.dataset.id)),
+    getSelected: () => state.selected,
+    onCommit: (ids) => {
+      if (!ids.size && !state.combine) return;
+      state.combine = true; state.selected = new Set(ids);
+      drawList(); drawCombineBar();
     },
   });
   box.querySelectorAll('.pj-card').forEach((card) => {
@@ -497,7 +509,7 @@ function bulkMenu(anchor) {
       { label: 'Bisque + glaze firing', onSelect: () => bulkPatch({ single_fire: false }, 'Two firings on') },
       ...(providers.length > 1 ? providers.map((p) => ({ label: `Provider: ${p.name}`, onSelect: () => bulkPatch({ firing_provider_id: p.id }, `Provider ${p.name}`) })) : []),
     ] },
-    { items: [{ label: 'Add Glaze to all', onSelect: bulkAddGlaze }] },
+    { items: [{ label: 'Add Glaze to all', onSelect: bulkAddGlaze }, { label: 'Export selected (.xlsx)', onSelect: () => exportSelected('pieces', new Set(list.map((x) => x.rec.id))) }] },
     ...(projects.length >= 2 ? [{ items: [{ label: 'Combine into Collection', onSelect: () => openCombineSheet(projects, ctx, stages, () => { endCombine(); }) }] }] : []),
     { items: [{ label: 'Delete', destructive: true, onSelect: bulkDelete }] },
   ];
@@ -566,6 +578,7 @@ export const ProjectsView = {
   },
   cleanup() {
     closeMenu();
+    host?.querySelector('#pj-list')?._marqueeOff?.();
     endCombine();
   },
 };
