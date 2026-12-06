@@ -1,25 +1,25 @@
 // Popup sửa nhanh món/collection mở khi bấm thẻ ở My Pieces (2026-12-05).
 // Món: tên, form, đất, method, vị trí, cân nặng, kích thước, độ dày, quai, danh sách men (sửa, nhân bản, xóa, kéo thả, thêm), ghi chú.
 // Collection: các trường chung (kích thước, men theo từng item nằm ở trang chi tiết qua "Open full page").
-import { esc } from '../core/dom.js?v=1a8e3a7010';
-import { Store } from '../core/store.js?v=1a8e3a7010';
-import { Router } from '../core/router.js?v=1a8e3a7010';
-import { FORMING_METHODS } from '../data/constants.js?v=1a8e3a7010';
-import { Library } from '../data/library.js?v=1a8e3a7010';
-import { Records } from '../data/records.js?v=1a8e3a7010';
-import { applicationSummary, glazeThumbs } from '../data/derive.js?v=1a8e3a7010';
-import { Images } from '../core/images.js?v=1a8e3a7010';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=1a8e3a7010';
-import { icon } from '../ui/icons.js?v=1a8e3a7010';
-import { openMenu, openSheet, toast } from '../ui/overlay.js?v=1a8e3a7010';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=1a8e3a7010';
-import { FiringCost } from '../data/firing-cost.js?v=1a8e3a7010';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=1a8e3a7010';
-import { methodPrefix } from '../ui/method-icons.js?v=1a8e3a7010';
-import { enableDragSort } from '../ui/photo-tools.js?v=1a8e3a7010';
-import { GlazeUsage } from '../data/glaze-usage.js?v=1a8e3a7010';
-import { StageSheets } from './stage-sheets.js?v=1a8e3a7010';
-import { deleteGlazeApp, convertWeight } from './project-detail.js?v=1a8e3a7010';
+import { esc } from '../core/dom.js?v=2d8a92b6e9';
+import { Store } from '../core/store.js?v=2d8a92b6e9';
+import { Router } from '../core/router.js?v=2d8a92b6e9';
+import { FORMING_METHODS } from '../data/constants.js?v=2d8a92b6e9';
+import { Library } from '../data/library.js?v=2d8a92b6e9';
+import { Records } from '../data/records.js?v=2d8a92b6e9';
+import { applicationSummary, glazeThumbs } from '../data/derive.js?v=2d8a92b6e9';
+import { Images } from '../core/images.js?v=2d8a92b6e9';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=2d8a92b6e9';
+import { icon } from '../ui/icons.js?v=2d8a92b6e9';
+import { openMenu, openSheet, toast } from '../ui/overlay.js?v=2d8a92b6e9';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=2d8a92b6e9';
+import { FiringCost } from '../data/firing-cost.js?v=2d8a92b6e9';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=2d8a92b6e9';
+import { methodPrefix } from '../ui/method-icons.js?v=2d8a92b6e9';
+import { enableDragSort } from '../ui/photo-tools.js?v=2d8a92b6e9';
+import { GlazeUsage } from '../data/glaze-usage.js?v=2d8a92b6e9';
+import { StageSheets } from './stage-sheets.js?v=2d8a92b6e9';
+import { deleteGlazeApp, convertWeight } from './project-detail.js?v=2d8a92b6e9';
 
 let opening = false;
 
@@ -89,6 +89,7 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
   };
 
   const bodyHtml = () => `<div class="field-group">
+      <button type="button" class="link-btn" id="qe-open">Open full page (photos, stages, ${isProject ? 'cost' : 'items'})</button>
       <div><label class="field-label" for="qe-name">NAME</label><input class="field" id="qe-name" maxlength="120" value="${esc(d.name || '')}"></div>
       <div><span class="field-label">FORM</span>${formPickerHtml('qe-form', d.form || '')}</div>
       <div><span class="field-label">CLAY BODY</span>${clays.length
@@ -100,7 +101,6 @@ export async function openQuickEdit({ kind, rec, getCtx, reload, table }) {
         <div class="row"><span class="grow"><span>Single firing</span><span class="caption">Glaze fired on raw clay, no bisque firing in the cost</span></span>${toggle('qe-single', FiringCost.isSingle(d))}</div></div>` : ''}
       ${isProject ? `<div><span class="field-label">SIZE AND WEIGHT</span><div id="qe-geo">${geoHtml()}</div></div>${glazesHtml()}` : ''}
       <div><label class="field-label" for="qe-notes">NOTES</label><textarea class="textarea" id="qe-notes">${esc(d.notes || '')}</textarea></div>
-      <button type="button" class="link-btn" id="qe-open">Open full page (photos, stages, ${isProject ? 'cost' : 'items'})</button>
     </div>`;
 
   /** Làm mới danh sách men sau khi thêm/sửa/xóa/nhân bản/đổi chỗ: tải lại dữ liệu màn hình rồi vẽ lại popup. */
