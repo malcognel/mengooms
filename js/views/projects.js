@@ -1,32 +1,33 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=77c6dbcb66';
-import { Store } from '../core/store.js?v=77c6dbcb66';
-import { bindQuickRename } from '../ui/quick-rename.js?v=77c6dbcb66';
-import { Router } from '../core/router.js?v=77c6dbcb66';
-import { Images } from '../core/images.js?v=77c6dbcb66';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=77c6dbcb66';
-import { Library } from '../data/library.js?v=77c6dbcb66';
+import { esc, debounce } from '../core/dom.js?v=602dc3a6e4';
+import { Store } from '../core/store.js?v=602dc3a6e4';
+import { bindQuickRename } from '../ui/quick-rename.js?v=602dc3a6e4';
+import { Router } from '../core/router.js?v=602dc3a6e4';
+import { Images } from '../core/images.js?v=602dc3a6e4';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=602dc3a6e4';
+import { Library } from '../data/library.js?v=602dc3a6e4';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=77c6dbcb66';
-import { icon } from '../ui/icons.js?v=77c6dbcb66';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=77c6dbcb66';
-import { FiringCost } from '../data/firing-cost.js?v=77c6dbcb66';
-import { Records } from '../data/records.js?v=77c6dbcb66';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=77c6dbcb66';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=77c6dbcb66';
-import { StageSheets } from './stage-sheets.js?v=77c6dbcb66';
-import { openQuickEdit } from './piece-quick-edit.js?v=77c6dbcb66';
-import { openCombineSheet } from './combine-sheet.js?v=77c6dbcb66';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=77c6dbcb66';
-import { matChip } from '../ui/mat-chips.js?v=77c6dbcb66';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=77c6dbcb66';
-import { bindMarquee } from '../ui/marquee-select.js?v=77c6dbcb66';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=77c6dbcb66';
+} from '../data/derive.js?v=602dc3a6e4';
+import { icon } from '../ui/icons.js?v=602dc3a6e4';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=602dc3a6e4';
+import { FiringCost } from '../data/firing-cost.js?v=602dc3a6e4';
+import { Records } from '../data/records.js?v=602dc3a6e4';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=602dc3a6e4';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=602dc3a6e4';
+import { StageSheets } from './stage-sheets.js?v=602dc3a6e4';
+import { openQuickEdit } from './piece-quick-edit.js?v=602dc3a6e4';
+import { openCombineSheet } from './combine-sheet.js?v=602dc3a6e4';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=602dc3a6e4';
+import { matChip } from '../ui/mat-chips.js?v=602dc3a6e4';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=602dc3a6e4';
+import { bindMarquee } from '../ui/marquee-select.js?v=602dc3a6e4';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=602dc3a6e4';
+import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=602dc3a6e4';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=77c6dbcb66';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=602dc3a6e4';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -407,10 +408,23 @@ function endCombine() {
   state.combine = false;
   state.selected = new Set();
   removeSelectBar();
+  clearSelectionContext(ctxSel);
 }
 
+// Chuột phải khi đang chọn: menu Actions tại con trỏ (js/ui/context-menu.js).
+const ctxSel = {
+  get box() { return host?.querySelector('#pj-list'); }, cardSel: '.pj-card', count: () => state.selected.size,
+  selectOnly: (card) => {
+    const id = card.dataset.id;
+    if (state.selected.has(id) || isShared(ctx.projectsById[id] || ctx.collectionsById[id])) return;
+    state.selected = new Set([id]); drawList(); drawCombineBar();
+  },
+  openActions: (anchor) => bulkMenu(anchor),
+};
+
 function drawCombineBar() {
-  if (!state.combine) { removeSelectBar(); return; }
+  if (!state.combine) { removeSelectBar(); clearSelectionContext(ctxSel); return; }
+  setSelectionContext(ctxSel);
   const n = state.selected.size;
   const ids = () => visibleEntries().filter((e) => !isShared(e.rec)).map((e) => e.rec.id);
   showSelectBar(host.querySelector('#pj-list'), {

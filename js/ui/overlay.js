@@ -1,7 +1,7 @@
 // Overlays: stackable sheets, anchored popover menus, alert/confirm dialogs and the toast.
-import { esc } from '../core/dom.js?v=77c6dbcb66';
-import { icon } from './icons.js?v=77c6dbcb66';
-import { Images } from '../core/images.js?v=77c6dbcb66';
+import { esc } from '../core/dom.js?v=602dc3a6e4';
+import { icon } from './icons.js?v=602dc3a6e4';
+import { Images } from '../core/images.js?v=602dc3a6e4';
 
 const sheets = [];
 let activeMenu = null;
@@ -127,7 +127,16 @@ const wordText = (t) => ` ${fold(t).replace(/[^a-z0-9]+/g, ' ').trim()}`;
  * sections: [{ title?, items: [{ label, sublabel?, icon?, selected?, destructive?, onSelect }] }]
  * Menu có từ MENU_SEARCH_MIN mục trở lên thì có ô tìm ở đầu (lọc theo tên và chú thích, không có thì theo cả tên nhóm; Enter chọn mục đầu).
  */
+let nextAnchor = null;
+/** Chuột phải: lần openMenu kế tiếp (ngay trong lúc gọi) dùng điểm neo này, menu mở tại con trỏ. */
+export function armMenuAt(anchor) {
+  nextAnchor = anchor;
+  setTimeout(() => { nextAnchor = null; }, 0); // lần bấm không mở menu thì thôi
+}
+
 export function openMenu(anchor, sections, { align = 'right', search } = {}) {
+  if (nextAnchor) { anchor = nextAnchor; nextAnchor = null; }
+  if (anchor.menuAlign) align = anchor.menuAlign; // điểm neo ảo (chuột phải) mở menu về bên phải con trỏ
   closeMenu();
   const shown = sections.filter((s) => s.items.length);
   const total = shown.reduce((n, s) => n + s.items.length, 0);

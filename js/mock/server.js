@@ -1,11 +1,11 @@
 // In-browser stand-in for the hosted backend. It speaks the same request/response shapes as a
 // PostgREST + RPC + Storage + Auth service, so the client can later be pointed at a real server.
-import { idb } from './idb.js?v=77c6dbcb66';
-import { seedTables, SEED_VERSION } from './seed.js?v=77c6dbcb66';
-import { rpcHandlers } from './rpc.js?v=77c6dbcb66';
-import { HttpError } from './errors.js?v=77c6dbcb66';
-import { accounts, sessionFor } from './accounts.js?v=77c6dbcb66';
-import { history, collect, countRecords } from './history.js?v=77c6dbcb66';
+import { idb } from './idb.js?v=602dc3a6e4';
+import { seedTables, SEED_VERSION } from './seed.js?v=602dc3a6e4';
+import { rpcHandlers } from './rpc.js?v=602dc3a6e4';
+import { HttpError } from './errors.js?v=602dc3a6e4';
+import { accounts, sessionFor } from './accounts.js?v=602dc3a6e4';
+import { history, collect, countRecords } from './history.js?v=602dc3a6e4';
 
 /** Tables whose rows belong to the signed-in account (`user_id` column, soft delete). */
 const isUserTable = (t) => t.startsWith('ud_');

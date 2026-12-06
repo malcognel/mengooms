@@ -1,11 +1,12 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=77c6dbcb66';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=77c6dbcb66';
-import { bindMarquee } from './marquee-select.js?v=77c6dbcb66';
-import { exportSelected } from './excel-ui.js?v=77c6dbcb66';
-import { showSelectBar, removeSelectBar } from './select-bar.js?v=77c6dbcb66';
+import { icon } from './icons.js?v=602dc3a6e4';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=602dc3a6e4';
+import { bindMarquee } from './marquee-select.js?v=602dc3a6e4';
+import { exportSelected } from './excel-ui.js?v=602dc3a6e4';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=602dc3a6e4';
+import { setSelectionContext, clearSelectionContext } from './context-menu.js?v=602dc3a6e4';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
@@ -33,8 +34,16 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
     drawBar();
   }
 
+  // Chuột phải khi đang chọn: mở menu Actions tại con trỏ (js/ui/context-menu.js).
+  const ctxSel = {
+    get box() { return box; }, cardSel, count: () => sel.size,
+    selectOnly: (c) => { if (canSelect(c) && !sel.has(idOf(c))) { sel = new Set([idOf(c)]); paint(); } },
+    openActions: (a) => actions(a),
+  };
+
   function drawBar() {
-    if (!active) { removeSelectBar(); return; }
+    if (!active) { removeSelectBar(); clearSelectionContext(ctxSel); return; }
+    setSelectionContext(ctxSel);
     const n = sel.size, all = selectable();
     showSelectBar(box, {
       count: n, allOn: n > 0 && n >= all.length,
