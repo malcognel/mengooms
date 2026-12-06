@@ -1,6 +1,6 @@
 // Nút điều khiển khi chọn nhiều thẻ (2026-12-06): nằm ở góc phải tiêu đề trang, thay cho cụm nút thường ngày, không có thanh nổi.
 // Cancel (✕), "N selected", All/None, Actions. Dùng chung cho My Pieces (projects.js) và multi-select.js.
-import { icon } from './icons.js?v=602dc3a6e4';
+import { icon } from './icons.js?v=64ca4b3f03';
 
 /** Gỡ cụm nút và hiện lại các nút thường ngày của tiêu đề. */
 export function removeSelectBar() {
