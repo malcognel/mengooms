@@ -1,32 +1,32 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=fd6302d638';
-import { Store } from '../core/store.js?v=fd6302d638';
-import { bindQuickRename } from '../ui/quick-rename.js?v=fd6302d638';
-import { Router } from '../core/router.js?v=fd6302d638';
-import { Images } from '../core/images.js?v=fd6302d638';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=fd6302d638';
-import { Library } from '../data/library.js?v=fd6302d638';
+import { esc, debounce } from '../core/dom.js?v=3ed1422dca';
+import { Store } from '../core/store.js?v=3ed1422dca';
+import { bindQuickRename } from '../ui/quick-rename.js?v=3ed1422dca';
+import { Router } from '../core/router.js?v=3ed1422dca';
+import { Images } from '../core/images.js?v=3ed1422dca';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=3ed1422dca';
+import { Library } from '../data/library.js?v=3ed1422dca';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=fd6302d638';
-import { icon } from '../ui/icons.js?v=fd6302d638';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=fd6302d638';
-import { FiringCost } from '../data/firing-cost.js?v=fd6302d638';
-import { Records } from '../data/records.js?v=fd6302d638';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fd6302d638';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=fd6302d638';
-import { StageSheets } from './stage-sheets.js?v=fd6302d638';
-import { openQuickEdit } from './piece-quick-edit.js?v=fd6302d638';
-import { openCombineSheet } from './combine-sheet.js?v=fd6302d638';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=fd6302d638';
-import { matChip } from '../ui/mat-chips.js?v=fd6302d638';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=fd6302d638';
-import { bindMarquee } from '../ui/marquee-select.js?v=fd6302d638';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=fd6302d638';
+} from '../data/derive.js?v=3ed1422dca';
+import { icon } from '../ui/icons.js?v=3ed1422dca';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=3ed1422dca';
+import { FiringCost } from '../data/firing-cost.js?v=3ed1422dca';
+import { Records } from '../data/records.js?v=3ed1422dca';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=3ed1422dca';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=3ed1422dca';
+import { StageSheets } from './stage-sheets.js?v=3ed1422dca';
+import { openQuickEdit } from './piece-quick-edit.js?v=3ed1422dca';
+import { openCombineSheet } from './combine-sheet.js?v=3ed1422dca';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=3ed1422dca';
+import { matChip } from '../ui/mat-chips.js?v=3ed1422dca';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=3ed1422dca';
+import { bindMarquee } from '../ui/marquee-select.js?v=3ed1422dca';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=3ed1422dca';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=fd6302d638';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=3ed1422dca';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -489,6 +489,24 @@ async function bulkAddGlaze() {
   if (first.kind === 'project') await StageSheets.addGlaze(first.rec, onDone); else await StageSheets.addCollectionGlaze(first.rec, {}, onDone);
 }
 
+/** Chuyển cả nhóm sang một giai đoạn: thêm một mục lịch sử giai đoạn cho từng món/collection (bỏ qua món đã ở giai đoạn đó). */
+async function bulkStage(base, label) {
+  const list = pickedEntries();
+  if (!list.length) { toast('Nothing to change'); return; }
+  const todo = list.filter((t) => (t.kind === 'project' ? stageOfProject(t.rec) : entryStage(t.rec)) !== base);
+  let done = 0;
+  try {
+    for (const t of todo) { await Store.save('stage_entries', Records.stageEntry({ [tkey(t)]: t.rec.id, stage: base })); done += 1; }
+    toast(done ? `Moved ${done} item${done === 1 ? '' : 's'} to ${label}` : `Already at ${label}`);
+  } catch (e) { toast(`Moved ${done} of ${todo.length}, then failed: ${e.message || 'error'}`, 5000); }
+  await reload();
+}
+
+function stageMenu(anchor) {
+  const items = stages.filter((s) => s.is_visible !== false).map((s) => ({ label: s.display_name || s.base_name, onSelect: () => bulkStage(s.base_name, s.display_name || s.base_name) }));
+  openMenu(anchor, [{ title: 'Move to stage', items }]);
+}
+
 function bulkMenu(anchor) {
   const list = pickedEntries();
   const providers = FiringCost.providers();
@@ -499,7 +517,7 @@ function bulkMenu(anchor) {
       { label: 'Bisque + glaze firing', onSelect: () => bulkPatch({ single_fire: false }, 'Two firings on') },
       ...(providers.length > 1 ? providers.map((p) => ({ label: `Provider: ${p.name}`, onSelect: () => bulkPatch({ firing_provider_id: p.id }, `Provider ${p.name}`) })) : []),
     ] },
-    { items: [{ label: 'Add Glaze to all', onSelect: bulkAddGlaze }, { label: 'Export selected (.xlsx)', onSelect: () => exportSelected('pieces', new Set(list.map((x) => x.rec.id))) }] },
+    { items: [{ label: 'Change stage…', onSelect: () => setTimeout(() => stageMenu(anchor), 0) }, { label: 'Add Glaze to all', onSelect: bulkAddGlaze }, { label: 'Export selected (.xlsx)', onSelect: () => exportSelected('pieces', new Set(list.map((x) => x.rec.id))) }] },
     ...(projects.length >= 2 ? [{ items: [{ label: 'Combine into Collection', onSelect: () => openCombineSheet(projects, ctx, stages, () => { endCombine(); }) }] }] : []),
     { items: [{ label: 'Delete', destructive: true, onSelect: bulkDelete }] },
   ];
