@@ -1,13 +1,13 @@
 // Import Test Tiles: copy collection items and pieces into test tiles. Sources are read, never changed.
 // A tile gets the id of its source item or piece, so importing twice never duplicates.
 // Left out on purpose (internal build): the Free-plan limit, the "existing users" cutoff, the tab banner.
-import { esc } from '../core/dom.js?v=ce50aa423e';
-import { Store } from '../core/store.js?v=ce50aa423e';
-import { Images } from '../core/images.js?v=ce50aa423e';
-import { Records } from '../data/records.js?v=ce50aa423e';
-import { time, latestPhoto } from '../data/derive.js?v=ce50aa423e';
-import { icon } from '../ui/icons.js?v=ce50aa423e';
-import { openSheet, alertDialog, toast } from '../ui/overlay.js?v=ce50aa423e';
+import { esc } from '../core/dom.js?v=6af2f823da';
+import { Store } from '../core/store.js?v=6af2f823da';
+import { Images } from '../core/images.js?v=6af2f823da';
+import { Records } from '../data/records.js?v=6af2f823da';
+import { time, latestPhoto } from '../data/derive.js?v=6af2f823da';
+import { icon } from '../ui/icons.js?v=6af2f823da';
+import { openSheet, alertDialog, toast } from '../ui/overlay.js?v=6af2f823da';
 
 const KEY = 'pp_test_tile_imported_source_ids';
 

@@ -1,32 +1,32 @@
 // Piece detail: photos, about, timeline, firing info, glazes, notes, gallery. Edit mode edits in place.
-import { Money } from '../core/money.js?v=ce50aa423e';
-import { esc, fmtDate } from '../core/dom.js?v=ce50aa423e';
-import { Store } from '../core/store.js?v=ce50aa423e';
-import { Router } from '../core/router.js?v=ce50aa423e';
-import { Images } from '../core/images.js?v=ce50aa423e';
-import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=ce50aa423e';
-import { Library } from '../data/library.js?v=ce50aa423e';
-import { GlazeUsage } from '../data/glaze-usage.js?v=ce50aa423e';
-import { FiringCost } from '../data/firing-cost.js?v=ce50aa423e';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=ce50aa423e';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=ce50aa423e';
+import { Money } from '../core/money.js?v=6af2f823da';
+import { esc, fmtDate } from '../core/dom.js?v=6af2f823da';
+import { Store } from '../core/store.js?v=6af2f823da';
+import { Router } from '../core/router.js?v=6af2f823da';
+import { Images } from '../core/images.js?v=6af2f823da';
+import { FORMING_METHODS, STAGE_COLOR_VAR } from '../data/constants.js?v=6af2f823da';
+import { Library } from '../data/library.js?v=6af2f823da';
+import { GlazeUsage } from '../data/glaze-usage.js?v=6af2f823da';
+import { FiringCost } from '../data/firing-cost.js?v=6af2f823da';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=6af2f823da';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=6af2f823da';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, applicationSummary, glazeImage, clayImage,
-} from '../data/derive.js?v=ce50aa423e';
-import { matThumb } from '../ui/mat-chips.js?v=ce50aa423e';
-import { icon } from '../ui/icons.js?v=ce50aa423e';
-import { methodPrefix } from '../ui/method-icons.js?v=ce50aa423e';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=ce50aa423e';
-import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=ce50aa423e';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=ce50aa423e';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=ce50aa423e';
-import { openLightbox } from '../ui/lightbox.js?v=ce50aa423e';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=ce50aa423e';
-import { Crop } from '../ui/crop.js?v=ce50aa423e';
-import { mount, loadingHtml, errorHtml } from './support.js?v=ce50aa423e';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=ce50aa423e';
-import { LibrarySheets } from './library-sheets.js?v=ce50aa423e';
-import { deleteRecord } from './piece-actions.js?v=ce50aa423e';
+} from '../data/derive.js?v=6af2f823da';
+import { matThumb } from '../ui/mat-chips.js?v=6af2f823da';
+import { icon } from '../ui/icons.js?v=6af2f823da';
+import { methodPrefix } from '../ui/method-icons.js?v=6af2f823da';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=6af2f823da';
+import { undoToast, enableDragSort } from '../ui/photo-tools.js?v=6af2f823da';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=6af2f823da';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=6af2f823da';
+import { openLightbox } from '../ui/lightbox.js?v=6af2f823da';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=6af2f823da';
+import { Crop } from '../ui/crop.js?v=6af2f823da';
+import { mount, loadingHtml, errorHtml } from './support.js?v=6af2f823da';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=6af2f823da';
+import { LibrarySheets } from './library-sheets.js?v=6af2f823da';
+import { deleteRecord } from './piece-actions.js?v=6af2f823da';
 
 // Mọi ngày hiện dạng dd/mm/yyyy (2026-12-03); tham số thứ hai giữ cho chỗ gọi cũ, không còn dùng.
 export const dateOf = (v) => fmtDate(v);

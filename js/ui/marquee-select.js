@@ -38,12 +38,23 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
 
   // Nhấn giữ trên cảm ứng: chọn thẻ (dùng chung onCommit với kéo khung).
   let hold = null;
+  // Sau nhấn giữ hoặc kéo khung, trình duyệt còn bắn contextmenu/click: chặn đến lần pointerdown kế tiếp (không dùng hẹn giờ, vì thả muộn thì click đến muộn).
+  let guardOff = null;
+  const guard = (types) => {
+    guardOff?.();
+    const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
+    const off = () => { types.forEach((t) => window.removeEventListener(t, eat, true)); window.removeEventListener('pointerdown', off, true); if (guardOff === off) guardOff = null; };
+    types.forEach((t) => window.addEventListener(t, eat, true));
+    window.addEventListener('pointerdown', off, { capture: true, once: true });
+    guardOff = off;
+  };
   const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
   const holdDown = (e) => {
     holdOff();
     const card = e.target.closest(cardSel);
     if (!card || !box.contains(card) || !box.isConnected || !box.offsetParent || !canSelect(card)) return;
     if (e.target.closest(SKIP)) return;
+    guard(['contextmenu']); // Android bắn contextmenu quanh 400-500 ms, có thể trước hẹn giờ: chặn ngay từ lúc chạm
     const sx = e.clientX, sy = e.clientY;
     const mv = (ev) => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > SLOP) holdOff(); };
     const t = setTimeout(() => {
@@ -51,10 +62,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
       const ids = new Set(getSelected());
       ids.add(idOf(card));
       navigator.vibrate?.(15);
-      const eat = (c) => { c.stopPropagation(); c.preventDefault(); }; // bỏ menu chuột phải và click do trình duyệt bắn sau khi nhấn giữ
-      window.addEventListener('contextmenu', eat, true);
-      window.addEventListener('click', eat, { capture: true, once: true });
-      setTimeout(() => { window.removeEventListener('contextmenu', eat, true); window.removeEventListener('click', eat, true); }, 900);
+      guard(['contextmenu', 'click']);
       onCommit(ids);
     }, HOLD);
     hold = { t, mv };
@@ -141,9 +149,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
       if (!active) return;
       band?.remove();
       document.body.classList.remove('is-marquee');
-      const swallow = (c) => { c.stopPropagation(); c.preventDefault(); }; // thả chuột xong trình duyệt bắn thêm một click: bỏ nó
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+      guard(['click']); // thả chuột xong trình duyệt bắn thêm một click: bỏ nó
       if (ev.type === 'pointercancel' || !box.isConnected) {
         if (box.isConnected) box.querySelectorAll(cardSel).forEach((c) => mark(c, prev.has(idOf(c))));
         return;
@@ -160,7 +166,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
   };
 
   area.addEventListener('pointerdown', down);
-  const destroy = () => { holdOff(); abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
+  const destroy = () => { holdOff(); guardOff?.(); abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
   area._marqueeOff = destroy;
   return destroy;
 }

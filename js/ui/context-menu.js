@@ -3,7 +3,7 @@
 // - Đang chọn nhiều (My Pieces, Glazes, Clays, Test Tiles): chuột phải mở menu Actions của lựa chọn, tại chỗ con trỏ.
 //   Chuột phải vào thẻ chưa chọn thì chọn riêng thẻ đó trước (như Google Drive).
 // Ô nhập, link, chữ đang chọn... giữ menu chuột phải của trình duyệt.
-import { armMenuAt } from './overlay.js?v=ce50aa423e';
+import { armMenuAt } from './overlay.js?v=6af2f823da';
 
 const TRIGGER = '[data-more], [data-tile-more]';
 const NATIVE = 'input, textarea, select, a[href], [contenteditable="true"], .menu, .sheet-backdrop, .alert-backdrop';
@@ -30,6 +30,7 @@ function onContextMenu(e) {
   if (e.defaultPrevented || e.shiftKey || e.target.closest?.(NATIVE)) return; // Shift+chuột phải: menu gốc của trình duyệt
   const x = e.clientX, y = e.clientY;
   if (selection && selection.box.isConnected && selection.box.offsetParent) {
+    if (!selection.box.contains(e.target)) return; // ngoài danh sách (header, thanh bên): giữ menu mặc định
     const card = e.target.closest(selection.cardSel);
     if (card && selection.box.contains(card)) selection.selectOnly(card);
     if (!selection.count()) return;
