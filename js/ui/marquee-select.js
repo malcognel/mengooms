@@ -1,8 +1,11 @@
 // Kéo khung chọn nhiều thẻ (2026-12-06), như Google Drive: bấm giữ chuột trên vùng trống hoặc trên thẻ rồi kéo.
-// Giữ Ctrl, Cmd hoặc Shift để đảo thêm vào lựa chọn đang có. Chỉ chuột (cảm ứng vẫn cuộn trang bình thường).
+// Giữ Ctrl, Cmd hoặc Shift để đảo thêm vào lựa chọn đang có. Cảm ứng không kéo khung (để cuộn trang): nhấn giữ một thẻ ~0,45 giây để chọn thẻ đó (rung nhẹ),
+// rồi bấm các thẻ khác để thêm/bỏ.
 // Trong lúc kéo chỉ đổi class is-selected và nút tick (.pj-check) trên thẻ; khi thả chuột mới gọi onCommit(Set id) để trang tự cập nhật trạng thái.
 
 const THRESHOLD = 6;   // px phải kéo xa hơn mới tính là kéo khung (dưới ngưỡng vẫn là bấm thường)
+const HOLD = 450;      // ms nhấn giữ trên cảm ứng để chọn thẻ
+const SLOP = 10;       // px ngón tay được xê dịch mà vẫn tính là nhấn giữ
 const EDGE = 48;       // px sát mép vùng cuộn thì tự cuộn
 const SKIP = 'button, a, input, select, textarea, label, [contenteditable="true"], [data-more], [data-next]';
 
@@ -33,8 +36,36 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
   area.addEventListener('dragstart', noDrag); // ảnh trên thẻ không kéo như ảnh rời
   let abort = null;
 
+  // Nhấn giữ trên cảm ứng: chọn thẻ (dùng chung onCommit với kéo khung).
+  let hold = null;
+  const holdOff = () => { if (hold) { clearTimeout(hold.t); window.removeEventListener('pointermove', hold.mv); window.removeEventListener('pointerup', holdOff); window.removeEventListener('pointercancel', holdOff); hold = null; } };
+  const holdDown = (e) => {
+    holdOff();
+    const card = e.target.closest(cardSel);
+    if (!card || !box.contains(card) || !box.isConnected || !box.offsetParent || !canSelect(card)) return;
+    if (e.target.closest(SKIP)) return;
+    const sx = e.clientX, sy = e.clientY;
+    const mv = (ev) => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > SLOP) holdOff(); };
+    const t = setTimeout(() => {
+      holdOff();
+      const ids = new Set(getSelected());
+      ids.add(idOf(card));
+      navigator.vibrate?.(15);
+      const eat = (c) => { c.stopPropagation(); c.preventDefault(); }; // bỏ menu chuột phải và click do trình duyệt bắn sau khi nhấn giữ
+      window.addEventListener('contextmenu', eat, true);
+      window.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => { window.removeEventListener('contextmenu', eat, true); window.removeEventListener('click', eat, true); }, 900);
+      onCommit(ids);
+    }, HOLD);
+    hold = { t, mv };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', holdOff);
+    window.addEventListener('pointercancel', holdOff);
+  };
+
   const down = (e) => {
-    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(SKIP) || !box.isConnected || !box.offsetParent) return; // trang đang ẩn thì thôi
+    if (e.pointerType === 'touch') { holdDown(e); return; }
+    if (e.button !== 0 || e.target.closest(SKIP) || !box.isConnected || !box.offsetParent) return; // trang đang ẩn thì thôi
     abort?.(); // lần kéo trước còn dở (mất pointerup) thì dừng hẳn
     const sc = scrollerOf(box);
     const top0 = sc ? sc.scrollTop : window.scrollY;
@@ -129,7 +160,7 @@ export function bindMarquee(box, { cardSel, idOf, canSelect = () => true, getSel
   };
 
   area.addEventListener('pointerdown', down);
-  const destroy = () => { abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
+  const destroy = () => { holdOff(); abort?.(); area.removeEventListener('pointerdown', down); area.removeEventListener('dragstart', noDrag); area._marqueeOff = null; };
   area._marqueeOff = destroy;
   return destroy;
 }

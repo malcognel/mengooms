@@ -1,18 +1,18 @@
 // Route table: one entry per hash route. Views are loaded here so main.js stays small.
-import { LoginView } from './views/login.js?v=64ca4b3f03';
-import { ProjectsView } from './views/projects.js?v=64ca4b3f03';
-import { ProjectDetailView } from './views/project-detail.js?v=64ca4b3f03';
-import { CollectionDetailView } from './views/collection-detail.js?v=64ca4b3f03';
-import { ProjectFormView, CollectionFormView } from './views/piece-form.js?v=64ca4b3f03';
-import { ClaysView } from './views/clays.js?v=64ca4b3f03';
-import { GlazesView } from './views/glazes.js?v=64ca4b3f03';
-import { GlazeDetailView } from './views/glaze-detail.js?v=64ca4b3f03';
-import { GlazeComponentsView, ClayCostsView, EditStagesView } from './views/library-pages.js?v=64ca4b3f03';
-import { CommunityView } from './views/community.js?v=64ca4b3f03';
-import { SettingsView, KilnsView } from './views/settings.js?v=64ca4b3f03';
-import { AdminView } from './views/admin.js?v=64ca4b3f03';
-import { BackupsView } from './views/backups.js?v=64ca4b3f03';
-import { FormsView } from './views/forms-page.js?v=64ca4b3f03';
+import { LoginView } from './views/login.js?v=ce50aa423e';
+import { ProjectsView } from './views/projects.js?v=ce50aa423e';
+import { ProjectDetailView } from './views/project-detail.js?v=ce50aa423e';
+import { CollectionDetailView } from './views/collection-detail.js?v=ce50aa423e';
+import { ProjectFormView, CollectionFormView } from './views/piece-form.js?v=ce50aa423e';
+import { ClaysView } from './views/clays.js?v=ce50aa423e';
+import { GlazesView } from './views/glazes.js?v=ce50aa423e';
+import { GlazeDetailView } from './views/glaze-detail.js?v=ce50aa423e';
+import { GlazeComponentsView, ClayCostsView, EditStagesView } from './views/library-pages.js?v=ce50aa423e';
+import { CommunityView } from './views/community.js?v=ce50aa423e';
+import { SettingsView, KilnsView } from './views/settings.js?v=ce50aa423e';
+import { AdminView } from './views/admin.js?v=ce50aa423e';
+import { BackupsView } from './views/backups.js?v=ce50aa423e';
+import { FormsView } from './views/forms-page.js?v=ce50aa423e';
 
 export function registerRoutes(router) {
   router.register('#login', LoginView);

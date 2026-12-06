@@ -392,7 +392,7 @@ label.row { cursor: pointer; }
 body.is-multiselect [data-more], body.is-multiselect [data-tile-more], body.is-multiselect [data-hide], body.is-multiselect [data-fav] { visibility: hidden; }
 
 /* Kéo khung chọn thẻ không được bôi đen chữ (2026-12-06). */
-.pj-card, .tt-card, .tt-row, .pj-chip { user-select: none; -webkit-user-select: none; }
+.pj-card, .tt-card, .tt-row, .pj-chip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pj-card input, .tt-card input, .tt-row input { user-select: text; -webkit-user-select: text; }
 
 /* Chọn nhiều: nút ở góc phải tiêu đề, thay cụm nút thường ngày (2026-12-06). */
