@@ -121,3 +121,5 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - (2026-12-06) Sửa hộp "Discard changes?" thừa ở popup sửa nhanh My Pieces sau thao tác men (`overlay.js`, `piece-quick-edit.js`). Chưa thử giao diện thật.
 
 - (2026-12-06) Chọn nhiều thẻ ở My Pieces, Glazes (Individual), Clays, Test Tiles: kéo khung, nhấn giữ trên cảm ứng, tick, thanh Actions ở header (Export selected, Delete, Change stage, firing...), Esc thoát, header dính, chuột phải = ⋯ hoặc Actions (`multi-select.js`, `marquee-select.js`, `select-bar.js`, `context-menu.js`). Đã thử trên Pages (desktop và khung mobile), chưa thử điện thoại thật. Chưa có cho Combinations.
+
+- (2026-12-12) Chọn nhiều thẻ cho Combinations (Hide selected). Chưa thử giao diện thật.

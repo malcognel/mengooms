@@ -1,34 +1,34 @@
 // Glaze Library: Individual glazes, Combinations and Test Tiles tabs.
 // The Test Tiles tab is a read-only list until the test-tile screens are ported.
-import { esc } from '../core/dom.js?v=ba33e1a028';
-import { Pack } from '../core/money.js?v=ba33e1a028';
-import { openTileImport, canImportTiles } from './test-tile-import.js?v=ba33e1a028';
-import { Store } from '../core/store.js?v=ba33e1a028';
-import { bindQuickRename } from '../ui/quick-rename.js?v=ba33e1a028';
-import { cascadeGlazeRename } from '../data/rename-cascade.js?v=ba33e1a028';
-import { duplicateGlaze } from './piece-actions.js?v=ba33e1a028';
-import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=ba33e1a028';
-import { Router } from '../core/router.js?v=ba33e1a028';
-import { Images } from '../core/images.js?v=ba33e1a028';
-import { CONES } from '../data/constants.js?v=ba33e1a028';
-import { Records } from '../data/records.js?v=ba33e1a028';
+import { esc } from '../core/dom.js?v=aaaeba72ab';
+import { Pack } from '../core/money.js?v=aaaeba72ab';
+import { openTileImport, canImportTiles } from './test-tile-import.js?v=aaaeba72ab';
+import { Store } from '../core/store.js?v=aaaeba72ab';
+import { bindQuickRename } from '../ui/quick-rename.js?v=aaaeba72ab';
+import { cascadeGlazeRename } from '../data/rename-cascade.js?v=aaaeba72ab';
+import { duplicateGlaze } from './piece-actions.js?v=aaaeba72ab';
+import { layoutPref, layoutIcon, layoutFix, layoutChoices } from '../ui/layout-pref.js?v=aaaeba72ab';
+import { Router } from '../core/router.js?v=aaaeba72ab';
+import { Images } from '../core/images.js?v=aaaeba72ab';
+import { CONES } from '../data/constants.js?v=aaaeba72ab';
+import { Records } from '../data/records.js?v=aaaeba72ab';
 import {
   glazeContext, glazeImage, glazeTags, combinations, comboImage, applicationSummary, displayPhoto, projectStage,
   tileTitle, photoPath, tilePhotos, glazeThumbCached,
-} from '../data/derive.js?v=ba33e1a028';
-import { matThumb } from '../ui/mat-chips.js?v=ba33e1a028';
-import { icon } from '../ui/icons.js?v=ba33e1a028';
-import { methodPrefix } from '../ui/method-icons.js?v=ba33e1a028';
-import { openMenu, closeMenu, openSheet, alertDialog, toast } from '../ui/overlay.js?v=ba33e1a028';
-import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=ba33e1a028';
-import { createMultiSelect } from '../ui/multi-select.js?v=ba33e1a028';
-import { toggle } from '../ui/controls.js?v=ba33e1a028';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=ba33e1a028';
-import { LibrarySheets } from './library-sheets.js?v=ba33e1a028';
-import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=ba33e1a028';
+} from '../data/derive.js?v=aaaeba72ab';
+import { matThumb } from '../ui/mat-chips.js?v=aaaeba72ab';
+import { icon } from '../ui/icons.js?v=aaaeba72ab';
+import { methodPrefix } from '../ui/method-icons.js?v=aaaeba72ab';
+import { openMenu, closeMenu, openSheet, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=aaaeba72ab';
+import { excelButton, openExcelMenu } from '../ui/excel-ui.js?v=aaaeba72ab';
+import { createMultiSelect } from '../ui/multi-select.js?v=aaaeba72ab';
+import { toggle } from '../ui/controls.js?v=aaaeba72ab';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=aaaeba72ab';
+import { LibrarySheets } from './library-sheets.js?v=aaaeba72ab';
+import { thumbImgs, albumHover, bindAlbumThumbs, albumPaths } from '../ui/album.js?v=aaaeba72ab';
 import {
   startTileSelect, endTileSelect, TileState, TILE_SORTS, tileLayout, setTileLayout, tileFilterCount, tileChipsHtml, tileListHtml, bindTileList, openTileFilter, addTile,
-} from './test-tiles.js?v=ba33e1a028';
+} from './test-tiles.js?v=aaaeba72ab';
 
 const HIDDEN_KEY = 'pp_hidden_combo_ids';
 const state = { tab: 'individual', search: '', filters: {}, sort: { individual: 'name', combinations: 'default' } };
@@ -169,6 +169,21 @@ const glazeSelect = createMultiSelect({
   onChange: () => GlazesView.render(),
 });
 
+// Chọn nhiều combination: chỉ có "Hide selected" (combination không có Delete, nút X trên thẻ cũng chỉ ẩn).
+const comboSelect = createMultiSelect({
+  cardSel: '.pj-card[data-combo]', idOf: (c) => c.dataset.combo, noun: 'combination',
+  extraItems: (ids) => [{ label: 'Hide selected', onSelect: async () => {
+    if (!ids.length) return;
+    if (!(await confirmDialog(`Hide ${ids.length} combination${ids.length === 1 ? '' : 's'}?`, 'They will be hidden from the list. You can show all hidden combinations with the button at the bottom.', 'Hide', false))) return;
+    const h = hiddenCombos();
+    ids.forEach((k) => h.add(k));
+    setHiddenCombos(h);
+    comboSelect.end();
+    drawList();
+  } }],
+  onChange: () => drawList(),
+});
+
 function glazeCard(g) {
   const uses = (ctx.appsByGlaze[g.id] || []).length;
   const matches = ctx.studios.some((k) => k.firing_cone_temp === g.cone_temp);
@@ -256,6 +271,7 @@ function drawList() {
   Images.hydrate(box);
   bindList(box);
   if (state.tab === 'individual') glazeSelect.bind(box);
+  else comboSelect.bind(box);
 }
 
 function bind() {
@@ -266,7 +282,7 @@ function bind() {
   const sortBtn = host.querySelector('#gz-sort');
   sortBtn.onclick = () => openMenu(sortBtn, [{ title: 'Sort by', items: sortsOf().map((s) => ({ label: s.l, selected: sortOf() === s.v, onSelect: () => { setSort(s.v); draw(); } })) }]);
   host.querySelector('#gz-filter').onclick = () => (state.tab === 'tiles' ? openTileFilter(ctx, draw) : filterSheet());
-  host.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { glazeSelect.end(); endTileSelect(); state.tab = b.dataset.tab; draw(); }; });
+  host.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { glazeSelect.end(); comboSelect.end(); endTileSelect(); state.tab = b.dataset.tab; draw(); }; });
   const filters = () => (state.tab === 'tiles' ? TileState.filters : state.filters);
   host.querySelectorAll('[data-rmf]').forEach((b) => { b.onclick = () => { delete filters()[b.dataset.rmf]; draw(); }; });
   const all = host.querySelector('[data-clearf]');
@@ -283,10 +299,10 @@ function bind() {
   add.onclick = () => openMenu(add, [{ items: [
     { label: 'Log Test Tile', icon: 'grid', onSelect: () => addTile(ctx, () => GlazesView.render()) },
     { label: 'Log Individual Glaze', icon: 'flask', onSelect: async () => { if (await LibrarySheets.newGlaze()) GlazesView.render(); } },
-  ] }, ...(state.tab === 'combinations' ? [] : [{ items: [
-    { label: 'Select Multiple', icon: 'check', onSelect: () => (state.tab === 'tiles' ? startTileSelect() : glazeSelect.start()) },
-  ] }]), ...(canImportTiles(ctx) ? [{ items: [
-    { label: 'Import Test Tiles', icon: 'download', onSelect: () => { glazeSelect.end(); state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
+  ] }, { items: [
+    { label: 'Select Multiple', icon: 'check', onSelect: () => (state.tab === 'tiles' ? startTileSelect() : state.tab === 'combinations' ? comboSelect.start() : glazeSelect.start()) },
+  ] }, ...(canImportTiles(ctx) ? [{ items: [
+    { label: 'Import Test Tiles', icon: 'download', onSelect: () => { glazeSelect.end(); comboSelect.end(); state.tab = 'tiles'; openTileImport(ctx, () => GlazesView.render()); } },
   ] }] : [])]);
 }
 

@@ -1,6 +1,6 @@
 # MENGOOMS: bàn giao (đọc file này trước khi làm gì)
 
-Cập nhật: 2026-12-06. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
+Cập nhật: 2026-12-12. Dùng khi cậu đã /clear và muốn tiếp tục sửa clone.
 
 ## Dự án là gì
 - MENGOOMS: bản clone web của app gốc (tên cũ Pottery Pal), ES modules thuần, không bước build.
@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-12 (chọn nhiều cho Combinations, chưa thử giao diện thật):** `js/views/glazes.js` (`comboSelect`), `js/ui/multi-select.js` (`extraItems`). Actions chỉ có "Hide selected". Đã audit chéo. Còn chưa có chọn nhiều ở Kilns/Admin/Backups. Cậu thử: tab Combinations, + › Select Multiple, chọn vài thẻ, Actions › Hide selected.
 **2026-12-06 (chọn nhiều thẻ, đã thử trên Pages bằng trình duyệt tích hợp, chưa thử điện thoại thật):** `js/ui/marquee-select.js`, `multi-select.js`, `select-bar.js`, `context-menu.js`. Áp dụng cho My Pieces, Glazes (Individual), Clays, Test Tiles.
 - Chọn: kéo khung bằng chuột (Ctrl/Cmd/Shift để thêm), hoặc nhấn giữ ~0,45 giây trên cảm ứng rồi chạm các thẻ khác. Nút tick ở góc thẻ.
 - Thanh "N selected / All / Actions" nằm ở góc phải header, header dính khi cuộn. Actions: Export selected (.xlsx), Delete; My Pieces còn Single firing, Bisque + glaze, Provider, Change stage, Add Glaze to all, Combine.

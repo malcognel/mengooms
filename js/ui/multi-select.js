@@ -1,20 +1,21 @@
 // Chọn nhiều thẻ dùng chung cho Glazes, Clays, Test Tiles (2026-12-06): kéo khung hoặc bấm nút tick, thanh Actions ở đáy (Export, Delete).
 // Làm bằng DOM nên không phải sửa mẫu thẻ của từng trang. Trang gọi ms.bind(box) sau mỗi lần vẽ lại danh sách.
 // My Pieces có bản riêng (chọn nhiều + Combine, Add Glaze...) trong js/views/projects.js, vẫn dùng chung bindMarquee và .pj-check.
-import { icon } from './icons.js?v=ba33e1a028';
-import { openMenu, confirmDialog, toast } from './overlay.js?v=ba33e1a028';
-import { bindMarquee } from './marquee-select.js?v=ba33e1a028';
-import { exportSelected } from './excel-ui.js?v=ba33e1a028';
-import { showSelectBar, removeSelectBar } from './select-bar.js?v=ba33e1a028';
-import { setSelectionContext, clearSelectionContext } from './context-menu.js?v=ba33e1a028';
+import { icon } from './icons.js?v=aaaeba72ab';
+import { openMenu, confirmDialog, toast } from './overlay.js?v=aaaeba72ab';
+import { bindMarquee } from './marquee-select.js?v=aaaeba72ab';
+import { exportSelected } from './excel-ui.js?v=aaaeba72ab';
+import { showSelectBar, removeSelectBar } from './select-bar.js?v=aaaeba72ab';
+import { setSelectionContext, clearSelectionContext } from './context-menu.js?v=aaaeba72ab';
 
 /**
  * onDelete(ids, bump): gọi bump() sau mỗi mục xóa xong để báo đúng số lượng khi lỗi giữa chừng.
  * @param {{cardSel:string, idOf:(card:HTMLElement)=>string, noun:string, exportKey?:string,
- *   deleteMessage?:string, onDelete:(ids:string[])=>Promise<number>, onChange:()=>void, canSelect?:(card:HTMLElement)=>boolean}} o
- *   noun: tên số ít, ví dụ "glaze". onDelete trả số mục đã xóa. onChange: trang vẽ lại sau khi xóa.
+ *   deleteMessage?:string, onDelete?:(ids:string[])=>Promise<number>, onChange:()=>void, extraItems?:(ids:string[])=>object[], canSelect?:(card:HTMLElement)=>boolean}} o
+ *   noun: tên số ít, ví dụ "glaze". onDelete trả số mục đã xóa; không truyền thì không có mục Delete (Combinations chỉ ẩn). onChange: trang vẽ lại sau khi xóa.
+ *   extraItems(ids): các mục menu thêm vào Actions (ví dụ "Hide selected" của Combinations).
  */
-export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessage, onDelete, onChange, canSelect = () => true }) {
+export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessage, onDelete, onChange, extraItems, canSelect = () => true }) {
   let active = false, sel = new Set(), box = null;
 
   const cards = () => (box && box.isConnected ? [...box.querySelectorAll(cardSel)] : []);
@@ -57,7 +58,8 @@ export function createMultiSelect({ cardSel, idOf, noun, exportKey, deleteMessag
     const ids = [...sel];
     openMenu(anchor, [
       ...(exportKey ? [{ items: [{ label: 'Export selected (.xlsx)', onSelect: () => exportSelected(exportKey, new Set(ids)) }] }] : []),
-      { items: [{ label: 'Delete', destructive: true, onSelect: () => remove(ids) }] },
+      ...(extraItems ? [{ items: extraItems(ids) }] : []),
+      ...(onDelete ? [{ items: [{ label: 'Delete', destructive: true, onSelect: () => remove(ids) }] }] : []),
     ]);
   }
 
