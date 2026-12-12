@@ -1,33 +1,34 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=03df5b6e7d';
-import { Store } from '../core/store.js?v=03df5b6e7d';
-import { bindQuickRename } from '../ui/quick-rename.js?v=03df5b6e7d';
-import { Router } from '../core/router.js?v=03df5b6e7d';
-import { Images } from '../core/images.js?v=03df5b6e7d';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=03df5b6e7d';
-import { Library } from '../data/library.js?v=03df5b6e7d';
+import { esc, debounce } from '../core/dom.js?v=fd020b9f24';
+import { Store } from '../core/store.js?v=fd020b9f24';
+import { bindQuickRename } from '../ui/quick-rename.js?v=fd020b9f24';
+import { Router } from '../core/router.js?v=fd020b9f24';
+import { Images } from '../core/images.js?v=fd020b9f24';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=fd020b9f24';
+import { Library } from '../data/library.js?v=fd020b9f24';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=03df5b6e7d';
-import { icon } from '../ui/icons.js?v=03df5b6e7d';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=03df5b6e7d';
-import { FiringCost } from '../data/firing-cost.js?v=03df5b6e7d';
-import { Records } from '../data/records.js?v=03df5b6e7d';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=03df5b6e7d';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=03df5b6e7d';
-import { StageSheets } from './stage-sheets.js?v=03df5b6e7d';
-import { openQuickEdit } from './piece-quick-edit.js?v=03df5b6e7d';
-import { openCombineSheet } from './combine-sheet.js?v=03df5b6e7d';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=03df5b6e7d';
-import { matChip } from '../ui/mat-chips.js?v=03df5b6e7d';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=03df5b6e7d';
-import { bindMarquee } from '../ui/marquee-select.js?v=03df5b6e7d';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=03df5b6e7d';
-import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=03df5b6e7d';
+} from '../data/derive.js?v=fd020b9f24';
+import { icon } from '../ui/icons.js?v=fd020b9f24';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=fd020b9f24';
+import { FiringCost } from '../data/firing-cost.js?v=fd020b9f24';
+import { Records } from '../data/records.js?v=fd020b9f24';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fd020b9f24';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=fd020b9f24';
+import { StageSheets } from './stage-sheets.js?v=fd020b9f24';
+import { openQuickEdit } from './piece-quick-edit.js?v=fd020b9f24';
+import { openCombineSheet } from './combine-sheet.js?v=fd020b9f24';
+import { ungroupCollectionById } from './collection-detail.js?v=fd020b9f24';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=fd020b9f24';
+import { matChip } from '../ui/mat-chips.js?v=fd020b9f24';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=fd020b9f24';
+import { bindMarquee } from '../ui/marquee-select.js?v=fd020b9f24';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=fd020b9f24';
+import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=fd020b9f24';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=03df5b6e7d';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=fd020b9f24';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
@@ -365,6 +366,14 @@ function rowMenu(anchor, kind, id) {
       items.push({ label: 'Add Glaze', onSelect: () => (kind === 'project' ? StageSheets.addGlaze(rec, reload) : StageSheets.addCollectionGlaze(rec, {}, reload)) });
     }
     items.push({ label: 'Next Step', onSelect: () => advance(kind, id) });
+  }
+  if (!rec.is_shared_with_me && !rec.is_shared_only) {
+    // Single firing riêng của món hoặc cả collection (2026-12-12)
+    const single = FiringCost.isSingle(rec);
+    items.push({ label: single ? 'Single firing: on (turn off)' : 'Single firing: off (turn on)', onSelect: () => attempt(async () => { await Store.save(tableOf(kind), { ...Store.editable(rec), single_fire: !single });
+      if (kind === 'collection') for (const it of ctx.itemsByCollection?.[id] || []) if (typeof it.single_fire === 'boolean') await Store.save('collection_items', { ...Store.editable(it), single_fire: null }); // bỏ cài riêng của item để theo collection
+      toast(single ? 'Bisque + glaze firing' : 'Single firing on'); return true; }) });
+    if (kind === 'collection') items.push({ label: 'Ungroup', onSelect: () => ungroupCollectionById(id, reload) });
   }
   if (!rec.is_shared_with_me && !rec.is_shared_only) items.push({ label: 'Duplicate', onSelect: () => attempt(async () => { await duplicateRecord(kind, rec); toast('Duplicated'); return true; }) });
   items.push({ label: 'Delete', destructive: true, onSelect: () => attempt(() => deleteRecord(kind, rec)) });

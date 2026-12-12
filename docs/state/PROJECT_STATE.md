@@ -124,3 +124,4 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 
 - (2026-12-12) Chọn nhiều thẻ cho Combinations (Hide selected). Chưa thử giao diện thật.
 - (2026-12-12) Ungroup Collection (Edit) và Single firing cho collection, từng item. Chưa thử giao diện thật.
+- (2026-12-12) Menu ⋯ thẻ My Pieces: Single firing on/off, Ungroup (collection). Chưa thử giao diện thật.

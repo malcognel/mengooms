@@ -1,37 +1,37 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=03df5b6e7d';
-import { esc } from '../core/dom.js?v=03df5b6e7d';
-import { Store } from '../core/store.js?v=03df5b6e7d';
-import { Router } from '../core/router.js?v=03df5b6e7d';
-import { Images } from '../core/images.js?v=03df5b6e7d';
-import { bindPasteImages } from '../ui/photo-tools.js?v=03df5b6e7d';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=03df5b6e7d';
-import { FORMING_METHODS } from '../data/constants.js?v=03df5b6e7d';
-import { Records } from '../data/records.js?v=03df5b6e7d';
-import { Library } from '../data/library.js?v=03df5b6e7d';
-import { GlazeUsage } from '../data/glaze-usage.js?v=03df5b6e7d';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=03df5b6e7d';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=03df5b6e7d';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=03df5b6e7d';
+import { Money } from '../core/money.js?v=fd020b9f24';
+import { esc } from '../core/dom.js?v=fd020b9f24';
+import { Store } from '../core/store.js?v=fd020b9f24';
+import { Router } from '../core/router.js?v=fd020b9f24';
+import { Images } from '../core/images.js?v=fd020b9f24';
+import { bindPasteImages } from '../ui/photo-tools.js?v=fd020b9f24';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=fd020b9f24';
+import { FORMING_METHODS } from '../data/constants.js?v=fd020b9f24';
+import { Records } from '../data/records.js?v=fd020b9f24';
+import { Library } from '../data/library.js?v=fd020b9f24';
+import { GlazeUsage } from '../data/glaze-usage.js?v=fd020b9f24';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=fd020b9f24';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=fd020b9f24';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=fd020b9f24';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary, clayImage, glazeThumbCached,
-} from '../data/derive.js?v=03df5b6e7d';
-import { matThumb } from '../ui/mat-chips.js?v=03df5b6e7d';
-import { icon } from '../ui/icons.js?v=03df5b6e7d';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=03df5b6e7d';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=03df5b6e7d';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=03df5b6e7d';
-import { openLightbox } from '../ui/lightbox.js?v=03df5b6e7d';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=03df5b6e7d';
-import { Crop } from '../ui/crop.js?v=03df5b6e7d';
-import { mount, loadingHtml, errorHtml } from './support.js?v=03df5b6e7d';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=03df5b6e7d';
-import { LibrarySheets } from './library-sheets.js?v=03df5b6e7d';
-import { methodPrefix } from '../ui/method-icons.js?v=03df5b6e7d';
-import { deleteRecord, deleteSilently } from './piece-actions.js?v=03df5b6e7d';
+} from '../data/derive.js?v=fd020b9f24';
+import { matThumb } from '../ui/mat-chips.js?v=fd020b9f24';
+import { icon } from '../ui/icons.js?v=fd020b9f24';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=fd020b9f24';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=fd020b9f24';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=fd020b9f24';
+import { openLightbox } from '../ui/lightbox.js?v=fd020b9f24';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=fd020b9f24';
+import { Crop } from '../ui/crop.js?v=fd020b9f24';
+import { mount, loadingHtml, errorHtml } from './support.js?v=fd020b9f24';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=fd020b9f24';
+import { LibrarySheets } from './library-sheets.js?v=fd020b9f24';
+import { methodPrefix } from '../ui/method-icons.js?v=fd020b9f24';
+import { deleteRecord, deleteSilently } from './piece-actions.js?v=fd020b9f24';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, bindGlazeSort, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=03df5b6e7d';
+} from './project-detail.js?v=fd020b9f24';
 
 let host = null;
 let st = null;
@@ -402,12 +402,13 @@ async function itemPhoto(itemId, capture, file) {
 /** Tạo project lẻ từ một món của collection rồi xóa món đó (không đánh lại số thứ tự, không vẽ lại trang). */
 async function separateItem(it) {
   const c = st.c;
+  const ip = itemPiece(it); // cân, kích thước theo đúng quy tắc "All … the same" của collection
   const piece = Records.project({
     name: `${c.name} #${it.item_index + 1}`, form: it.form ?? c.form, clay_body: it.clay_body ?? c.clay_body,
     forming_method: it.forming_method ?? c.forming_method, location: c.location,
-    weight_pounds: it.weight_pounds ?? c.weight_pounds, weight_ounces: it.weight_ounces ?? c.weight_ounces,
-    weight_kg: it.weight_kg ?? c.weight_kg, weight_unit: c.weight_unit,
-    dim_length: it.dim_length ?? c.dim_length, dim_width: it.dim_width ?? c.dim_width, dim_height: it.dim_height ?? c.dim_height,
+    weight_pounds: ip.weight_pounds, weight_ounces: ip.weight_ounces,
+    weight_kg: ip.weight_kg, weight_unit: c.weight_unit,
+    dim_length: ip.dim_length, dim_width: ip.dim_width, dim_height: ip.dim_height,
     dim_unit: c.dim_unit, notes: `${it.notes || ''}\n\n---\nFrom collection: ${c.name}`.trim(),
     studio_name: c.studio_name, cone_temp: it.cone_temp ?? c.cone_temp, sale_price: it.sale_price,
     single_fire: it.single_fire ?? c.single_fire, firing_provider_id: it.firing_provider_id ?? c.firing_provider_id,
@@ -431,10 +432,14 @@ async function separateItem(it) {
 
 /** Ungroup (2026-12-12, không có ở bản gốc): tách mọi món thành project lẻ rồi xóa collection. */
 let ungrouping = false;
-async function ungroupAll() {
+async function ungroupAll(onDone) {
   if (st.editing) { try { await saveEdits(); await refresh(true); } catch (e) { toast(`Could not save: ${e.message}`); return; } } // lưu chữ đang gõ trước khi tách
   const c = st.c, list = items();
-  if (!list.length) { toast('This collection has no items'); return; }
+  if (!list.length) { // collection đã hết món (lần Ungroup trước lỗi giữa chừng): chỉ còn xóa vỏ
+    if (!(await confirmDialog('Delete empty collection?', 'This collection has no items left.', 'Delete', true))) return;
+    try { await deleteSilently('collection', c); if (onDone) await onDone(); else Router.navigate('#projects'); } catch (e) { toast(e.message || 'Could not delete'); }
+    return;
+  }
   alertDialog({
     title: 'Ungroup Collection?',
     message: `All ${list.length} item${list.length === 1 ? '' : 's'} will become standalone projects, and the collection will be deleted. The collection's own photos, notes and stage history are not copied. This cannot be undone.`,
@@ -446,13 +451,21 @@ async function ungroupAll() {
         for (const it of list) { await separateItem(it); done += 1; if (list.length > 1) toast(`Ungrouping ${done}/${list.length}…`, 60000); }
         await deleteSilently('collection', c);
         toast(`Created ${done} project${done === 1 ? '' : 's'}`);
-        Router.navigate('#projects');
+        if (onDone) await onDone(); else Router.navigate('#projects');
       } catch (e) {
         toast(`Ungrouped ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 6000);
-        await refresh().catch(() => {});
+        try { if (!onDone) await refresh(); else await onDone(); } catch { /* đã báo lỗi ở trên */ }
       } finally { ungrouping = false; }
     } }],
   });
+}
+
+/** Ungroup từ menu ⋯ của thẻ ở My Pieces: nạp collection rồi chạy cùng luồng; onDone vẽ lại danh sách. */
+export async function ungroupCollectionById(id, onDone) {
+  st = { id, editing: false, open: null, glazeItem: null, page: 0 };
+  try { await load(); } catch (e) { toast(e.message || 'Could not load'); return; }
+  if (!st.c) { toast('Collection not found'); return; }
+  await ungroupAll(onDone);
 }
 
 function convertItem(it) {
