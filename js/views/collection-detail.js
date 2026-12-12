@@ -1,37 +1,37 @@
 // Collection detail: like a piece, plus per-item cards (stage, glazes, weight, photo, notes, convert to piece).
-import { Money } from '../core/money.js?v=aaaeba72ab';
-import { esc } from '../core/dom.js?v=aaaeba72ab';
-import { Store } from '../core/store.js?v=aaaeba72ab';
-import { Router } from '../core/router.js?v=aaaeba72ab';
-import { Images } from '../core/images.js?v=aaaeba72ab';
-import { bindPasteImages } from '../ui/photo-tools.js?v=aaaeba72ab';
-import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=aaaeba72ab';
-import { FORMING_METHODS } from '../data/constants.js?v=aaaeba72ab';
-import { Records } from '../data/records.js?v=aaaeba72ab';
-import { Library } from '../data/library.js?v=aaaeba72ab';
-import { GlazeUsage } from '../data/glaze-usage.js?v=aaaeba72ab';
-import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=aaaeba72ab';
-import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=aaaeba72ab';
-import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=aaaeba72ab';
+import { Money } from '../core/money.js?v=03df5b6e7d';
+import { esc } from '../core/dom.js?v=03df5b6e7d';
+import { Store } from '../core/store.js?v=03df5b6e7d';
+import { Router } from '../core/router.js?v=03df5b6e7d';
+import { Images } from '../core/images.js?v=03df5b6e7d';
+import { bindPasteImages } from '../ui/photo-tools.js?v=03df5b6e7d';
+import { editSavedPhoto, hasOriginal, restoreSavedPhoto } from '../ui/photo-editor.js?v=03df5b6e7d';
+import { FORMING_METHODS } from '../data/constants.js?v=03df5b6e7d';
+import { Records } from '../data/records.js?v=03df5b6e7d';
+import { Library } from '../data/library.js?v=03df5b6e7d';
+import { GlazeUsage } from '../data/glaze-usage.js?v=03df5b6e7d';
+import { pieceCostLines, costTableHtml } from '../data/piece-cost.js?v=03df5b6e7d';
+import { FiringCost, FIRING_MODES } from '../data/firing-cost.js?v=03df5b6e7d';
+import { weightStageRow, dimStageRow, shapeRowsHtml, readShapeRows, bindShapeRows } from '../ui/shape-fields.js?v=03df5b6e7d';
 import {
   glazeContext, time, byPhotoOrder, projectStage, stageConfig, stageChip, sortIndex, applicationSummary, clayImage, glazeThumbCached,
-} from '../data/derive.js?v=aaaeba72ab';
-import { matThumb } from '../ui/mat-chips.js?v=aaaeba72ab';
-import { icon } from '../ui/icons.js?v=aaaeba72ab';
-import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=aaaeba72ab';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=aaaeba72ab';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=aaaeba72ab';
-import { openLightbox } from '../ui/lightbox.js?v=aaaeba72ab';
-import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=aaaeba72ab';
-import { Crop } from '../ui/crop.js?v=aaaeba72ab';
-import { mount, loadingHtml, errorHtml } from './support.js?v=aaaeba72ab';
-import { StageSheets, savePhoto } from './stage-sheets.js?v=aaaeba72ab';
-import { LibrarySheets } from './library-sheets.js?v=aaaeba72ab';
-import { methodPrefix } from '../ui/method-icons.js?v=aaaeba72ab';
-import { deleteRecord } from './piece-actions.js?v=aaaeba72ab';
+} from '../data/derive.js?v=03df5b6e7d';
+import { matThumb } from '../ui/mat-chips.js?v=03df5b6e7d';
+import { icon } from '../ui/icons.js?v=03df5b6e7d';
+import { openMenu, closeMenu, alertDialog, confirmDialog, toast } from '../ui/overlay.js?v=03df5b6e7d';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=03df5b6e7d';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=03df5b6e7d';
+import { openLightbox } from '../ui/lightbox.js?v=03df5b6e7d';
+import { pieceGalleryTiles, pieceGalleryMenu, bindPieceGalleryEdit, bindPiecePaste } from '../ui/album.js?v=03df5b6e7d';
+import { Crop } from '../ui/crop.js?v=03df5b6e7d';
+import { mount, loadingHtml, errorHtml } from './support.js?v=03df5b6e7d';
+import { StageSheets, savePhoto } from './stage-sheets.js?v=03df5b6e7d';
+import { LibrarySheets } from './library-sheets.js?v=03df5b6e7d';
+import { methodPrefix } from '../ui/method-icons.js?v=03df5b6e7d';
+import { deleteRecord, deleteSilently } from './piece-actions.js?v=03df5b6e7d';
 import {
   timelineHtml, firingHtml, glazeCard, bindGlazeDeletes, bindGlazeSort, dateOf, weightText, dimsText, row,
-} from './project-detail.js?v=aaaeba72ab';
+} from './project-detail.js?v=03df5b6e7d';
 
 let host = null;
 let st = null;
@@ -105,6 +105,7 @@ function itemPiece(i) {
   const c = st.draft;
   const p = { ...c };
   for (const k of ['form', 'clay_body', 'firing_provider_id']) if (i[k]) p[k] = i[k];
+  if (typeof i.single_fire === 'boolean') p.single_fire = i.single_fire; // Single firing riêng của item (2026-12-12)
   if (!c.all_weights_same) for (const k of WEIGHT_FIELDS) p[k] = i[k] ?? 0;
   if (!c.all_dimensions_same) for (const k of DIM_FIELDS) p[k] = i[k] ?? 0;
   return p;
@@ -153,7 +154,8 @@ function costHtml() {
   const kiln = mode.startsWith('kiln-');
   const firingRow = `<div class="pd-row cost-row cd-firing"><span class="pd-row-k">FIRING</span><span class="pd-row-v">
       <select class="field" id="cd-firing-mode" aria-label="How this collection is fired">${FIRING_MODES.map((o) => `<option value="${o.value}" ${o.value === mode ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-      ${kiln ? `<span class="cd-self-load"><span class="caption">I load the kiln myself</span>${toggle('cd-self-load', !!st.c.firing_self_load)}</span>` : ''}</span><span class="cost-amt"></span></div>`;
+      ${kiln ? `<span class="cd-self-load"><span class="caption">I load the kiln myself</span>${toggle('cd-self-load', !!st.c.firing_self_load)}</span>` : ''}</span><span class="cost-amt"></span></div>
+    <div class="pd-row cost-row"><span class="pd-row-k">SINGLE FIRING</span><span class="pd-row-v"><span class="caption">Glaze fired on raw clay, no bisque firing in the cost</span>${toggle('cd-single', FiringCost.isSingle(st.c))}</span><span class="cost-amt"></span></div>`;
   return costTableHtml(lines, {
     esc, sale: sold, saleLabel: 'TOTAL SOLD', extra: per, top: firingRow,
     caption: `Each item is costed like a piece${area > 0 ? ` (item 1 surface ≈ ${Math.round(area)} cm²)` : ''}, using Settings › Glaze Usage Rules. Clay is the wet weight (plus the handle) × the clay price. Firing is the rented-kiln price from Settings › Firing Costs.`,
@@ -191,7 +193,7 @@ function draw() {
       <section class="pd-sec"><div class="pd-sec-head"><span class="pd-label">NOTES</span></div>
         ${e ? `<textarea class="textarea" id="cd-notes" style="min-height:100px">${esc(c.notes)}</textarea>` : `<p class="pd-notes ${c.notes ? '' : 'muted'}">${esc(c.notes || 'No notes')}</p>`}</section>
       ${e ? '' : galleryHtml()}${itemsHtml()}
-      ${e ? '<button type="button" class="btn btn-full pd-delete" id="cd-delete">Delete Collection</button>' : ''}
+      ${e ? '<button type="button" class="btn btn-full" id="cd-ungroup" style="margin-bottom:8px">Ungroup Collection</button><button type="button" class="btn btn-full pd-delete" id="cd-delete">Delete Collection</button>' : ''}
     </div>`;
   Images.hydrate(host);
   bind();
@@ -315,6 +317,7 @@ function itemsHtml() {
     : itemDims(i) ? row('DIMENSIONS', esc(itemDims(i))) : ''}
         ${i.sale_price ? row('SOLD FOR', Money.both(i.sale_price), 'sage') : ''}
         ${FiringCost.providers().length > 1 ? `<div class="row"><span class="row-label">Firing provider</span><span class="row-value"><button type="button" class="picker" data-iprov="${i.id}"><span class="picker-text">${esc(FiringCost.provider(i.firing_provider_id || c.firing_provider_id).name)}</span>${icon('chevrons', 11)}</button></span></div>` : ''}
+        <div class="row"><span class="grow"><span>Single firing</span><span class="caption">Only this item${typeof i.single_fire === 'boolean' ? '' : ' (follows the collection)'}</span></span>${toggle(`isf-${i.id}`, FiringCost.isSingle(typeof i.single_fire === 'boolean' ? i : c, FiringCost.rules(i.firing_provider_id || c.firing_provider_id)))}</div>
         <div class="pd-label">GLAZES${!own.length && apps.length ? ' · shared' : ''}</div>
         ${apps.map((a, n) => `<button type="button" class="ci-glaze" data-app="${a.id}">${st.ctx.glazesById[a.glaze_id] ? matThumb(glazeThumbCached(st.ctx.glazesById[a.glaze_id], st.ctx), 'glaze', false) + ' ' : ''}#${n + 1} <strong>${esc(st.ctx.glazesById[a.glaze_id]?.name || 'Unknown Glaze')}</strong> · ${methodPrefix(a.method || 'Dip')}${esc(applicationSummary(a))}</button>`).join('') || '<div class="caption">No glazes</div>'}
         <button type="button" class="link-btn link-btn--medium" data-itemglaze="${i.id}">${icon('plusCircle', 16)}<span>Add Glaze</span></button>
@@ -396,6 +399,62 @@ async function itemPhoto(itemId, capture, file) {
   } catch (e) { toast(e.message); }
 }
 
+/** Tạo project lẻ từ một món của collection rồi xóa món đó (không đánh lại số thứ tự, không vẽ lại trang). */
+async function separateItem(it) {
+  const c = st.c;
+  const piece = Records.project({
+    name: `${c.name} #${it.item_index + 1}`, form: it.form ?? c.form, clay_body: it.clay_body ?? c.clay_body,
+    forming_method: it.forming_method ?? c.forming_method, location: c.location,
+    weight_pounds: it.weight_pounds ?? c.weight_pounds, weight_ounces: it.weight_ounces ?? c.weight_ounces,
+    weight_kg: it.weight_kg ?? c.weight_kg, weight_unit: c.weight_unit,
+    dim_length: it.dim_length ?? c.dim_length, dim_width: it.dim_width ?? c.dim_width, dim_height: it.dim_height ?? c.dim_height,
+    dim_unit: c.dim_unit, notes: `${it.notes || ''}\n\n---\nFrom collection: ${c.name}`.trim(),
+    studio_name: c.studio_name, cone_temp: it.cone_temp ?? c.cone_temp, sale_price: it.sale_price,
+    single_fire: it.single_fire ?? c.single_fire, firing_provider_id: it.firing_provider_id ?? c.firing_provider_id,
+    glaze_area_cm2: c.glaze_area_cm2, wall_cm: c.wall_cm, base_cm: c.base_cm, has_handle: c.has_handle,
+    handle_l_cm: c.handle_l_cm, handle_w_cm: c.handle_w_cm, handle_t_cm: c.handle_t_cm,
+  });
+  await Store.save('projects', piece);
+  await Store.save('stage_entries', Records.stageEntry({ project_id: piece.id, stage: itemStage(it), notes: `Separated from collection: ${c.name}` }));
+  if (it.image_path || it.thumbnail_path) {
+    await Store.save('photos', Records.photo({ project_id: piece.id, category: 'Process', image_path: it.image_path, thumbnail_path: it.thumbnail_path }));
+  }
+  for (const a of effectiveApps(it)) {
+    await Store.save('glaze_applications', {
+      ...Records.glazeApplication({ project_id: piece.id, glaze_id: a.glaze_id, sequence: a.sequence, glaze_location: a.glaze_location, method: a.method, dip_time_seconds: a.dip_time_seconds, coats: a.coats, notes: a.notes }),
+      result: a.result || '',
+    });
+  }
+  for (const a of itemApps(it)) await Store.remove('glaze_applications', a.id);
+  await Store.remove('collection_items', it.id);
+}
+
+/** Ungroup (2026-12-12, không có ở bản gốc): tách mọi món thành project lẻ rồi xóa collection. */
+let ungrouping = false;
+async function ungroupAll() {
+  if (st.editing) { try { await saveEdits(); await refresh(true); } catch (e) { toast(`Could not save: ${e.message}`); return; } } // lưu chữ đang gõ trước khi tách
+  const c = st.c, list = items();
+  if (!list.length) { toast('This collection has no items'); return; }
+  alertDialog({
+    title: 'Ungroup Collection?',
+    message: `All ${list.length} item${list.length === 1 ? '' : 's'} will become standalone projects, and the collection will be deleted. The collection's own photos, notes and stage history are not copied. This cannot be undone.`,
+    buttons: [{ label: 'Cancel', role: 'cancel' }, { label: 'Ungroup', role: 'destructive', onClick: async () => {
+      if (ungrouping) return; // chặn bấm đúp
+      ungrouping = true;
+      let done = 0;
+      try {
+        for (const it of list) { await separateItem(it); done += 1; if (list.length > 1) toast(`Ungrouping ${done}/${list.length}…`, 60000); }
+        await deleteSilently('collection', c);
+        toast(`Created ${done} project${done === 1 ? '' : 's'}`);
+        Router.navigate('#projects');
+      } catch (e) {
+        toast(`Ungrouped ${done} of ${list.length}, then failed: ${e.message || 'error'}`, 6000);
+        await refresh().catch(() => {});
+      } finally { ungrouping = false; }
+    } }],
+  });
+}
+
 function convertItem(it) {
   const c = st.c;
   alertDialog({
@@ -403,28 +462,7 @@ function convertItem(it) {
     message: "This item will be removed from the collection and converted to a standalone project. The collection's form, clay body, method, location, and studio will be copied to the new project.",
     buttons: [{ label: 'Cancel', role: 'cancel' }, { label: 'Remove & Create Project', role: 'destructive', onClick: async () => {
       try {
-        const piece = Records.project({
-          name: `${c.name} #${it.item_index + 1}`, form: it.form ?? c.form, clay_body: it.clay_body ?? c.clay_body,
-          forming_method: it.forming_method ?? c.forming_method, location: c.location,
-          weight_pounds: it.weight_pounds ?? c.weight_pounds, weight_ounces: it.weight_ounces ?? c.weight_ounces,
-          weight_kg: it.weight_kg ?? c.weight_kg, weight_unit: c.weight_unit,
-          dim_length: it.dim_length ?? c.dim_length, dim_width: it.dim_width ?? c.dim_width, dim_height: it.dim_height ?? c.dim_height,
-          dim_unit: c.dim_unit, notes: `${it.notes || ''}\n\n---\nFrom collection: ${c.name}`.trim(),
-          studio_name: c.studio_name, cone_temp: it.cone_temp ?? c.cone_temp, sale_price: it.sale_price,
-        });
-        await Store.save('projects', piece);
-        await Store.save('stage_entries', Records.stageEntry({ project_id: piece.id, stage: itemStage(it), notes: `Separated from collection: ${c.name}` }));
-        if (it.image_path || it.thumbnail_path) {
-          await Store.save('photos', Records.photo({ project_id: piece.id, category: 'Process', image_path: it.image_path, thumbnail_path: it.thumbnail_path }));
-        }
-        for (const a of effectiveApps(it)) {
-          await Store.save('glaze_applications', {
-            ...Records.glazeApplication({ project_id: piece.id, glaze_id: a.glaze_id, sequence: a.sequence, glaze_location: a.glaze_location, method: a.method, dip_time_seconds: a.dip_time_seconds, coats: a.coats, notes: a.notes }),
-            result: a.result || '',
-          });
-        }
-        for (const a of itemApps(it)) await Store.remove('glaze_applications', a.id);
-        await Store.remove('collection_items', it.id);
+        await separateItem(it);
         const rest = items().filter((x) => x.id !== it.id);
         for (let n = 0; n < rest.length; n++) {
           if (rest[n].item_index !== n) await Store.save('collection_items', { ...Store.editable(rest[n]), item_index: n });
@@ -444,6 +482,7 @@ function bind() {
   $('cd-back').onclick = () => Router.navigate('#projects');
   // Cách nung của collection (2026-12-03): lưu ngay, không cần bấm Edit.
   const saveFiring = async (patch) => {
+    if (st.editing) collectEdits(); // giữ chữ đang gõ khi vẽ lại
     Object.assign(st.c, patch);
     Object.assign(d, patch);
     await Store.save('collections', Store.editable({ ...st.c }));
@@ -451,6 +490,14 @@ function bind() {
   };
   const fm = $('cd-firing-mode');
   if (fm) fm.onchange = () => saveFiring({ firing_mode: fm.value }).catch((e) => toast(`Could not save: ${e.message}`));
+  const sf = $('cd-single');
+  if (sf) sf.onchange = () => saveFiring({ single_fire: sf.checked }).catch((e) => toast(`Could not save: ${e.message}`));
+  host.querySelectorAll('[id^="isf-"]').forEach((t) => {
+    t.onchange = async () => {
+      const it = st.ctx.itemsById[t.id.slice(4)];
+      try { if (st.editing) collectEdits(); await Store.save('collection_items', { ...Store.editable(it), single_fire: t.checked }); it.single_fire = t.checked; await done(); } catch (e) { toast(`Could not save: ${e.message}`); }
+    };
+  });
   const sl = $('cd-self-load');
   if (sl) sl.onchange = () => saveFiring({ firing_self_load: sl.checked }).catch((e) => toast(`Could not save: ${e.message}`));
   $('cd-edit').onclick = async () => {
@@ -609,5 +656,6 @@ function bind() {
       });
     };
   });
+  $('cd-ungroup').onclick = () => ungroupAll();
   $('cd-delete').onclick = async () => { if (await deleteRecord('collection', st.c)) Router.navigate('#projects'); };
 }

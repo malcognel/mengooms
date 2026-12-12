@@ -48,6 +48,7 @@ Trên GitHub, nội dung `clone\` nằm ở gốc repo; `scrape/` và `mobile ui
 - Cache module làm lỗi giả "does not provide an export": nạp lại cứng.
 
 ## Việc dở và việc nên làm tiếp
+**2026-12-12 (Ungroup + Single firing cho collection, chưa thử giao diện thật):** `js/views/collection-detail.js`. Edit › "Ungroup Collection" tách hết món thành project lẻ (ảnh, men, nhà nung, Single firing được copy; ảnh, ghi chú, stage của collection không copy). Single firing: công tắc cho cả collection (trong MATERIAL COST) và từng item. Đã audit chéo. Ungroup chỉ có ở trang chi tiết, chưa có ở menu ⋯ thẻ. Cậu thử: collection thử, bật Single firing, xem phí nung; Ungroup một collection nháp.
 **2026-12-12 (chọn nhiều cho Combinations, chưa thử giao diện thật):** `js/views/glazes.js` (`comboSelect`), `js/ui/multi-select.js` (`extraItems`). Actions chỉ có "Hide selected". Đã audit chéo. Còn chưa có chọn nhiều ở Kilns/Admin/Backups. Cậu thử: tab Combinations, + › Select Multiple, chọn vài thẻ, Actions › Hide selected.
 **2026-12-06 (chọn nhiều thẻ, đã thử trên Pages bằng trình duyệt tích hợp, chưa thử điện thoại thật):** `js/ui/marquee-select.js`, `multi-select.js`, `select-bar.js`, `context-menu.js`. Áp dụng cho My Pieces, Glazes (Individual), Clays, Test Tiles.
 - Chọn: kéo khung bằng chuột (Ctrl/Cmd/Shift để thêm), hoặc nhấn giữ ~0,45 giây trên cảm ứng rồi chạm các thẻ khác. Nút tick ở góc thẻ.
