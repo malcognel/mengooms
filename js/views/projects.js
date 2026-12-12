@@ -1,34 +1,34 @@
 // My Pieces: searchable, filterable list of pieces and collections.
-import { esc, debounce } from '../core/dom.js?v=fd020b9f24';
-import { Store } from '../core/store.js?v=fd020b9f24';
-import { bindQuickRename } from '../ui/quick-rename.js?v=fd020b9f24';
-import { Router } from '../core/router.js?v=fd020b9f24';
-import { Images } from '../core/images.js?v=fd020b9f24';
-import { CONES, FORMING_METHODS } from '../data/constants.js?v=fd020b9f24';
-import { Library } from '../data/library.js?v=fd020b9f24';
+import { esc, debounce } from '../core/dom.js?v=2ec6fe77f2';
+import { Store } from '../core/store.js?v=2ec6fe77f2';
+import { bindQuickRename } from '../ui/quick-rename.js?v=2ec6fe77f2';
+import { Router } from '../core/router.js?v=2ec6fe77f2';
+import { Images } from '../core/images.js?v=2ec6fe77f2';
+import { CONES, FORMING_METHODS } from '../data/constants.js?v=2ec6fe77f2';
+import { Library } from '../data/library.js?v=2ec6fe77f2';
 import {
   glazeContext, time, byPhotoOrder, displayPhoto, clayByName, clayImage, glazeThumbCached, layerLabel, projectStage, itemStages, stageChip, sortIndex, stageConfig,
-} from '../data/derive.js?v=fd020b9f24';
-import { icon } from '../ui/icons.js?v=fd020b9f24';
-import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=fd020b9f24';
-import { FiringCost } from '../data/firing-cost.js?v=fd020b9f24';
-import { Records } from '../data/records.js?v=fd020b9f24';
-import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=fd020b9f24';
-import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=fd020b9f24';
-import { StageSheets } from './stage-sheets.js?v=fd020b9f24';
-import { openQuickEdit } from './piece-quick-edit.js?v=fd020b9f24';
-import { openCombineSheet } from './combine-sheet.js?v=fd020b9f24';
-import { ungroupCollectionById } from './collection-detail.js?v=fd020b9f24';
-import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=fd020b9f24';
-import { matChip } from '../ui/mat-chips.js?v=fd020b9f24';
-import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=fd020b9f24';
-import { bindMarquee } from '../ui/marquee-select.js?v=fd020b9f24';
-import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=fd020b9f24';
-import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=fd020b9f24';
+} from '../data/derive.js?v=2ec6fe77f2';
+import { icon } from '../ui/icons.js?v=2ec6fe77f2';
+import { openMenu, closeMenu, openSheet, toast, confirmDialog } from '../ui/overlay.js?v=2ec6fe77f2';
+import { FiringCost } from '../data/firing-cost.js?v=2ec6fe77f2';
+import { Records } from '../data/records.js?v=2ec6fe77f2';
+import { mount, loadingHtml, emptyHtml, errorHtml } from './support.js?v=2ec6fe77f2';
+import { deleteRecord, deleteSilently, duplicateRecord } from './piece-actions.js?v=2ec6fe77f2';
+import { StageSheets } from './stage-sheets.js?v=2ec6fe77f2';
+import { openQuickEdit } from './piece-quick-edit.js?v=2ec6fe77f2';
+import { openCombineSheet } from './combine-sheet.js?v=2ec6fe77f2';
+import { ungroupCollectionById } from './collection-detail.js?v=2ec6fe77f2';
+import { thumbImgs, bindAlbumThumbs } from '../ui/album.js?v=2ec6fe77f2';
+import { matChip } from '../ui/mat-chips.js?v=2ec6fe77f2';
+import { excelButton, openExcelMenu, exportSelected } from '../ui/excel-ui.js?v=2ec6fe77f2';
+import { bindMarquee } from '../ui/marquee-select.js?v=2ec6fe77f2';
+import { showSelectBar, removeSelectBar } from '../ui/select-bar.js?v=2ec6fe77f2';
+import { setSelectionContext, clearSelectionContext } from '../ui/context-menu.js?v=2ec6fe77f2';
 
 const NOT_STARTED = ['Draft', 'Complete', 'Sold', 'Archived'];
 
-import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=fd020b9f24';
+import { layoutPref, layoutIcon, layoutChoices } from '../ui/layout-pref.js?v=2ec6fe77f2';
 const pjLayout = layoutPref('pp_pieces_layout');
 const state = { chip: 'all', search: '', filters: {}, combine: false, selected: new Set(), sort: 'newest' };
 const SORTS = [
