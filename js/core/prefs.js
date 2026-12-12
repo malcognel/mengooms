@@ -1,6 +1,6 @@
 // User preferences: kept in localStorage and mirrored to the account when signed in.
-import { rest } from './http.js?v=96b37ac3d3';
-import { Auth } from './auth.js?v=96b37ac3d3';
+import { rest } from './http.js?v=8694cf94b6';
+import { Auth } from './auth.js?v=8694cf94b6';
 
 const KEY = 'pp_prefs';
 const defaults = { onboardingDefaultClay: '', onboardingDefaultFormingMethod: '', appAppearance: 'System', hideHelpIcon: false };

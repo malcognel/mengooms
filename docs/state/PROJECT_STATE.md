@@ -125,4 +125,4 @@ Chưa kiểm trên giao diện thật (cậu thử khi đăng nhập): icon Sett
 - (2026-12-12) Chọn nhiều thẻ cho Combinations (Hide selected). Chưa thử giao diện thật.
 - (2026-12-12) Ungroup Collection (Edit) và Single firing cho collection, từng item. Chưa thử giao diện thật.
 - (2026-12-12) Menu ⋯ thẻ My Pieces: Single firing on/off, Ungroup (collection). Chưa thử giao diện thật.
-- (2026-12-12) CSS `.row + .row-btn { width: calc(100%% - 14px); }` trong `css/library.css`: sửa nút Reload app và các hàng nút lệch phải 14px trong Settings. Đo trên Pages thấy icon trùng cột chevron; chưa xác nhận trên iPhone (có thể cache cũ).
+- (2026-12-12) CSS `.row + .row-btn { width: calc(100% - 14px); }` trong `css/library.css`: sửa nút Reload app và các hàng nút lệch phải 14px trong Settings. Đo trên Pages thấy icon trùng cột chevron; chưa xác nhận trên iPhone (có thể cache cũ).
