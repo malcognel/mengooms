@@ -1,29 +1,29 @@
 // New / Edit Piece and New / Edit Collection. One implementation; `kind` switches the collection-only parts
 // (quantity, per-item section, "all the same" toggles).
-import { esc } from '../core/dom.js?v=2ec6fe77f2';
-import { Store } from '../core/store.js?v=2ec6fe77f2';
-import { Router } from '../core/router.js?v=2ec6fe77f2';
-import { Images } from '../core/images.js?v=2ec6fe77f2';
-import { Prefs } from '../core/prefs.js?v=2ec6fe77f2';
-import { Records, uuid } from '../data/records.js?v=2ec6fe77f2';
-import { Library } from '../data/library.js?v=2ec6fe77f2';
-import { FiringCost } from '../data/firing-cost.js?v=2ec6fe77f2';
-import { sortIndex } from '../data/derive.js?v=2ec6fe77f2';
+import { esc } from '../core/dom.js?v=96b37ac3d3';
+import { Store } from '../core/store.js?v=96b37ac3d3';
+import { Router } from '../core/router.js?v=96b37ac3d3';
+import { Images } from '../core/images.js?v=96b37ac3d3';
+import { Prefs } from '../core/prefs.js?v=96b37ac3d3';
+import { Records, uuid } from '../data/records.js?v=96b37ac3d3';
+import { Library } from '../data/library.js?v=96b37ac3d3';
+import { FiringCost } from '../data/firing-cost.js?v=96b37ac3d3';
+import { sortIndex } from '../data/derive.js?v=96b37ac3d3';
 import {
   CONES, FORMING_METHODS, KILN_TYPES, STAGE_COLOR_VAR, TIMED_METHODS, COATED_METHODS,
-} from '../data/constants.js?v=2ec6fe77f2';
-import { icon } from '../ui/icons.js?v=2ec6fe77f2';
-import { methodPrefix } from '../ui/method-icons.js?v=2ec6fe77f2';
-import { glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=2ec6fe77f2';
-import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=2ec6fe77f2';
-import { editPendingImage } from '../ui/photo-editor.js?v=2ec6fe77f2';
-import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=2ec6fe77f2';
-import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=2ec6fe77f2';
-import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=2ec6fe77f2';
-import { GlazeUsage } from '../data/glaze-usage.js?v=2ec6fe77f2';
-import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=2ec6fe77f2';
-import { mount, loadingHtml, errorHtml } from './support.js?v=2ec6fe77f2';
-import { LibrarySheets } from './library-sheets.js?v=2ec6fe77f2';
+} from '../data/constants.js?v=96b37ac3d3';
+import { icon } from '../ui/icons.js?v=96b37ac3d3';
+import { methodPrefix } from '../ui/method-icons.js?v=96b37ac3d3';
+import { glazeThumbSlot, fillGlazeThumbs } from '../ui/mat-chips.js?v=96b37ac3d3';
+import { openMenu, closeMenu, alertDialog, toast } from '../ui/overlay.js?v=96b37ac3d3';
+import { editPendingImage } from '../ui/photo-editor.js?v=96b37ac3d3';
+import { removeListItem, bindPasteImages } from '../ui/photo-tools.js?v=96b37ac3d3';
+import { segmented, bindSegmented, toggle, num, fmtNum } from '../ui/controls.js?v=96b37ac3d3';
+import { formPickerHtml, bindFormPicker } from '../ui/form-picker.js?v=96b37ac3d3';
+import { GlazeUsage } from '../data/glaze-usage.js?v=96b37ac3d3';
+import { formInfo, SHAPE_LABELS } from '../data/forms.js?v=96b37ac3d3';
+import { mount, loadingHtml, errorHtml } from './support.js?v=96b37ac3d3';
+import { LibrarySheets } from './library-sheets.js?v=96b37ac3d3';
 
 const blankItem = () => ({ pounds: null, ounces: null, kg: null, l: null, w: null, h: null, image: null });
 
